@@ -256,7 +256,7 @@ function loadAccessory(urls, bone, localMatrix) {
 
 async function applyAvatarAccessories(root, equipped, customCharacter = null) {
   if (!boxitySdk) return;
-  const avatarApi = boxitySdk.avatar;
+  const avatar = boxitySdk.avatar;
   const accessories = [];
   const matrixFor = (boneName, origin = [0, 0, 0], mirrored = false) => {
     const bone = root.getObjectByName(boneName);
@@ -264,7 +264,7 @@ async function applyAvatarAccessories(root, equipped, customCharacter = null) {
     let matrix = new THREE.Matrix4();
 
     if (customCharacter) {
-      const characterMatrix = avatarApi.characterAccessoryMatrix(customCharacter, boneName);
+      const characterMatrix = avatar.characterAccessoryMatrix(customCharacter, boneName);
       if (characterMatrix) matrix.fromArray(characterMatrix);
     } else {
       root.updateMatrixWorld(true);
@@ -279,15 +279,15 @@ async function applyAvatarAccessories(root, equipped, customCharacter = null) {
 
   for (const field of ['hatId', 'hairId', 'maskId', 'backId']) {
     if (!isEquipped(equipped[field])) continue;
-    const urls = avatarApi.getAccessoryUrls(field, equipped[field]);
+    const urls = avatar.getAccessoryUrls(field, equipped[field]);
     const isBack = field === 'backId';
     const anchor = matrixFor(isBack ? 'Spine2' : 'Neck1', isBack ? [0, 4.2, 0] : [0, 0.8, 0]);
     if (anchor) accessories.push(loadAccessory(urls, anchor.bone, anchor.matrix));
   }
 
-  for (const slot of avatarApi.getAccessorySlots()) {
+  for (const slot of avatar.getAccessorySlots()) {
     if (!isEquipped(equipped[slot.field])) continue;
-    const urls = avatarApi.getAccessoryUrls(slot.field, equipped[slot.field]);
+    const urls = avatar.getAccessoryUrls(slot.field, equipped[slot.field]);
     if (!urls) continue;
 
     const anchor = matrixFor(slot.bone, slot.origin);
@@ -304,8 +304,8 @@ async function applyAvatarAccessories(root, equipped, customCharacter = null) {
 
 async function applyManualAvatar(root, equipped, customCharacter = null) {
   if (!boxitySdk) return;
-  const skinUrl = boxitySdk.avatar.getSkinTextureUrlFor(equipped) ??
-    boxitySdk.avatar.getSkinTextureUrl();
+  const avatar = boxitySdk.avatar;
+  const skinUrl = avatar.getSkinTextureUrlFor(equipped) ?? avatar.getSkinTextureUrl();
   if (!customCharacter && skinUrl) {
     try {
       const skinTexture = await textureLoader.loadAsync(skinUrl);

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lanza Orbes Para Brainrots</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://bloxity.io"></script>
+</head>
+<body>
+  <div id="hud">
+    <div class="top-bar">
+      <div class="stat-pill">💰 Monedas: <span id="coins">50</span></div>
+      <div class="stat-pill">💪 Fuerza (Pesa): <span id="power-stat">Nv. 1</span></div>
+      <div class="stat-pill">🍀 Suerte: <span id="luck">1.0x</span></div>
+      <div class="stat-pill">🏆 Récord: <span id="best-rarity">Ninguno</span></div>
+    </div>
+
+    <div id="announcement" class="hidden"></div>
+
+    <div class="power-bar-container">
+      <div class="power-label">Mantén CLIC para cargar el Orbe y llegar más lejos</div>
+      <div class="power-bg"><div id="power-fill"></div></div>
+    </div>
+
+    <div class="bottom-controls">
+      <button id="btn-auto" class="action-btn">🔄 Auto-Lanzar: OFF</button>
+      <button id="btn-index" class="action-btn">📖 Índice</button>
+      <button id="btn-shop" class="action-btn">🛒 Tienda</button>
+    </div>
+  </div>
+
+  <!-- Modal Índice de Brainrots -->
+  <div id="modal-index" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📖 Índice de Brainrots</h2>
+        <button class="close-btn" data-close="modal-index">✖</button>
+      </div>
+      <div id="index-grid" class="grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal Tienda de Mejoras -->
+  <div id="modal-shop" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🛒 Tienda de Mejoras</h2>
+        <button class="close-btn" data-close="modal-shop">✖</button>
+      </div>
+      <div class="shop-list">
+        <div class="shop-item">
+          <div>
+            <strong>🏋️ Mejorar Pesa (Fuerza de Tiro)</strong>
+            <p>Lanza el orbe más lejos para llegar hasta la Etapa 20</p>
+          </div>
+          <button id="buy-power" class="buy-btn">80 💰</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <strong>🍀 Mejorar Suerte (+0.5x)</strong>
+            <p>Multiplica la suerte junto con la etapa donde caiga</p>
+          </div>
+          <button id="buy-luck" class="buy-btn">100 💰</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <strong>🔮 Multi-Orbe (+1 Orbe por tiro)</strong>
+            <p>Lanza varios orbes al mismo tiempo</p>
+          </div>
+          <button id="buy-multi" class="buy-btn">250 💰</button>
+        </div>
+        <div class="shop-item">
+          <div>
+            <strong>⚡ Recarga Rápida</strong>
+            <p>Reduce el tiempo entre lanzamientos</p>
+          </div>
+          <button id="buy-speed" class="buy-btn">150 💰</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>

@@ -6,6 +6,8 @@ canDie: false
 hasScore: true
 rewards: false
 badges: false
+notApplicable:
+  stats: "El juego no tiene servidor ni estado autoritativo; reportar valores del navegador permitiría falsear misiones y estadísticas."
 leaderboards:
   - id: highest_rarity
     label: Mayor rareza descubierta (1 en X)

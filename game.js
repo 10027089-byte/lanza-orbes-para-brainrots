@@ -1,9 +1,19 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { BRAINROTS, rollBrainrot } from './brainrots.js';
-
-if (window.Legion && window.Legion.SDK) {
-  window.Legion.SDK.init({ gameSlug: 'lanza-orbes-para' });
-}
+import {
+  applyInitialSettings,
+  attachBoxityRuntime,
+  endBoxityGameplay,
+  getBoxityEnvironment,
+  getBoxitySDK,
+  getBoxitySettings,
+  openBoxityMenu,
+  showBoxityScreen,
+  startBoxityGameplay,
+  submitBoxityScore
+} from './boxity.js';
 
 const state = {
   coins: 50,
@@ -202,12 +212,295 @@ player.add(dumbbell);
 
 player.position.set(0, 0, -2);
 player.rotation.y = 0;
+let identityTag = createBillboard('Invitado', 'Boxity', '#38bdf8');
+identityTag.position.set(0, 2.7, 0);
+identityTag.scale.set(3.2, 1, 1);
+player.add(identityTag);
 scene.add(player);
 
 let equippedPetMesh = null;
+let avatarRoot = null;
+let avatarKitHandle = null;
+let avatarLoadVersion = 0;
+let activeEmote = null;
+const gltfLoader = new GLTFLoader();
+const objLoader = new OBJLoader();
+const textureLoader = new THREE.TextureLoader();
+const boxitySdk = getBoxitySDK();
+
+function isEquipped(id) {
+  return id !== undefined && id !== null && id !== '' && id !== '-1' && id !== 'undefined';
+}
+
+function loadAccessory(urls, bone, localMatrix) {
+  if (!urls?.mesh || !bone) return Promise.resolve();
+
+  return Promise.all([
+    objLoader.loadAsync(urls.mesh),
+    urls.texture ? textureLoader.loadAsync(urls.texture) : Promise.resolve(null)
+  ]).then(([object, texture]) => {
+    object.traverse(child => {
+      if (!child.isMesh) return;
+      child.material = new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: 0.65,
+        metalness: 0.05
+      });
+      child.castShadow = true;
+    });
+    object.matrixAutoUpdate = false;
+    object.matrix.copy(localMatrix);
+    bone.add(object);
+  });
+}
+
+async function applyAvatarAccessories(root, equipped, customCharacter = null) {
+  if (!boxitySdk) return;
+  const avatarApi = boxitySdk.avatar;
+  const accessories = [];
+  const matrixFor = (boneName, origin = [0, 0, 0], mirrored = false) => {
+    const bone = root.getObjectByName(boneName);
+    if (!bone) return null;
+    let matrix = new THREE.Matrix4();
+
+    if (customCharacter) {
+      const characterMatrix = avatarApi.characterAccessoryMatrix(customCharacter, boneName);
+      if (characterMatrix) matrix.fromArray(characterMatrix);
+    } else {
+      root.updateMatrixWorld(true);
+      const relativeRest = root.matrixWorld.clone().invert().multiply(bone.matrixWorld);
+      matrix = relativeRest.invert();
+    }
+
+    if (mirrored) matrix.multiply(new THREE.Matrix4().makeScale(-1, 1, 1));
+    matrix.multiply(new THREE.Matrix4().makeTranslation(...origin));
+    return { bone, matrix };
+  };
+
+  for (const field of ['hatId', 'hairId', 'maskId', 'backId']) {
+    if (!isEquipped(equipped[field])) continue;
+    const urls = avatarApi.getAccessoryUrls(field, equipped[field]);
+    const isBack = field === 'backId';
+    const anchor = matrixFor(isBack ? 'Spine2' : 'Neck1', isBack ? [0, 4.2, 0] : [0, 0.8, 0]);
+    if (anchor) accessories.push(loadAccessory(urls, anchor.bone, anchor.matrix));
+  }
+
+  for (const slot of avatarApi.getAccessorySlots()) {
+    if (!isEquipped(equipped[slot.field])) continue;
+    const urls = avatarApi.getAccessoryUrls(slot.field, equipped[slot.field]);
+    if (!urls) continue;
+
+    const anchor = matrixFor(slot.bone, slot.origin);
+    if (anchor) accessories.push(loadAccessory(urls, anchor.bone, anchor.matrix));
+
+    if (slot.mirrorBone) {
+      const mirrorAnchor = matrixFor(slot.mirrorBone, slot.origin, true);
+      if (mirrorAnchor) accessories.push(loadAccessory(urls, mirrorAnchor.bone, mirrorAnchor.matrix));
+    }
+  }
+
+  await Promise.all(accessories);
+}
+
+async function applyManualAvatar(root, equipped, customCharacter = null) {
+  if (!boxitySdk) return;
+  const skinUrl = boxitySdk.avatar.getSkinTextureUrlFor(equipped) ??
+    boxitySdk.avatar.getSkinTextureUrl();
+  if (!customCharacter && skinUrl) {
+    try {
+      const skinTexture = await textureLoader.loadAsync(skinUrl);
+      root.traverse(child => {
+        if (!child.isMesh) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        child.material = materials.map(material => {
+          const updated = material.clone();
+          updated.map = skinTexture;
+          updated.needsUpdate = true;
+          return updated;
+        });
+        if (!Array.isArray(child.material)) child.material = child.material[0];
+      });
+    } catch (error) {
+      console.warn('[Boxity] Could not load the equipped skin texture:', error);
+    }
+  }
+  await applyAvatarAccessories(root, equipped, customCharacter);
+}
+
+async function syncBoxityAvatar() {
+  if (!boxitySdk) return;
+  const environment = getBoxityEnvironment();
+  if (!environment?.staticUrl) return;
+
+  const loadVersion = ++avatarLoadVersion;
+  const equipped = boxitySdk.avatar.getEquipped();
+  let customCharacter = null;
+  try {
+    customCharacter = await boxitySdk.avatar.getCharacterFor(equipped) ??
+      await boxitySdk.avatar.getCharacter();
+  } catch (error) {
+    console.warn('[Boxity] Could not load the equipped custom character:', error);
+  }
+  if (loadVersion !== avatarLoadVersion) return;
+
+  const modelUrl = customCharacter?.glbUrl ?? `${environment.staticUrl}/avatars/player.glb`;
+  let nextRoot;
+  try {
+    const gltf = await gltfLoader.loadAsync(modelUrl);
+    nextRoot = gltf.scene;
+  } catch (error) {
+    if (customCharacter) {
+      console.warn('[Boxity] Custom character could not be loaded; using the standard avatar:', error);
+      customCharacter = null;
+      try {
+        const gltf = await gltfLoader.loadAsync(`${environment.staticUrl}/avatars/player.glb`);
+        nextRoot = gltf.scene;
+      } catch (fallbackError) {
+        console.warn('[Boxity] Standard avatar model could not be loaded:', fallbackError);
+        return;
+      }
+    } else {
+      console.warn('[Boxity] Standard avatar model could not be loaded:', error);
+      return;
+    }
+  }
+  if (loadVersion !== avatarLoadVersion) return;
+
+  if (avatarKitHandle) {
+    avatarKitHandle.dispose();
+    avatarKitHandle = null;
+  }
+  if (avatarRoot) {
+    player.remove(avatarRoot);
+    avatarRoot.traverse(child => {
+      child.geometry?.dispose();
+      if (Array.isArray(child.material)) child.material.forEach(material => material.dispose());
+      else child.material?.dispose();
+    });
+  }
+
+  avatarRoot = nextRoot;
+  avatarRoot.scale.setScalar(0.3);
+  avatarRoot.position.set(0, 0, 0);
+  player.add(avatarRoot);
+  bodyMesh.visible = false;
+
+  const outfitKey = boxitySdk.avatar.getOutfitKey();
+  if (customCharacter) {
+    await applyManualAvatar(avatarRoot, equipped, customCharacter);
+  } else if (boxitySdk.character?.canDress(outfitKey)) {
+    try {
+      avatarKitHandle = await boxitySdk.character.dress({
+        THREE,
+        GLTFLoader,
+        root: avatarRoot,
+        outfitKey
+      });
+    } catch (error) {
+      console.warn('[Boxity] The platform avatar kit could not dress the character:', error);
+    }
+    if (!avatarKitHandle) await applyManualAvatar(avatarRoot, equipped);
+  } else {
+    await applyManualAvatar(avatarRoot, equipped);
+  }
+}
+
+function updateIdentity(identity) {
+  player.remove(identityTag);
+  identityTag.material.map.dispose();
+  identityTag.material.dispose();
+  identityTag = createBillboard(identity.displayName || identity.username, 'Boxity', '#38bdf8');
+  identityTag.position.set(0, 2.7, 0);
+  identityTag.scale.set(3.2, 1, 1);
+  player.add(identityTag);
+}
+
+function handleReservedAreas(areas) {
+  const viewportWidth = window.innerWidth;
+  const viewportHeight = window.innerHeight;
+  const topEdge = (areas ?? [])
+    .filter(area => area.top < viewportHeight * 0.4 && area.left < viewportWidth * 0.8)
+    .reduce((bottom, area) => Math.max(bottom, area.top + area.height), 0);
+  document.documentElement.style.setProperty('--boxity-safe-top', `${topEdge}px`);
+}
+
+function beginEmote(clip) {
+  const tracks = clip?.tracks;
+  if (!tracks || !avatarRoot) return;
+  const bases = new Map();
+  for (const boneName of Object.keys(tracks)) {
+    const bone = avatarRoot.getObjectByName(boneName);
+    if (bone) bases.set(boneName, bone.quaternion.clone());
+  }
+  if (bases.size) activeEmote = { clip, elapsed: 0, bases };
+}
+
+function updateEmote(delta, isMoving) {
+  if (!activeEmote) return;
+  if (isMoving) {
+    for (const [boneName, base] of activeEmote.bases) {
+      const bone = avatarRoot.getObjectByName(boneName);
+      if (bone) bone.quaternion.copy(base);
+    }
+    activeEmote = null;
+    return;
+  }
+
+  const { clip, bases } = activeEmote;
+  const duration = Number(clip.len);
+  if (!Number.isFinite(duration) || duration <= 0) {
+    activeEmote = null;
+    return;
+  }
+  activeEmote.elapsed += delta;
+  if (!clip.loop && activeEmote.elapsed >= duration) {
+    for (const [boneName, base] of bases) {
+      const bone = avatarRoot.getObjectByName(boneName);
+      if (bone) bone.quaternion.copy(base);
+    }
+    activeEmote = null;
+    return;
+  }
+
+  const time = clip.loop ? activeEmote.elapsed % duration : Math.min(activeEmote.elapsed, duration);
+  const blend = Math.min(1, activeEmote.elapsed / 0.1);
+  for (const [boneName, keyframes] of Object.entries(clip.tracks)) {
+    const bone = avatarRoot.getObjectByName(boneName);
+    const base = bases.get(boneName);
+    if (!bone || !base || !keyframes.length) continue;
+
+    let before = keyframes[0];
+    let after = keyframes[keyframes.length - 1];
+    for (let index = 1; index < keyframes.length; index++) {
+      if (keyframes[index][0] >= time) {
+        before = keyframes[index - 1];
+        after = keyframes[index];
+        break;
+      }
+    }
+    const span = after[0] - before[0];
+    const amount = span > 0 ? THREE.MathUtils.clamp((time - before[0]) / span, 0, 1) : 0;
+    const eased = amount * amount * (3 - 2 * amount);
+    const degrees = [1, 2, 3].map(axis => THREE.MathUtils.lerp(before[axis], after[axis], eased));
+    const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      THREE.MathUtils.degToRad(degrees[0]),
+      THREE.MathUtils.degToRad(degrees[1]),
+      THREE.MathUtils.degToRad(degrees[2]),
+      'XYZ'
+    ));
+    bone.quaternion.copy(base).multiply(new THREE.Quaternion().slerp(rotation, blend));
+  }
+}
 
 const keys = {};
-window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keydown', e => {
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    if (!e.repeat) openBoxityMenu();
+    return;
+  }
+  keys[e.code] = true;
+});
 window.addEventListener('keyup', e => keys[e.code] = false);
 
 const activeOrbs = [];
@@ -215,8 +508,17 @@ const spawnedBrainrots = [];
 let charging = false;
 let chargePower = 0.3;
 let shakeTime = 0;
+let simulationPaused = false;
+let musicVolume = getBoxitySettings().musicVolume;
+let cameraSensitivity = getBoxitySettings().cameraSensitivity;
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const effectsGain = audioCtx.createGain();
+const musicGain = audioCtx.createGain();
+const masterGain = audioCtx.createGain();
+effectsGain.connect(masterGain);
+musicGain.connect(masterGain);
+masterGain.connect(audioCtx.destination);
 function playTone(freq, type = 'sine', duration = 0.2) {
   if (audioCtx.state === 'suspended') audioCtx.resume();
   const osc = audioCtx.createOscillator();
@@ -226,7 +528,7 @@ function playTone(freq, type = 'sine', duration = 0.2) {
   gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
   gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
   osc.connect(gain);
-  gain.connect(audioCtx.destination);
+  gain.connect(effectsGain);
   osc.start();
   osc.stop(audioCtx.currentTime + duration);
 }
@@ -337,6 +639,8 @@ function revealBrainrot(pos) {
   const stageRewardBonus = Math.round(b.reward * (1 + (stageReached - 1) * 0.25));
   state.coins += stageRewardBonus;
   state.unlocked.add(b.id);
+  submitBoxityScore('highest_rarity', b.chance);
+  submitBoxityScore('accumulated_coins', stageRewardBonus);
   placeInMyBase(b);
 
   if (b.chance > state.bestChance) {
@@ -397,6 +701,46 @@ window.addEventListener('mouseup', () => {
   document.getElementById('power-fill').style.width = '0%';
 });
 
+const touchDirections = {
+  up: 'KeyW',
+  left: 'KeyA',
+  down: 'KeyS',
+  right: 'KeyD'
+};
+document.querySelectorAll('.touch-direction').forEach(button => {
+  const code = touchDirections[button.dataset.direction];
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    keys[code] = true;
+  });
+  const stop = event => {
+    event.preventDefault();
+    keys[code] = false;
+  };
+  button.addEventListener('pointerup', stop);
+  button.addEventListener('pointercancel', stop);
+  button.addEventListener('lostpointercapture', () => { keys[code] = false; });
+});
+
+const touchThrow = document.getElementById('touch-throw');
+touchThrow.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  touchThrow.setPointerCapture(event.pointerId);
+  if (charging) return;
+  charging = true;
+  chargePower = 0.25;
+});
+function releaseTouchThrow(event) {
+  if (!charging) return;
+  event.preventDefault();
+  charging = false;
+  throwOrbs(chargePower);
+  document.getElementById('power-fill').style.width = '0%';
+}
+touchThrow.addEventListener('pointerup', releaseTouchThrow);
+touchThrow.addEventListener('pointercancel', releaseTouchThrow);
+
 document.getElementById('btn-auto').onclick = e => {
   state.autoThrow = !state.autoThrow;
   e.target.textContent = `🔄 Auto-Lanzar: ${state.autoThrow ? 'ON' : 'OFF'}`;
@@ -406,14 +750,19 @@ document.getElementById('btn-auto').onclick = e => {
 document.getElementById('btn-index').onclick = () => {
   renderIndex();
   document.getElementById('modal-index').classList.remove('hidden');
+  showBoxityScreen('panel');
 };
 
 document.getElementById('btn-shop').onclick = () => {
   document.getElementById('modal-shop').classList.remove('hidden');
+  showBoxityScreen('panel');
 };
 
 document.querySelectorAll('.close-btn').forEach(btn => {
-  btn.onclick = () => document.getElementById(btn.dataset.close).classList.add('hidden');
+  btn.onclick = () => {
+    document.getElementById(btn.dataset.close).classList.add('hidden');
+    showBoxityScreen('gameplay');
+  };
 });
 
 document.getElementById('buy-power').onclick = e => {
@@ -483,6 +832,7 @@ function equipBrainrot(b) {
   equippedPetMesh.position.set(-1.1, 2.0, 0.8);
   player.add(equippedPetMesh);
   document.getElementById('modal-index').classList.add('hidden');
+  showBoxityScreen('gameplay');
 }
 
 function updateHUD() {
@@ -492,14 +842,84 @@ function updateHUD() {
 }
 buildWorld();
 const clock = new THREE.Clock();
+let loadingReported = false;
+let reservedAreas = [];
+
+function applyPlatformSettings() {
+  const platformSettings = getBoxitySettings();
+  musicVolume = platformSettings.musicVolume;
+  cameraSensitivity = platformSettings.cameraSensitivity;
+  masterGain.gain.setTargetAtTime(
+    platformSettings.masterVolume,
+    audioCtx.currentTime,
+    0.05
+  );
+  musicGain.gain.setTargetAtTime(musicVolume, audioCtx.currentTime, 0.05);
+
+  const quality = {
+    Low: { pixelRatio: 0.75, shadows: false },
+    Medium: { pixelRatio: 1, shadows: true },
+    High: { pixelRatio: 1.5, shadows: true },
+    Ultra: { pixelRatio: 2, shadows: true }
+  }[platformSettings.graphicsQuality];
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.pixelRatio));
+  renderer.shadowMap.enabled = quality.shadows;
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function setAdPaused(paused) {
+  simulationPaused = paused;
+  if (paused) {
+    charging = false;
+    document.getElementById('power-fill').style.width = '0%';
+    audioCtx.suspend().catch(error => {
+      console.warn('[Boxity] Could not suspend audio for the ad break:', error);
+    });
+  } else if (document.visibilityState === 'visible') {
+    audioCtx.resume().catch(error => {
+      console.warn('[Boxity] Could not resume audio after the ad break:', error);
+    });
+  }
+}
+
+function resetCharacter() {
+  player.position.set(0, 0, -2);
+  player.rotation.y = 0;
+  charging = false;
+  for (const code of Object.values(touchDirections)) keys[code] = false;
+  document.getElementById('power-fill').style.width = '0%';
+}
+
+attachBoxityRuntime({
+  onIdentityChanged: updateIdentity,
+  onAvatarChanged: syncBoxityAvatar,
+  onRespawnRequest: resetCharacter,
+  onEmote: beginEmote,
+  onReservedAreas: areas => {
+    reservedAreas = areas ?? [];
+    handleReservedAreas(reservedAreas);
+  },
+  setAdPaused,
+  applySettings: applyPlatformSettings
+});
+applyPlatformSettings();
+applyInitialSettings();
+const boxityEnvironment = getBoxityEnvironment();
+if (boxityEnvironment) console.info(`[Boxity] Running in ${boxityEnvironment.env} environment.`);
+
 function animate() {
 requestAnimationFrame(animate);
+if (simulationPaused) {
+renderer.render(scene, camera);
+return;
+}
 const dt = Math.min(clock.getDelta(), 0.05);
 const moveSpeed = 14 * dt;
-if (keys['KeyW'] || keys['ArrowUp']) { player.position.z -= moveSpeed; player.rotation.y = 0; }
-if (keys['KeyS'] || keys['ArrowDown']) { player.position.z += moveSpeed; player.rotation.y = Math.PI; }
-if (keys['KeyA'] || keys['ArrowLeft']) { player.position.x -= moveSpeed; player.rotation.y = Math.PI / 2; }
-if (keys['KeyD'] || keys['ArrowRight']) { player.position.x += moveSpeed; player.rotation.y = -Math.PI / 2; }
+let isMoving = false;
+if (keys['KeyW'] || keys['ArrowUp']) { player.position.z -= moveSpeed; player.rotation.y = 0; isMoving = true; }
+if (keys['KeyS'] || keys['ArrowDown']) { player.position.z += moveSpeed; player.rotation.y = Math.PI; isMoving = true; }
+if (keys['KeyA'] || keys['ArrowLeft']) { player.position.x -= moveSpeed; player.rotation.y = Math.PI / 2; isMoving = true; }
+if (keys['KeyD'] || keys['ArrowRight']) { player.position.x += moveSpeed; player.rotation.y = -Math.PI / 2; isMoving = true; }
 player.position.x = Math.max(-45, Math.min(45, player.position.x));
 player.position.z = Math.max(LANE_START_Z + 0.8, Math.min(38, player.position.z));
 if (charging) {
@@ -544,6 +964,7 @@ for (const slot of myBaseSlots) {
 if (slot.mesh) slot.mesh.rotation.y += 1.5 * dt;
 }
 if (equippedPetMesh) equippedPetMesh.rotation.y += 3 * dt;
+updateEmote(dt, isMoving);
 let focusPos = player.position;
 if (activeOrbs.length > 0) {
 focusPos = activeOrbs[activeOrbs.length - 1].mesh.position;
@@ -554,14 +975,22 @@ shakeTime -= dt;
 camTarget.x += (Math.random() - 0.5) * 0.8;
 camTarget.y += (Math.random() - 0.5) * 0.8;
 }
-camera.position.lerp(camTarget, 0.08);
+camera.position.lerp(camTarget, Math.min(0.16, 0.08 * cameraSensitivity));
 camera.lookAt(focusPos.x * 0.5, focusPos.y + 1.5, focusPos.z - 4);
 renderer.render(scene, camera);
+if (!loadingReported) {
+  loadingReported = true;
+  boxitySdk?.game.loadingEnd();
+  startBoxityGameplay();
+  showBoxityScreen('gameplay');
+}
 }
 window.addEventListener('resize', () => {
 camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
 renderer.setSize(window.innerWidth, window.innerHeight);
+handleReservedAreas(reservedAreas);
 });
+window.addEventListener('pagehide', endBoxityGameplay, { once: true });
 updateHUD();
 animate();

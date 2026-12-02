@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Lanza Orbes Para Brainrots</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://bloxity.io"></script>
+  <script src="https://sdk.bloxity.io/v1/legion-sdk.min.js"></script>
 </head>
 <body>
   <div id="hud">
@@ -19,7 +19,7 @@
     <div id="announcement" class="hidden"></div>
 
     <div class="power-bar-container">
-      <div class="power-label">Mantén CLIC para cargar el Orbe y llegar más lejos</div>
+      <div class="power-label">Mantén pulsado para cargar el Orbe</div>
       <div class="power-bg"><div id="power-fill"></div></div>
     </div>
 
@@ -27,6 +27,16 @@
       <button id="btn-auto" class="action-btn">🔄 Auto-Lanzar: OFF</button>
       <button id="btn-index" class="action-btn">📖 Índice</button>
       <button id="btn-shop" class="action-btn">🛒 Tienda</button>
+    </div>
+
+    <div id="touch-controls" aria-label="Controles táctiles">
+      <div class="touch-dpad" aria-label="Movimiento">
+        <button class="touch-direction" data-direction="up" aria-label="Mover hacia adelante">▲</button>
+        <button class="touch-direction" data-direction="left" aria-label="Mover a la izquierda">◀</button>
+        <button class="touch-direction" data-direction="down" aria-label="Mover hacia atrás">▼</button>
+        <button class="touch-direction" data-direction="right" aria-label="Mover a la derecha">▶</button>
+      </div>
+      <button id="touch-throw" aria-label="Mantén pulsado para lanzar un orbe">Lanzar</button>
     </div>
   </div>
 

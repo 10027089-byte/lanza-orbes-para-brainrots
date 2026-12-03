@@ -1006,10 +1006,25 @@ function updateIdentity(identity) {
 function handleReservedAreas(areas) {
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
+  const reserved = areas ?? [];
   const topEdge = (areas ?? [])
     .filter(area => area.top < viewportHeight * 0.4 && area.left < viewportWidth * 0.8)
     .reduce((bottom, area) => Math.max(bottom, area.top + area.height), 0);
   document.documentElement.style.setProperty('--boxity-safe-top', `${topEdge}px`);
+
+  const controls = document.querySelector('.bottom-controls');
+  if (!controls) return;
+  const controlsRect = controls.getBoundingClientRect();
+  const collidingTopEdge = reserved
+    .filter(area =>
+      area.top < viewportHeight * 0.4 &&
+      area.left < controlsRect.right &&
+      area.left + area.width > controlsRect.left
+    )
+    .reduce((bottom, area) => Math.max(bottom, area.top + area.height), 0);
+  const controlsTop = viewportHeight * 0.56 - controlsRect.height / 2;
+  const offset = Math.max(0, collidingTopEdge + 12 - controlsTop);
+  document.documentElement.style.setProperty('--boxity-controls-offset', `${offset}px`);
 }
 
 function beginEmote(clip) {

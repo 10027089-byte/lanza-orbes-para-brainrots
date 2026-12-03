@@ -93,7 +93,8 @@ canvas { display: block; width: 100vw; height: 100vh; }
   font-size: .82rem;
   font-weight: 900;
   text-shadow: 0 1px 5px #000;
-  white-space: nowrap;
+  max-width: 100%;
+  text-align: right;
 }
 
 #rng-cinematic {
@@ -129,7 +130,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
   position: absolute;
   left: 12px;
   top: 56%;
-  transform: translateY(-50%);
+  transform: translateY(calc(-50% + var(--boxity-controls-offset, 0px)));
   display: grid;
   grid-template-columns: repeat(2, 68px);
   gap: 8px;
@@ -313,4 +314,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 @media (max-width: 520px) {
   #full-alert { width: calc(100vw - 28px); padding: 12px 14px; font-size: 1rem; white-space: normal; }
   #announcement { width: calc(100vw - 24px); padding: 9px 12px; font-size: .9rem; white-space: normal; text-align: center; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .bottom-controls { grid-template-columns: repeat(4, 68px); }
 }

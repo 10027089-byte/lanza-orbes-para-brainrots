@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { BRAINROTS, rollBrainrot, getBrainrot } from './brainrots.js';
+import { BRAINROTS, rollBrainrot } from './brainrots.js';
 import {
   applyInitialSettings,
   attachBoxityRuntime,
@@ -21,14 +21,27 @@ import {
 const REBIRTH_MULT = [1.0, 1.5, 2.0, 3.0];
 const MAX_REBIRTH = 3;
 const MAX_INVENTORY_CAP = 25;
-
+const WEIGHT_TIERS = [
+  { tier: 1, name: "Pesa de Plástico (Nv. 1)", gain: 1, cost: 0, color: 0x94a3b8, scale: 0.85 },
+  { tier: 2, name: "Pesa de Hierro (Nv. 2)", gain: 2, cost: 30, color: 0x64748b, scale: 0.95 },
+  { tier: 3, name: "Pesa de Bronce (Nv. 3)", gain: 6, cost: 120, color: 0xd97706, scale: 1.05 },
+  { tier: 4, name: "Pesa de Plata (Nv. 4)", gain: 12, cost: 400, color: 0xe2e8f0, scale: 1.15 },
+  { tier: 5, name: "Pesa de Oro (Nv. 5)", gain: 28, cost: 900, color: 0xfacc15, scale: 1.25 },
+  { tier: 6, name: "Pesa de Rubí (Nv. 6)", gain: 40, cost: 1300, color: 0xf43f5e, scale: 1.38 },
+  { tier: 7, name: "Pesa de Diamante (Nv. 7)", gain: 90, cost: 2000, color: 0x38bdf8, scale: 1.52 },
+  { tier: 8, name: "Pesa Cósmica (Nv. 8 MÁX)", gain: 190, cost: 2200, color: 0xc084fc, scale: 1.7 }
+];
+const STAGE_STRENGTH_REQ = [
+  1, 12, 30, 60, 105, 165, 240, 340, 470, 630,
+  820, 1050, 1320, 1630, 1980, 2380, 2830, 3350, 3950, 4650
+];
 const state = {
   coins: 50,
-  powerLevel: 1,
+  strength: 1,
+  weightTier: 1,
   luck: 1.0,
   unlocked: new Set(),
   bestChance: 0,
-  powerCost: 80,
   luckCost: 100,
   inventoryCost: 200,
   maxInventory: 5,
@@ -184,7 +197,7 @@ for (let i = 0; i < 16; i++) {
 const myBaseSlots = [];
 
 const STAGE_COUNT = 20;
-const STAGE_LENGTH = 10;
+const STAGE_LENGTH = 18;
 const LANE_START_Z = -4;
 
 function getStageAtZ(z) {
@@ -194,24 +207,38 @@ function getStageAtZ(z) {
   return Math.max(1, Math.min(STAGE_COUNT, stage));
 }
 
+function getExactStageForStrength(strength = state.strength) {
+  for (let index = 0; index < STAGE_STRENGTH_REQ.length - 1; index++) {
+    const currentReq = STAGE_STRENGTH_REQ[index];
+    const nextReq = STAGE_STRENGTH_REQ[index + 1];
+    if (strength < nextReq) {
+      return index + 1 + (strength - currentReq) / (nextReq - currentReq);
+    }
+  }
+  return STAGE_COUNT;
+}
+
 // ============================================================
 // WORLD
 // ============================================================
 function buildWorld() {
   const world = new THREE.Group();
+  const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
+  const laneEndZ = LANE_START_Z - totalLaneLength;
+  const mapNorthZ = laneEndZ - 16;
+  const mapSouthZ = 50;
+  const mapCenterZ = (mapNorthZ + mapSouthZ) / 2;
+  const mapLength = mapSouthZ - mapNorthZ;
 
   // Suelo verde césped estilo Roblox
   const grassTex = makeGrassTexture();
   const baseAreaFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(130, 2, 260),
+    new THREE.BoxGeometry(130, 2, mapLength),
     new THREE.MeshStandardMaterial({ map: grassTex, color: 0x4ade80, roughness: 0.95 })
   );
-  baseAreaFloor.position.set(0, -1, -80);
+  baseAreaFloor.position.set(0, -1, mapCenterZ);
   baseAreaFloor.receiveShadow = true;
   world.add(baseAreaFloor);
-
-  const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
-  const laneCenterZ = LANE_START_Z - totalLaneLength / 2;
 
   // ---------- Murallas perimetrales ----------
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -246,13 +273,6 @@ function buildWorld() {
     world.add(battlements);
   }
 
-  const laneMinZ = LANE_START_Z - totalLaneLength + STAGE_LENGTH;
-  const laneMaxZ = LANE_START_Z;
-  const mapNorthZ = laneMinZ - 16;
-  const mapSouthZ = 50;
-  const mapCenterZ = (mapNorthZ + mapSouthZ) / 2;
-  const mapLength = mapSouthZ - mapNorthZ;
-
   addWall(-62, mapCenterZ, 1, wallHeight, mapLength);
   addBattlements(-62, mapCenterZ, mapLength, 1, Math.PI / 2);
   addWall(62, mapCenterZ, 1, wallHeight, mapLength);
@@ -261,11 +281,6 @@ function buildWorld() {
   addBattlements(0, mapSouthZ - 0.6, 126, 1);
   addWall(0, mapNorthZ, 126, wallHeight, 1);
   addBattlements(0, mapNorthZ + 0.6, 126, 1);
-
-  addWall(-28, LANE_START_Z + 2.4, 24, wallHeight, 1);
-  addWall(28, LANE_START_Z + 2.4, 24, wallHeight, 1);
-  addBattlements(-28, LANE_START_Z + 3.0, 24, 1);
-  addBattlements(28, LANE_START_Z + 3.0, 24, 1);
 
   const towerPos = [
     [-62, mapNorthZ], [62, mapNorthZ],
@@ -316,9 +331,10 @@ function buildWorld() {
     world.add(edge);
 
     const hexStr = '#' + stageColor.getHexString();
-    const sign = createBillboard(`ETAPA ${stageNum}`, `Suerte x${stageNum}`, hexStr);
-    sign.scale.set(4.5, 1.4, 1);
-    sign.position.set(16.5, 2.5, zCenter);
+    const luck = (1 + (stageNum - 1) * 9 / (STAGE_COUNT - 1)).toFixed(1);
+    const sign = createBillboard(`ETAPA ${stageNum}`, `Suerte x${luck} • Req: ${STAGE_STRENGTH_REQ[i]} 💪`, hexStr);
+    sign.scale.set(5.4, 1.6, 1);
+    sign.position.set(18, 2.5, zCenter);
     world.add(sign);
   }
 
@@ -432,12 +448,10 @@ function buildWorld() {
   addLamp(-42, 32); addLamp(42, 32);
 
   scene.add(world);
-  worldGroup = world;
 }
 
 let launchZoneGroup = null;
 let launchZoneActive = false;
-let worldGroup = null;
 let fusionAltarGroup = null;
 
 function buildFusionAltar(world) {
@@ -539,6 +553,29 @@ bodyMesh.position.y = 1.2;
 bodyMesh.castShadow = true;
 player.add(bodyMesh);
 
+const leftArm = new THREE.Group();
+leftArm.position.set(-0.75, 1.7, 0.1);
+const leftArmMesh = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.16, 0.7, 6, 12),
+  new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+);
+leftArmMesh.position.set(0, -0.35, 0.15);
+leftArm.add(leftArmMesh);
+player.add(leftArm);
+
+const legs = [-0.3, 0.3].map(x => {
+  const leg = new THREE.Group();
+  leg.position.set(x, 0.65, 0);
+  const mesh = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.2, 0.65, 6, 10),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b })
+  );
+  mesh.position.y = -0.3;
+  leg.add(mesh);
+  player.add(leg);
+  return leg;
+});
+
 const dumbbell = new THREE.Group();
 const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.1), new THREE.MeshStandardMaterial({ color: 0x94a3b8 }));
 bar.rotation.z = Math.PI / 2;
@@ -551,6 +588,49 @@ dumbbell.add(bar, weightL, weightR);
 dumbbell.position.set(0.95, 1.3, 0);
 dumbbell.visible = false;
 player.add(dumbbell);
+
+function updateWeightAppearance() {
+  const weight = WEIGHT_TIERS[state.weightTier - 1];
+  dumbbell.scale.setScalar(weight.scale);
+  for (const plate of [weightL, weightR]) {
+    plate.material.color.setHex(weight.color);
+    plate.material.emissive.setHex(weight.color);
+    plate.material.emissiveIntensity = 0.18;
+  }
+  for (const pad of gymPads) {
+    pad.dumbbell.scale.setScalar(weight.scale);
+    for (const child of pad.dumbbell.children) {
+      if (!child.userData.weightPlate) continue;
+      child.material.color.setHex(weight.color);
+      child.material.emissive.setHex(weight.color);
+      child.material.emissiveIntensity = 0.18;
+    }
+  }
+}
+
+function createStrengthPopup(gain) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 96;
+  const context = canvas.getContext('2d');
+  context.font = 'bold 58px sans-serif';
+  context.textAlign = 'center';
+  context.lineWidth = 8;
+  context.strokeStyle = '#064e3b';
+  context.fillStyle = '#4ade80';
+  context.strokeText(`+${gain} 💪`, 128, 68);
+  context.fillText(`+${gain} 💪`, 128, 68);
+  const texture = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false
+  }));
+  sprite.scale.set(2.4, 0.9, 1);
+  sprite.position.set(player.position.x, player.position.y + 3.2, player.position.z);
+  scene.add(sprite);
+  floatingTexts.push({ sprite, life: 0.9, maxLife: 0.9 });
+}
 
 // --- Brazo de lanzamiento con orbe brillante ---
 const throwArm = new THREE.Group();
@@ -748,6 +828,8 @@ async function syncBoxityAvatar() {
   avatarRoot.position.set(0, 0, 0);
   player.add(avatarRoot);
   bodyMesh.visible = false;
+  leftArm.visible = false;
+  legs.forEach(leg => { leg.visible = false; });
 
   const outfitKey = boxitySdk.avatar.getOutfitKey();
   if (customCharacter) {
@@ -864,21 +946,21 @@ const keys = Object.create(null);
 const activeOrbs = [];
 const spawnedBrainrots = [];
 const activeParticles = [];
+const floatingTexts = [];
 const particleSphereGeometry = new THREE.SphereGeometry(1, 8, 8);
 const particleBoxGeometry = new THREE.BoxGeometry(1, 1, 1);
 let charging = false;
-let chargePower = 0.3;
+let chargePower = 0;
+let chargeDir = 1;
 let shakeTime = 0;
 let simulationPaused = false;
 let musicVolume = getBoxitySettings().musicVolume;
 let cameraSensitivity = getBoxitySettings().cameraSensitivity;
-
-// Cámara en tercera persona fija
-let cameraYaw = 0;
-let dragging = false;
-let lastMouseX = 0;
 let autoTimer = 0;
 let hudRefreshTimer = 0;
+let playerVelY = 0;
+let criticalSpinTimer = 0;
+let criticalSpinStartY = 0;
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 const effectsGain = audioCtx.createGain();
@@ -1032,6 +1114,31 @@ function createBrainrotMesh(brainrot, golden = false) {
     const brim = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.28), helmetMat);
     brim.position.set(0, 0.22, 0.28);
     group.add(helmet, brim);
+  }
+
+  if (brainrot.id === 'ninja_raccoon') {
+    const earMat = new THREE.MeshStandardMaterial({ color: golden ? 0xffd700 : 0x475569, roughness: 0.6 });
+    const maskMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
+    [-0.38, 0.38].forEach(x => {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.42, 7), earMat);
+      ear.position.set(x, 0.72, 0.05);
+      group.add(ear);
+    });
+    const mask = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.25, 0.12), maskMat);
+    mask.position.set(0, 0.08, 0.67);
+    group.add(mask);
+  }
+
+  if (brainrot.id === 'turboturtle') {
+    const shellMat = new THREE.MeshStandardMaterial({ color: golden ? 0xffd700 : 0x047857, roughness: 0.45, metalness: 0.15 });
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.66, 14, 10), shellMat);
+    shell.scale.set(1, 0.58, 0.82);
+    shell.position.set(0, 0.02, -0.5);
+    const shellRidge = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.045, 6, 16), shellMat);
+    shellRidge.position.copy(shell.position);
+    shellRidge.scale.set(1, 0.58, 0.82);
+    shellRidge.rotation.x = Math.PI / 2;
+    group.add(shell, shellRidge);
   }
 
   // Mandarina en la cabeza del Capibara
@@ -1299,9 +1406,7 @@ function showFullAlert() {
 // TIENDA
 // ============================================================
 function getMaxStageReach() {
-  const baseReach = 1.5;
-  const perLevel = 0.95;
-  return Math.min(STAGE_COUNT, Math.floor(baseReach + (state.powerLevel - 1) * perLevel));
+  return getExactStageForStrength();
 }
 
 function isInLaunchZone() {
@@ -1327,36 +1432,82 @@ function updateLaunchZoneVisual() {
   }
 }
 
+function getChargeProfile(charge) {
+  if (charge < 0.36) return { rangeFactor: 0.55, luckMultiplier: 1, color: '#ef4444', label: '🔴 TIRO MALO (55% alcance)' };
+  if (charge < 0.8) return { rangeFactor: 0.85, luckMultiplier: 1, color: '#facc15', label: '🟡 TIRO NORMAL (85% alcance)' };
+  return { rangeFactor: 1, luckMultiplier: 1.5, color: '#22c55e', label: '🟢🔥 ¡TIRO CRÍTICO! (100% alcance + Suerte x1.5)' };
+}
+
+function updateChargeUI(charge) {
+  const profile = getChargeProfile(charge);
+  const fill = document.getElementById('power-fill');
+  const label = document.getElementById('power-label');
+  fill.style.width = `${charge * 100}%`;
+  fill.style.backgroundColor = profile.color;
+  if (label) label.textContent = charging ? profile.label : 'Mantén clic o Lanzar para cargar el Orbe';
+}
+
+function isStorageCompletelyFull() {
+  return !freeBaseSlot() && state.inventory.length >= state.maxInventory;
+}
+
+function blockThrowIfStorageFull() {
+  if (!isStorageCompletelyFull()) return false;
+  charging = false;
+  if (state.autoThrow) state.autoThrow = false;
+  showFullAlert();
+  updateHUD();
+  return true;
+}
+
 // ============================================================
 // LANZAMIENTO
 // ============================================================
 function throwOrbs(charge) {
+  if (blockThrowIfStorageFull()) return;
   if (!isInLaunchZone()) {
     showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
     return;
   }
 
-  playTone(320 + charge * 300, 'triangle', 0.15);
-  swingTime = 0.28;
+  const profile = getChargeProfile(charge);
+  const exactStage = getExactStageForStrength();
+  const targetDistance = (exactStage - 1) * STAGE_LENGTH * profile.rangeFactor;
+  const start = player.position.clone().add(new THREE.Vector3(0, 1.5, -0.8));
+  const targetZ = Math.min(start.z - 1, LANE_START_Z - targetDistance);
+  const distance = start.z - targetZ;
+  const flightTime = Math.max(1.5, Math.sqrt(distance / 25));
+  const initialVelocityY = (0.45 - start.y + 14 * flightTime * flightTime) / flightTime;
+  const critical = profile.luckMultiplier > 1;
 
-  const powerBoost = 1 + (state.powerLevel - 1) * 0.095;
-  const speed = (12 + charge * 22) * powerBoost;
+  playTone(critical ? 760 : 320 + charge * 300, 'triangle', critical ? 0.35 : 0.15);
+  swingTime = 0.28;
+  if (critical) {
+    criticalSpinTimer = 0.35;
+    criticalSpinStartY = player.rotation.y;
+    showAnnouncement('🔥 ¡TIRO CRÍTICO! Suerte x1.5');
+  }
 
   const orbMesh = new THREE.Mesh(
     new THREE.SphereGeometry(0.38, 16, 16),
     new THREE.MeshStandardMaterial({
-      color: 0x00f0ff,
-      emissive: 0x0088ff,
-      emissiveIntensity: 0.9
+      color: critical ? 0xffd700 : 0x00f0ff,
+      emissive: critical ? 0xffa500 : 0x0088ff,
+      emissiveIntensity: critical ? 1.8 : 0.9
     })
   );
-  orbMesh.position.copy(player.position).add(new THREE.Vector3(0, 1.5, 0));
+  orbMesh.scale.setScalar(critical ? 1.35 : 1);
+  orbMesh.position.copy(start);
   scene.add(orbMesh);
 
   activeOrbs.push({
     mesh: orbMesh,
-    vel: new THREE.Vector3(0, 8 + charge * 12, -speed),
-    bounces: 0
+    start,
+    targetZ,
+    elapsed: 0,
+    flightTime,
+    velocity: new THREE.Vector3(0, initialVelocityY, -distance / flightTime),
+    luckMultiplier: profile.luckMultiplier
   });
 
   incrementThrowsQuest();
@@ -1365,7 +1516,7 @@ function throwOrbs(charge) {
 
 function createRevealExplosion(pos, brainrot, isNew) {
   const enhanced = isNew || brainrot.tier === 'Épico';
-  const count = enhanced ? 45 : 28;
+  const count = enhanced ? 48 : 30;
   const tierColor = new THREE.Color(brainrot.color);
 
   for (let i = 0; i < count; i++) {
@@ -1420,10 +1571,12 @@ function createRevealExplosion(pos, brainrot, isNew) {
   }
 }
 
-function revealBrainrot(pos) {
+function revealBrainrot(pos, luckMultiplier = 1) {
+  if (blockThrowIfStorageFull()) return;
   const stageReached = getStageAtZ(pos.z);
   const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
-  const totalLuck = state.luck * stageReached * permMult() * boost;
+  const stageLuck = 1 + (stageReached - 1) * 9 / (STAGE_COUNT - 1);
+  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier;
   const b = rollBrainrot(totalLuck);
   const isNew = !state.unlocked.has(b.id);
   createRevealExplosion(pos, b, isNew);
@@ -1437,6 +1590,7 @@ function revealBrainrot(pos) {
   if (added) {
     state.unlocked.add(b.id);
     if (b.tier === 'No Común' || b.tier === 'Raro') incrementCollectionQuest();
+    if (!document.getElementById('modal-index').classList.contains('hidden')) renderIndex();
   }
 
   // Misión de alcance
@@ -1460,7 +1614,7 @@ function revealBrainrot(pos) {
     showAnnouncement(`✨ [Etapa ${stageReached}] ¡${b.name} (1 in ${b.chance.toLocaleString()})!`);
   } else {
     playTone(380, 'sine', 0.15);
-    showAnnouncement(`Etapa ${stageReached} (Suerte x${stageReached}) -> ${b.name}`);
+    showAnnouncement(`Etapa ${stageReached} (Suerte x${stageLuck.toFixed(1)}) -> ${b.name}`);
   }
 
   const group = new THREE.Group();
@@ -1839,26 +1993,6 @@ function sellItem(inventoryIndex) {
   updateHUD();
 }
 
-function sellAllDuplicates() {
-  const seen = new Set();
-  let sold = 0;
-  for (let i = state.inventory.length - 1; i >= 0; i--) {
-    const item = state.inventory[i];
-    const key = item.id + (item.golden ? '_g' : '');
-    if (seen.has(key)) {
-      const b = itemBase(item);
-      state.coins += Math.round((b?.reward ?? 10) * (item.golden ? 3 : 1) * permMult());
-      state.inventory.splice(i, 1);
-      sold++;
-    } else {
-      seen.add(key);
-    }
-  }
-  if (sold > 0) playTone(520, 'sine', 0.2);
-  renderInventory();
-  updateHUD();
-}
-
 function placeFromInventory(inventoryIndex) {
   const item = state.inventory[inventoryIndex];
   if (!item) return;
@@ -1980,9 +2114,20 @@ function updateHUD() {
   }
 
   const buyPowerBtn = document.getElementById('buy-power');
+  const currentWeight = WEIGHT_TIERS[state.weightTier - 1];
+  const currentWeightLabel = document.getElementById('weight-current');
+  if (currentWeightLabel) {
+    currentWeightLabel.textContent = `Actual: Pesa Nv. ${currentWeight.tier} (+${currentWeight.gain} Fuerza/seg)`;
+  }
   if (buyPowerBtn) {
-    buyPowerBtn.textContent = state.powerLevel >= 20 ? 'MÁX' : `${state.powerCost.toLocaleString()} 💰`;
-    buyPowerBtn.disabled = state.coins < state.powerCost || state.powerLevel >= 20;
+    const nextWeight = WEIGHT_TIERS[state.weightTier];
+    if (nextWeight) {
+      buyPowerBtn.textContent = `${nextWeight.cost.toLocaleString()} 💰 (+${nextWeight.gain} Fuerza/s)`;
+      buyPowerBtn.disabled = state.coins < nextWeight.cost;
+    } else {
+      buyPowerBtn.textContent = '👑 PESA MÁXIMA (190/s)';
+      buyPowerBtn.disabled = true;
+    }
   }
   const buyLuckBtn = document.getElementById('buy-luck');
   if (buyLuckBtn) {
@@ -2005,22 +2150,21 @@ function updateHUD() {
 function updateStatsHUD() {
   const powerLevel = document.getElementById('stats-power-level');
   if (!powerLevel) return;
-  powerLevel.textContent = `Nv. ${state.powerLevel}`;
+  powerLevel.textContent = `Fuerza ${Math.floor(state.strength).toLocaleString()} • Pesa Nv. ${state.weightTier}`;
 
   const progress = document.getElementById('stats-power-progress');
   const progressLabel = document.getElementById('stats-power-progress-label');
-  const progressPercent = state.powerLevel >= 20 ? 100 : Math.round((gymTrainTimer ?? 0) * 100);
+  const progressPercent = Math.round((gymTrainTimer ?? 0) * 100);
   if (progress) progress.style.width = `${progressPercent}%`;
   if (progressLabel) {
-    progressLabel.textContent = state.powerLevel >= 20
-      ? 'Nivel máximo alcanzado'
-      : isTraining
-        ? `Entrenando: ${progressPercent}%`
-        : 'Párate en una zona de pesa para entrenar';
+    const weight = WEIGHT_TIERS[state.weightTier - 1];
+    progressLabel.textContent = isTraining
+      ? `+${weight.gain} Fuerza/s • Entrenando: ${progressPercent}%`
+      : 'Párate en una zona de pesa para entrenar';
   }
 
   const maxStage = document.getElementById('stats-max-stage');
-  if (maxStage) maxStage.textContent = `Etapa ${getMaxStageReach()} / ${STAGE_COUNT}`;
+  if (maxStage) maxStage.textContent = `Etapa ${getMaxStageReach().toFixed(2)} / ${STAGE_COUNT}`;
   const totalLuck = document.getElementById('stats-total-luck');
   if (totalLuck) {
     const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
@@ -2034,6 +2178,8 @@ function updateStatsHUD() {
   if (income) income.textContent = `+${Math.round(state.passiveIncome).toLocaleString()} 💰/s`;
   const collection = document.getElementById('stats-collection');
   if (collection) collection.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
+  const indexCount = document.getElementById('index-count');
+  if (indexCount) indexCount.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
 }
 
 function updateLuckBoostPill() {
@@ -2051,6 +2197,11 @@ function updateLuckBoostPill() {
 // ============================================================
 // MODALES / BOTONES
 // ============================================================
+function closeModal(modal) {
+  modal.classList.add('hidden');
+  showBoxityScreen('gameplay');
+}
+
 function openModal(id) {
   document.querySelectorAll('.modal').forEach(modal => modal.classList.add('hidden'));
   document.getElementById(id)?.classList.remove('hidden');
@@ -2078,6 +2229,8 @@ function toggleModalById(id) {
 
 function renderIndex() {
   const grid = document.getElementById('index-grid');
+  const count = document.getElementById('index-count');
+  if (count) count.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
   grid.innerHTML = '';
   for (const b of BRAINROTS) {
     const isUnlocked = state.unlocked.has(b.id);
@@ -2108,30 +2261,25 @@ function equipBrainrot(b) {
 // EVENTOS DE UI
 // ============================================================
 window.addEventListener('mousedown', e => {
-  if (e.target.tagName === 'BUTTON' || e.target.closest('.modal-content')) return;
-  if (e.button === 2) {
-    dragging = true;
-    lastMouseX = e.clientX;
+  if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest('button, .modal')) return;
+  if (blockThrowIfStorageFull()) return;
+  if (!isInLaunchZone()) {
+    showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
     return;
   }
-  if (e.button === 0) {
+  if (!charging) {
     charging = true;
-    chargePower = 0.25;
+    chargePower = 0;
+    chargeDir = 1;
+    updateChargeUI(chargePower);
   }
 });
 
 window.addEventListener('mouseup', e => {
-  if (e.button === 2) { dragging = false; return; }
   if (e.button !== 0 || !charging) return;
   charging = false;
   throwOrbs(chargePower);
-  document.getElementById('power-fill').style.width = '0%';
-});
-
-window.addEventListener('mousemove', e => {
-  if (!dragging) return;
-  cameraYaw -= (e.clientX - lastMouseX) * 0.005 * cameraSensitivity;
-  lastMouseX = e.clientX;
+  updateChargeUI(0);
 });
 
 window.addEventListener('contextmenu', e => e.preventDefault());
@@ -2162,16 +2310,22 @@ const touchThrow = document.getElementById('touch-throw');
 touchThrow.addEventListener('pointerdown', event => {
   event.preventDefault();
   touchThrow.setPointerCapture(event.pointerId);
-  if (charging) return;
+  if (charging || blockThrowIfStorageFull()) return;
+  if (!isInLaunchZone()) {
+    showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
+    return;
+  }
   charging = true;
-  chargePower = 0.25;
+  chargePower = 0;
+  chargeDir = 1;
+  updateChargeUI(chargePower);
 });
 function releaseTouchThrow(event) {
   if (!charging) return;
   event.preventDefault();
   charging = false;
   throwOrbs(chargePower);
-  document.getElementById('power-fill').style.width = '0%';
+  updateChargeUI(0);
 }
 touchThrow.addEventListener('pointerup', releaseTouchThrow);
 touchThrow.addEventListener('pointercancel', releaseTouchThrow);
@@ -2220,32 +2374,36 @@ document.getElementById('btn-equip-best').onclick = equipBestBrainrots;
 
 document.querySelectorAll('.close-btn').forEach(btn => {
   btn.onclick = () => {
-    document.getElementById(btn.dataset.close).classList.add('hidden');
-    showBoxityScreen('gameplay');
+    const modal = document.getElementById(btn.dataset.close);
+    if (modal) closeModal(modal);
   };
+});
+
+document.querySelectorAll('.modal').forEach(modal => {
+  modal.addEventListener('click', event => {
+    if (event.target === modal) closeModal(modal);
+  });
 });
 
 window.addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   if (e.code === 'Escape') {
     e.preventDefault();
-    if (!e.repeat) openBoxityMenu();
+    if (e.repeat) return;
+    const openModalElement = document.querySelector('.modal:not(.hidden)');
+    if (openModalElement) closeModal(openModalElement);
+    else openBoxityMenu();
     return;
   }
   if (e.code === 'Space') {
     e.preventDefault();
-    if (!e.repeat && !charging) {
-      if (!isInLaunchZone()) {
-        showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
-      } else {
-        charging = true;
-        chargePower = 0.25;
-      }
+    if (!e.repeat && !document.querySelector('.modal:not(.hidden)') && player.position.y <= 0) {
+      playerVelY = 13.5;
+      playTone(300, 'sine', 0.12);
     }
     return;
   }
 
-  if (e.code === 'KeyQ' || e.code === 'KeyY') e.preventDefault();
   keys[e.code] = true;
   if (e.repeat) return;
 
@@ -2268,21 +2426,16 @@ window.addEventListener('keydown', e => {
 
 window.addEventListener('keyup', e => {
   keys[e.code] = false;
-  if (e.code !== 'Space' || !charging) return;
-  e.preventDefault();
-  charging = false;
-  throwOrbs(Math.max(0.2, chargePower));
-  chargePower = 0;
-  document.getElementById('power-fill').style.width = '0%';
 });
 
 document.getElementById('buy-power').onclick = () => {
-  if (state.coins < state.powerCost || state.powerLevel >= 20) return;
-  state.coins -= state.powerCost;
-  state.powerLevel += 1;
-  state.powerCost = Math.round(state.powerCost * 1.65);
-  const scale = Math.min(2.5, 1 + (state.powerLevel - 1) * 0.12);
-  dumbbell.scale.set(scale, scale, scale);
+  const nextWeight = WEIGHT_TIERS[state.weightTier];
+  if (!nextWeight || state.coins < nextWeight.cost) return;
+  state.coins -= nextWeight.cost;
+  state.weightTier = nextWeight.tier;
+  updateWeightAppearance();
+  playTone(680, 'triangle', 0.28);
+  showAnnouncement(`🏋️ ¡${nextWeight.name} equipada! +${nextWeight.gain} Fuerza/seg`);
   updateHUD();
 };
 
@@ -2350,8 +2503,13 @@ function setAdPaused(paused) {
 function resetCharacter() {
   player.position.set(0, 0, -2);
   player.rotation.y = 0;
-  cameraYaw = 0;
+  player.rotation.x = 0;
+  playerVelY = 0;
+  criticalSpinTimer = 0;
+  swingTime = 0;
   charging = false;
+  heldOrb.visible = false;
+  updateChargeUI(0);
   for (const code of Object.values(touchDirections)) keys[code] = false;
   document.getElementById('power-fill').style.width = '0%';
 }
@@ -2388,38 +2546,63 @@ function animate() {
   }
   const moveSpeed = 14 * dt;
   let isMoving = false;
-  if (keys['KeyW'] || keys['ArrowUp']) { player.position.z -= moveSpeed; player.rotation.y = 0; isMoving = true; }
-  if (keys['KeyS'] || keys['ArrowDown']) { player.position.z += moveSpeed; player.rotation.y = Math.PI; isMoving = true; }
-  if (keys['KeyA'] || keys['ArrowLeft']) { player.position.x -= moveSpeed; player.rotation.y = Math.PI / 2; isMoving = true; }
-  if (keys['KeyD'] || keys['ArrowRight']) { player.position.x += moveSpeed; player.rotation.y = -Math.PI / 2; isMoving = true; }
+  if (keys['KeyW'] || keys['ArrowUp']) { player.position.z -= moveSpeed; if (!criticalSpinTimer) player.rotation.y = 0; isMoving = true; }
+  if (keys['KeyS'] || keys['ArrowDown']) { player.position.z += moveSpeed; if (!criticalSpinTimer) player.rotation.y = Math.PI; isMoving = true; }
+  if (keys['KeyA'] || keys['ArrowLeft']) { player.position.x -= moveSpeed; if (!criticalSpinTimer) player.rotation.y = Math.PI / 2; isMoving = true; }
+  if (keys['KeyD'] || keys['ArrowRight']) { player.position.x += moveSpeed; if (!criticalSpinTimer) player.rotation.y = -Math.PI / 2; isMoving = true; }
   player.position.x = Math.max(-56, Math.min(56, player.position.x));
   player.position.z = Math.max(LANE_START_Z + 0.8, Math.min(46, player.position.z));
 
-  // Rotación de cámara con Q / Y; E abre Estadísticas
-  if (keys['KeyQ']) cameraYaw += dt * 1.6;
-  if (keys['KeyY']) cameraYaw -= dt * 1.6;
+  if (player.position.y > 0 || playerVelY > 0) {
+    playerVelY -= 34 * dt;
+    player.position.y = Math.max(0, player.position.y + playerVelY * dt);
+    if (player.position.y === 0) playerVelY = 0;
+  }
+  const airborne = player.position.y > 0;
+  isMoving ||= airborne;
+  bodyMesh.rotation.x = charging ? -0.12 : airborne ? -0.08 : 0;
+  leftArm.rotation.x = airborne ? -0.9 : 0;
+  legs.forEach(leg => { leg.rotation.x = airborne ? 0.35 : 0; });
 
   // Carga / auto-lanzamiento
   if (charging) {
-    chargePower = Math.min(1, chargePower + dt * 1.4);
-    document.getElementById('power-fill').style.width = `${chargePower * 100}%`;
+    chargePower += chargeDir * dt * 1.55;
+    if (chargePower >= 1) { chargePower = 1; chargeDir = -1; }
+    if (chargePower <= 0) { chargePower = 0; chargeDir = 1; }
+    updateChargeUI(chargePower);
   } else if (state.autoThrow) {
-    autoTimer -= dt;
-    if (autoTimer <= 0) { throwOrbs(0.75); autoTimer = 0.35; }
+    if (blockThrowIfStorageFull()) {
+      state.autoThrow = false;
+    } else {
+      autoTimer -= dt;
+      if (autoTimer <= 0) { throwOrbs(0.75); autoTimer = 0.35; }
+    }
   }
 
   // Animación del brazo de lanzamiento
   if (charging) {
-    throwArm.rotation.x = THREE.MathUtils.lerp(throwArm.rotation.x, -1.3, 0.2);
+    throwArm.rotation.x = THREE.MathUtils.lerp(throwArm.rotation.x, -1.3, Math.min(1, dt * 8));
     heldOrb.visible = true;
+    heldOrb.material.color.setHex(chargePower >= 0.8 ? 0xffd700 : 0x00f0ff);
+    heldOrb.material.emissive.setHex(chargePower >= 0.8 ? 0xffa500 : 0x0088ff);
   } else if (swingTime > 0) {
     swingTime -= dt;
     const k = 1 - Math.max(0, swingTime) / 0.28;
     throwArm.rotation.x = THREE.MathUtils.lerp(-1.3, 0.9, k);
     heldOrb.visible = swingTime > 0.06;
+  } else if (airborne) {
+    throwArm.rotation.x = THREE.MathUtils.lerp(throwArm.rotation.x, -0.9, Math.min(1, dt * 8));
+    heldOrb.visible = false;
   } else {
     throwArm.rotation.x = THREE.MathUtils.lerp(throwArm.rotation.x, 0, 0.2);
     heldOrb.visible = false;
+  }
+
+  if (criticalSpinTimer > 0) {
+    criticalSpinTimer = Math.max(0, criticalSpinTimer - dt);
+    const spinProgress = 1 - criticalSpinTimer / 0.35;
+    player.rotation.y = criticalSpinStartY + spinProgress * Math.PI * 2;
+    if (criticalSpinTimer === 0) player.rotation.y = criticalSpinStartY;
   }
 
   updateGymZones(dt);
@@ -2430,24 +2613,21 @@ function animate() {
   // Orbes
   for (let i = activeOrbs.length - 1; i >= 0; i--) {
     const o = activeOrbs[i];
-    o.vel.y -= 28 * dt;
-    o.mesh.position.addScaledVector(o.vel, dt);
-    if (o.mesh.position.x < -13.5) { o.mesh.position.x = -13.5; o.vel.x *= -0.6; }
-    if (o.mesh.position.x > 13.5)  { o.mesh.position.x = 13.5;  o.vel.x *= -0.6; }
-    const minZ = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 1;
-    if (o.mesh.position.z < minZ)  { o.mesh.position.z = minZ;  o.vel.z *= -0.5; }
-    if (o.mesh.position.y <= 0.45) {
-      o.mesh.position.y = 0.45;
-      o.vel.y = Math.abs(o.vel.y) * 0.55;
-      o.vel.x *= 0.72;
-      o.vel.z *= 0.72;
-      o.bounces++;
-      playTone(220 + o.bounces * 80, 'sine', 0.08);
-      if (o.bounces >= 2) {
-        revealBrainrot(o.mesh.position);
-        scene.remove(o.mesh);
-        activeOrbs.splice(i, 1);
-      }
+    o.elapsed = Math.min(o.flightTime, o.elapsed + dt);
+    const time = o.elapsed;
+    o.mesh.position.set(
+      o.start.x,
+      o.start.y + o.velocity.y * time - 14 * time * time,
+      o.start.z + o.velocity.z * time
+    );
+    if (o.elapsed >= o.flightTime) {
+      o.mesh.position.set(o.start.x, 0.45, o.targetZ);
+      playTone(420, 'sine', 0.08);
+      revealBrainrot(o.mesh.position, o.luckMultiplier);
+      scene.remove(o.mesh);
+      o.mesh.geometry.dispose();
+      o.mesh.material.dispose();
+      activeOrbs.splice(i, 1);
     }
   }
 
@@ -2468,6 +2648,19 @@ function animate() {
       particle.mesh.material.dispose();
       if (particle.isWave) particle.mesh.geometry.dispose();
       activeParticles.splice(i, 1);
+    }
+  }
+
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const text = floatingTexts[i];
+    text.life -= dt;
+    text.sprite.position.y += dt * 1.15;
+    text.sprite.material.opacity = Math.max(0, text.life / text.maxLife);
+    if (text.life <= 0) {
+      scene.remove(text.sprite);
+      text.sprite.material.map.dispose();
+      text.sprite.material.dispose();
+      floatingTexts.splice(i, 1);
     }
   }
 
@@ -2507,14 +2700,10 @@ function animate() {
   if (!document.getElementById('modal-stats').classList.contains('hidden')) updateStatsHUD();
 
   // ----- Cámara en tercera persona fija detrás del avatar -----
-  const camDist = 15;
-  const camHeight = 9;
-  const offX = Math.sin(cameraYaw) * camDist;
-  const offZ = Math.cos(cameraYaw) * camDist;
   const camTarget = new THREE.Vector3(
-    player.position.x + offX,
-    player.position.y + camHeight,
-    player.position.z + offZ
+    player.position.x,
+    player.position.y + 9.5,
+    player.position.z + 16
   );
   if (shakeTime > 0) {
     shakeTime -= dt;
@@ -2523,9 +2712,9 @@ function animate() {
   }
   camera.position.lerp(camTarget, Math.min(0.16, 0.1 * cameraSensitivity));
   camera.lookAt(
-    player.position.x - Math.sin(cameraYaw) * 4,
+    player.position.x,
     player.position.y + 1.5,
-    player.position.z - Math.cos(cameraYaw) * 4
+    player.position.z - 4
   );
 
   renderer.render(scene, camera);
@@ -2541,9 +2730,9 @@ function animate() {
 // ============================================================
 const gymPads = [];
 const GYM_POSITIONS = [
-  [-25, 6], [-47, 22],
-  [-22.5, 23], [-7.5, 23], [7.5, 23], [22.5, 23],
-  [25, 6], [47, 22]
+  [-26.9, 6], [-45.1, 22],
+  [-22.5, 22.8], [-7.5, 22.8], [7.5, 22.8], [22.5, 22.8],
+  [26.9, 6], [45.1, 22]
 ];
 
 for (const [gx, gz] of GYM_POSITIONS) {
@@ -2574,10 +2763,12 @@ for (const [gx, gz] of GYM_POSITIONS) {
     new THREE.CylinderGeometry(0.42, 0.42, 0.28, 14),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 })
   );
+  wL.userData.weightPlate = true;
   wL.rotation.z = Math.PI / 2;
   wL.position.x = -0.68;
   const wR = wL.clone();
   wR.position.x = 0.68;
+  wR.userData.weightPlate = true;
   dbGroup.add(bar, wL, wR);
 
   const tag = createBillboard('🏋️ ZONA DE PESA', 'Párate para entrenar', '#facc15');
@@ -2588,6 +2779,7 @@ for (const [gx, gz] of GYM_POSITIONS) {
   scene.add(gGroup);
   gymPads.push({ x: gx, z: gz, dumbbell: dbGroup });
 }
+updateWeightAppearance();
 
 let gymTrainTimer = 0;
 let isTraining = false;
@@ -2606,17 +2798,17 @@ function updateGymZones(dt) {
   dumbbell.visible = insideAnyGym;
 
   if (insideAnyGym) {
-    if (!charging) {
+    if (!charging && player.position.y <= 0) {
       throwArm.rotation.x = -0.85 + Math.sin(performance.now() * 0.012) * 0.55;
     }
-    if (state.powerLevel < 20) {
-      gymTrainTimer += dt;
-      if (gymTrainTimer >= 1) {
-        gymTrainTimer -= 1;
-        state.powerLevel += 1;
-        playTone(540 + state.powerLevel * 12, 'triangle', 0.1);
-        updateHUD();
-      }
+    gymTrainTimer += dt;
+    if (gymTrainTimer >= 1) {
+      gymTrainTimer -= 1;
+      const weight = WEIGHT_TIERS[state.weightTier - 1];
+      state.strength += weight.gain;
+      createStrengthPopup(weight.gain);
+      playTone(540 + state.weightTier * 28, 'triangle', 0.1);
+      updateHUD();
     }
   } else {
     gymTrainTimer = 0;

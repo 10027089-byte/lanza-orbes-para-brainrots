@@ -29,7 +29,7 @@
     </div>
 
     <div class="power-bar-container">
-      <div class="power-label">Mantén [Espacio] o Clic para cargar el Orbe</div>
+      <div id="power-label" class="power-label">Mantén clic o Lanzar para cargar el Orbe</div>
       <div class="power-bg"><div id="power-fill"></div></div>
     </div>
 
@@ -96,6 +96,7 @@
         <h2>📖 Índice de Brainrots</h2>
         <button class="close-btn" data-close="modal-index">✖</button>
       </div>
+      <p class="modal-sub">Colección: <strong id="index-count">0 / 30</strong></p>
       <div id="index-grid" class="grid"></div>
     </div>
   </div>
@@ -110,10 +111,10 @@
       <div class="shop-list">
         <div class="shop-item">
           <div>
-            <strong>🏋️ Mejorar Pesa (Fuerza de Tiro)</strong>
-            <p>Aumenta el alcance etapa por etapa hasta la Etapa 20</p>
+            <strong>🏋️ Mejorar Pesa</strong>
+            <p id="weight-current">Actual: Pesa Nv. 1 (+1 Fuerza/seg)</p>
           </div>
-          <button id="buy-power" class="buy-btn">80 💰</button>
+          <button id="buy-power" class="buy-btn">30 💰 (+2 Fuerza/s)</button>
         </div>
         <div class="shop-item">
           <div>
@@ -191,16 +192,16 @@
       <div class="stats-grid">
         <article class="stats-card">
           <h3>💪 Fuerza de Pesa</h3>
-          <strong id="stats-power-level">Nv. 1</strong>
+          <strong id="stats-power-level">Fuerza 1</strong>
           <div class="stats-progress"><div id="stats-power-progress"></div></div>
-          <small id="stats-power-progress-label">0% de entrenamiento</small>
+          <small id="stats-power-progress-label">Párate en una zona de pesa para entrenar</small>
         </article>
         <article class="stats-card"><h3>🎯 Alcance Máximo</h3><strong id="stats-max-stage">Etapa 1 / 20</strong></article>
         <article class="stats-card"><h3>🍀 Suerte Total</h3><strong id="stats-total-luck">1.0x</strong></article>
         <article class="stats-card"><h3>🏆 Mejor Récord</h3><strong id="best-rarity">Ninguno</strong></article>
         <article class="stats-card"><h3>🔄 Renacimiento</h3><strong id="stats-rebirth">0 / 3</strong><small id="stats-rebirth-mult">Multiplicador Permanente x1.0</small></article>
         <article class="stats-card"><h3>💸 Producción Pasiva</h3><strong id="stats-passive-income">+0 💰/s</strong></article>
-        <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 20</strong></article>
+        <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 30</strong></article>
       </div>
     </div>
   </div>

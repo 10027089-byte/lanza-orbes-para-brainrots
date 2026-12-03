@@ -18,18 +18,18 @@ import {
 // ============================================================
 // ESTADO
 // ============================================================
-const REBIRTH_MULT = [1.0, 1.5, 2.0, 3.0];
-const MAX_REBIRTH = 3;
+const REBIRTH_MULT = [1.0, 1.5, 2.0, 3.0, 4.5, 6.5];
+const MAX_REBIRTH = 5;
 const MAX_INVENTORY_CAP = 25;
 const WEIGHT_TIERS = [
   { tier: 1, name: "Pesa de Plástico (Nv. 1)", gain: 1, cost: 0, color: 0x94a3b8, scale: 0.85 },
-  { tier: 2, name: "Pesa de Hierro (Nv. 2)", gain: 2, cost: 30, color: 0x64748b, scale: 0.95 },
-  { tier: 3, name: "Pesa de Bronce (Nv. 3)", gain: 6, cost: 120, color: 0xd97706, scale: 1.05 },
-  { tier: 4, name: "Pesa de Plata (Nv. 4)", gain: 12, cost: 400, color: 0xe2e8f0, scale: 1.15 },
-  { tier: 5, name: "Pesa de Oro (Nv. 5)", gain: 28, cost: 900, color: 0xfacc15, scale: 1.25 },
-  { tier: 6, name: "Pesa de Rubí (Nv. 6)", gain: 40, cost: 1300, color: 0xf43f5e, scale: 1.38 },
-  { tier: 7, name: "Pesa de Diamante (Nv. 7)", gain: 90, cost: 2000, color: 0x38bdf8, scale: 1.52 },
-  { tier: 8, name: "Pesa Cósmica (Nv. 8 MÁX)", gain: 190, cost: 2200, color: 0xc084fc, scale: 1.7 }
+  { tier: 2, name: "Pesa de Hierro (Nv. 2)", gain: 2, cost: 500, color: 0x64748b, scale: 0.95 },
+  { tier: 3, name: "Pesa de Bronce (Nv. 3)", gain: 6, cost: 2500, color: 0xd97706, scale: 1.05 },
+  { tier: 4, name: "Pesa de Plata (Nv. 4)", gain: 12, cost: 10000, color: 0xe2e8f0, scale: 1.15 },
+  { tier: 5, name: "Pesa de Oro (Nv. 5)", gain: 28, cost: 35000, color: 0xfacc15, scale: 1.25 },
+  { tier: 6, name: "Pesa de Rubí (Nv. 6)", gain: 40, cost: 110000, color: 0xf43f5e, scale: 1.38 },
+  { tier: 7, name: "Pesa de Diamante (Nv. 7)", gain: 90, cost: 320000, color: 0x38bdf8, scale: 1.52 },
+  { tier: 8, name: "Pesa Cósmica (Nv. 8 MÁX)", gain: 190, cost: 850000, color: 0xc084fc, scale: 1.7 }
 ];
 const STAGE_STRENGTH_REQ = [
   1, 12, 30, 60, 105, 165, 240, 340, 470, 630,
@@ -42,22 +42,62 @@ const state = {
   luck: 1.0,
   unlocked: new Set(),
   bestChance: 0,
-  luckCost: 100,
-  inventoryCost: 200,
+  luckCost: 800,
+  inventoryCost: 1200,
   maxInventory: 5,
   inventory: [], // items { id, golden }
   rebirth: 0,
   passiveIncome: 0,
   luckBoostUntil: 0,
   autoThrow: false,
-  quests: []
+  quests: [],
+  achievements: new Set(),
+  playtimeRewards: new Set(),
+  playSeconds: 0,
+  totalThrows: 0,
+  climate: 'clear',
+  climateRemaining: 0,
+  climateCycle: 0
 };
 
 const REBIRTH_LEVELS = [
-  { level: 1, cost: 5000, brainrotId: 'mewing', name: 'Gato Mewing', mult: 1.5, aura: 0x3b82f6 },
-  { level: 2, cost: 25000, brainrotId: 'rizz', name: 'Mago del Rizz', mult: 2.0, aura: 0xa855f7 },
-  { level: 3, cost: 80000, brainrotId: 'kingrat', name: 'Rey Rata Dorada', mult: 3.0, aura: 0xffd700 }
+  { level: 1, cost: 15000, brainrotId: 'mewing', name: 'Gato Mewing', mult: 1.5, aura: 0x3b82f6 },
+  { level: 2, cost: 90000, brainrotId: 'rizz', name: 'Mago del Rizz', mult: 2.0, aura: 0xa855f7 },
+  { level: 3, cost: 450000, brainrotId: 'kingrat', name: 'Rey Rata Dorada', mult: 3.0, aura: 0xffd700 },
+  { level: 4, cost: 2200000, brainrotId: 'neondragon', name: 'Dragón de Neón (Épico)', mult: 4.5, aura: 0xdc2626 },
+  { level: 5, cost: 10000000, brainrotId: 'abyssalkraken', name: 'Kraken Abisal (Mítico)', mult: 6.5, aura: 0x67e8f9 }
 ];
+
+const SAVE_KEY = 'lanza-orbes-brainrots-save-v2';
+let pendingBaseItems = [];
+let restoredQuests = null;
+function loadSavedProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    for (const key of ['coins', 'strength', 'luck', 'luckCost', 'inventoryCost', 'bestChance', 'maxInventory', 'rebirth', 'weightTier', 'playSeconds', 'totalThrows']) {
+      if (Number.isFinite(saved[key])) state[key] = saved[key];
+    }
+    state.maxInventory = THREE.MathUtils.clamp(Math.floor(state.maxInventory), 5, MAX_INVENTORY_CAP);
+    state.weightTier = THREE.MathUtils.clamp(Math.floor(state.weightTier), 1, WEIGHT_TIERS.length);
+    state.rebirth = THREE.MathUtils.clamp(Math.floor(state.rebirth), 0, MAX_REBIRTH);
+    state.strength = Math.max(1, state.strength);
+    const normalizeItem = item => item && BRAINROTS.some(brainrot => brainrot.id === item.id)
+      ? { id: item.id, golden: Boolean(item.golden), mutation: ['cosmic', 'solar'].includes(item.mutation) ? item.mutation : null }
+      : null;
+    state.inventory = Array.isArray(saved.inventory) ? saved.inventory.map(normalizeItem).filter(Boolean).slice(0, MAX_INVENTORY_CAP) : [];
+    state.unlocked = new Set(Array.isArray(saved.unlocked) ? saved.unlocked.filter(id => BRAINROTS.some(b => b.id === id)) : []);
+    const achievementIds = new Set(['first_throw', 'collector_10', 'full_collection', 'first_rebirth']);
+    state.achievements = new Set(Array.isArray(saved.achievements) ? saved.achievements.filter(id => achievementIds.has(id)) : []);
+    state.playtimeRewards = new Set(Array.isArray(saved.playtimeRewards) ? saved.playtimeRewards.filter(seconds => [120, 300, 600, 1200].includes(seconds)) : []);
+    pendingBaseItems = Array.isArray(saved.baseItems) ? saved.baseItems.slice(0, 6).map(normalizeItem) : [];
+    restoredQuests = Array.isArray(saved.quests) ? saved.quests : null;
+  } catch (error) {
+    console.warn('[Save] Could not load saved progress:', error);
+  }
+}
+loadSavedProgress();
 
 function permMult() {
   return REBIRTH_MULT[state.rebirth] ?? 1.0;
@@ -123,6 +163,47 @@ const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
 sunGlow.scale.set(110, 110, 1);
 sunGlow.position.copy(sunDisc.position);
 scene.add(sunGlow);
+
+const starPositions = new Float32Array(360 * 3);
+for (let i = 0; i < 360; i++) {
+  starPositions[i * 3] = (Math.random() - 0.5) * 280;
+  starPositions[i * 3 + 1] = 18 + Math.random() * 110;
+  starPositions[i * 3 + 2] = -420 + Math.random() * 500;
+}
+const starGeometry = new THREE.BufferGeometry();
+starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+const climateStars = new THREE.Points(starGeometry, new THREE.PointsMaterial({
+  color: 0xe9d5ff,
+  size: 1.7,
+  transparent: true,
+  opacity: 0.9,
+  fog: false
+}));
+climateStars.visible = false;
+scene.add(climateStars);
+const shootingStars = Array.from({ length: 4 }, () => {
+  const streak = new THREE.Group();
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.09, 6, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })
+  );
+  const tailGeometry = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-3, 1, 0),
+    new THREE.Vector3(0, 0, 0)
+  ]);
+  const tail = new THREE.Line(tailGeometry, new THREE.LineBasicMaterial({
+    color: 0xc4b5fd,
+    transparent: true,
+    opacity: 0.85,
+    fog: false
+  }));
+  streak.add(tail, head);
+  streak.visible = false;
+  streak.userData.life = 0;
+  scene.add(streak);
+  return streak;
+});
+let shootingStarTimer = 0;
 
 function makeGlowTexture() {
   const size = 128;
@@ -199,6 +280,8 @@ const myBaseSlots = [];
 const STAGE_COUNT = 20;
 const STAGE_LENGTH = 18;
 const LANE_START_Z = -4;
+const stageTiles = [];
+const stageFlashTimers = new Map();
 
 function getStageAtZ(z) {
   if (z > LANE_START_Z) return 1;
@@ -321,6 +404,7 @@ function buildWorld() {
     tile.position.set(0, 0.12, zCenter);
     tile.receiveShadow = true;
     world.add(tile);
+    stageTiles.push(tile);
 
     // Bordes brillantes de cada etapa
     const edge = new THREE.Mesh(
@@ -949,6 +1033,7 @@ const activeParticles = [];
 const floatingTexts = [];
 const particleSphereGeometry = new THREE.SphereGeometry(1, 8, 8);
 const particleBoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+let isRollBusy = false;
 let charging = false;
 let chargePower = 0;
 let chargeDir = 1;
@@ -958,6 +1043,7 @@ let musicVolume = getBoxitySettings().musicVolume;
 let cameraSensitivity = getBoxitySettings().cameraSensitivity;
 let autoTimer = 0;
 let hudRefreshTimer = 0;
+let autosaveTimer = 0;
 let playerVelY = 0;
 let criticalSpinTimer = 0;
 let criticalSpinStartY = 0;
@@ -1013,7 +1099,7 @@ function createBillboard(text, subtext, color) {
   return sprite;
 }
 
-function createBrainrotMesh(brainrot, golden = false) {
+function createBrainrotMesh(brainrot, golden = false, mutation = null) {
   const group = new THREE.Group();
   let geo;
   switch (brainrot.shape) {
@@ -1039,6 +1125,19 @@ function createBrainrotMesh(brainrot, golden = false) {
   const body = new THREE.Mesh(geo, mat);
   body.castShadow = true;
   group.add(body);
+
+  if (mutation) {
+    const mutationColor = mutation === 'cosmic' ? 0xa855f7 : 0xf97316;
+    body.material.emissive.setHex(mutationColor);
+    body.material.emissiveIntensity = 1.15;
+    const mutationRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.94, 0.045, 8, 28),
+      new THREE.MeshBasicMaterial({ color: mutationColor })
+    );
+    mutationRing.rotation.x = Math.PI / 2;
+    mutationRing.position.y = -0.3;
+    group.add(mutationRing);
+  }
 
   // Base/patitas estilizadas para que no parezca flotar raro
   const footMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
@@ -1267,6 +1366,78 @@ function createBrainrotMesh(brainrot, golden = false) {
 // ============================================================
 const brainrotById = Object.fromEntries(BRAINROTS.map(b => [b.id, b]));
 let myBaseSignSprite = null;
+const ACHIEVEMENTS = [
+  { id: 'first_throw', title: 'Primer lanzamiento', description: 'Lanza tu primer orbe', completed: () => state.totalThrows >= 1 },
+  { id: 'collector_10', title: 'Coleccionista', description: 'Descubre 10 Brainrots', completed: () => state.unlocked.size >= 10 },
+  { id: 'full_collection', title: 'Colección completa', description: 'Descubre los 37 Brainrots', completed: () => state.unlocked.size >= BRAINROTS.length },
+  { id: 'first_rebirth', title: 'Nuevo comienzo', description: 'Completa tu primer renacimiento', completed: () => state.rebirth >= 1 }
+];
+
+function collectionLuckMultiplier() {
+  const tierSizes = new Map([
+    ['Común', 8], ['No Común', 8], ['Raro', 8],
+    ['Épico', 6], ['Mítico', 4], ['Secreto', 3]
+  ]);
+  const completed = [...tierSizes].filter(([tier, size]) =>
+    BRAINROTS.filter(brainrot => brainrot.tier === tier && state.unlocked.has(brainrot.id)).length === size
+  ).length;
+  return 1 + completed * 0.1;
+}
+
+function checkAchievements() {
+  const previousCount = state.achievements.size;
+  for (const achievement of ACHIEVEMENTS) {
+    if (!state.achievements.has(achievement.id) && achievement.completed()) {
+      state.achievements.add(achievement.id);
+      showAnnouncement(`🏆 Logro desbloqueado: ${achievement.title} (+5% ganancias)`);
+    }
+  }
+  if (state.achievements.size !== previousCount) updatePassiveIncome();
+  renderAchievements();
+}
+
+function renderAchievements() {
+  const container = document.getElementById('achievements-list');
+  if (!container) return;
+  container.innerHTML = '';
+  for (const achievement of ACHIEVEMENTS) {
+    const complete = state.achievements.has(achievement.id);
+    const entry = document.createElement('div');
+    entry.className = `achievement-entry${complete ? ' complete' : ''}`;
+    entry.innerHTML = `<span>${complete ? '✅' : '🔒'} ${achievement.title}<small> — ${achievement.description}</small></span><strong>+5%</strong>`;
+    container.appendChild(entry);
+  }
+}
+
+function achievementEarningsMultiplier() {
+  return 1 + state.achievements.size * 0.05;
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      coins: state.coins,
+      strength: state.strength,
+      weightTier: state.weightTier,
+      luck: state.luck,
+      luckCost: state.luckCost,
+      inventoryCost: state.inventoryCost,
+      maxInventory: state.maxInventory,
+      inventory: state.inventory,
+      baseItems: myBaseSlots.map(slot => slot.occupiedBy),
+      unlocked: [...state.unlocked],
+      bestChance: state.bestChance,
+      rebirth: state.rebirth,
+      quests: state.quests,
+      achievements: [...state.achievements],
+      playtimeRewards: [...state.playtimeRewards],
+      playSeconds: state.playSeconds,
+      totalThrows: state.totalThrows
+    }));
+  } catch (error) {
+    console.warn('[Save] Could not save progress:', error);
+  }
+}
 
 function itemBase(item) {
   return brainrotById[item.id] ?? null;
@@ -1274,12 +1445,16 @@ function itemBase(item) {
 function itemIncome(item) {
   const b = itemBase(item);
   if (!b) return 0;
-  return b.income * (item.golden ? 3 : 1) * permMult();
+  const mutationMultiplier = item.mutation ? 2.5 : 1;
+  const climateMultiplier = state.climate === 'solar' ? 2 : 1;
+  return b.income * (item.golden ? 3 : 1) * mutationMultiplier * permMult() *
+    achievementEarningsMultiplier() * climateMultiplier;
 }
 function itemLabel(item) {
   const b = itemBase(item);
   if (!b) return '???';
-  return item.golden ? `✨ ${b.name} Dorado` : b.name;
+  const mutationPrefix = item.mutation === 'cosmic' ? '🌠 Cósmico ' : item.mutation === 'solar' ? '🌅 Solar ' : '';
+  return `${mutationPrefix}${item.golden ? `✨ ${b.name} Dorado` : b.name}`;
 }
 function itemTagSub(item) {
   return `+${Math.round(itemIncome(item)).toLocaleString()} 💰/s`;
@@ -1306,7 +1481,7 @@ function setSlotItem(slot, item) {
   if (item) {
     const b = itemBase(item);
     if (!b) return;
-    const mesh = createBrainrotMesh(b, item.golden);
+    const mesh = createBrainrotMesh(b, item.golden, item.mutation);
     mesh.position.copy(slot.worldPos);
     const tag = createBillboard(itemLabel(item), itemTagSub(item), item.golden ? '#ffd700' : b.color);
     tag.scale.set(3.4, 1.1, 1);
@@ -1376,8 +1551,8 @@ function removeCopies(id, n) {
 }
 
 // Coloca un brainrot nuevo: base -> inventario -> alerta roja
-function obtainBrainrot(baseBrainrot) {
-  const item = { id: baseBrainrot.id, golden: false };
+function obtainBrainrot(baseBrainrot, mutation = null, golden = false) {
+  const item = { id: baseBrainrot.id, golden, mutation };
   const slot = freeBaseSlot();
   if (slot) {
     setSlotItem(slot, item);
@@ -1396,10 +1571,24 @@ let fullAlertTimer = null;
 function showFullAlert() {
   const el = document.getElementById('full-alert');
   if (!el) return;
+  const announcement = document.getElementById('announcement');
+  if (announcement) {
+    announcement.classList.add('hidden');
+    clearTimeout(announcement._timer);
+  }
   el.classList.remove('hidden');
   clearTimeout(fullAlertTimer);
-  fullAlertTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+  fullAlertTimer = setTimeout(() => el.classList.add('hidden'), 3000);
   playTone(150, 'sawtooth', 0.45);
+}
+
+function showLaunchZoneWarning() {
+  const alert = document.getElementById('full-alert');
+  if (alert) {
+    alert.classList.add('hidden');
+    clearTimeout(fullAlertTimer);
+  }
+  showAnnouncement('⚠️ ¡Párate en la Zona de Lanzamiento para tirar!');
 }
 
 // ============================================================
@@ -1464,12 +1653,16 @@ function blockThrowIfStorageFull() {
 // LANZAMIENTO
 // ============================================================
 function throwOrbs(charge) {
-  if (blockThrowIfStorageFull()) return;
   if (!isInLaunchZone()) {
-    showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
+    showLaunchZoneWarning();
+    return;
+  }
+  if (blockThrowIfStorageFull()) return;
+  if (isRollBusy || activeOrbs.length > 0) {
     return;
   }
 
+  isRollBusy = true;
   const profile = getChargeProfile(charge);
   const exactStage = getExactStageForStrength();
   const targetDistance = (exactStage - 1) * STAGE_LENGTH * profile.rangeFactor;
@@ -1510,12 +1703,15 @@ function throwOrbs(charge) {
     luckMultiplier: profile.luckMultiplier
   });
 
+  state.totalThrows++;
+  checkAchievements();
   incrementThrowsQuest();
   updateHUD();
+  saveProgress();
 }
 
 function createRevealExplosion(pos, brainrot, isNew) {
-  const enhanced = isNew || brainrot.tier === 'Épico';
+  const enhanced = isNew || ['Épico', 'Mítico', 'Secreto'].includes(brainrot.tier);
   const count = enhanced ? 48 : 30;
   const tierColor = new THREE.Color(brainrot.color);
 
@@ -1571,76 +1767,59 @@ function createRevealExplosion(pos, brainrot, isNew) {
   }
 }
 
+function flashStageTile(stage, color = 0xffd700) {
+  const tile = stageTiles[stage - 1];
+  if (!tile) return;
+  const token = (stageFlashTimers.get(stage) ?? 0) + 1;
+  stageFlashTimers.set(stage, token);
+  tile.material.emissive.setHex(color);
+  tile.material.emissiveIntensity = 2.4;
+  setTimeout(() => {
+    if (stageFlashTimers.get(stage) !== token) return;
+    tile.material.emissive.setHex(0x000000);
+    tile.material.emissiveIntensity = 1;
+    stageFlashTimers.delete(stage);
+  }, 900);
+}
+
 function revealBrainrot(pos, luckMultiplier = 1) {
-  if (blockThrowIfStorageFull()) return;
+  if (blockThrowIfStorageFull()) {
+    isRollBusy = false;
+    return;
+  }
   const stageReached = getStageAtZ(pos.z);
   const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
   const stageLuck = 1 + (stageReached - 1) * 9 / (STAGE_COUNT - 1);
-  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier;
+  const climateLuck = state.climate === 'cosmic' ? 2 : 1;
+  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier();
   const b = rollBrainrot(totalLuck);
   const isNew = !state.unlocked.has(b.id);
+  flashStageTile(stageReached, ['Épico', 'Mítico', 'Secreto'].includes(b.tier) ? 0xffffff : 0xffd700);
   createRevealExplosion(pos, b, isNew);
-
-  const stageRewardBonus = Math.round(b.reward * (1 + (stageReached - 1) * 0.25) * permMult());
-  state.coins += stageRewardBonus;
-  submitBoxityScore('highest_rarity', b.chance);
-  submitBoxityScore('accumulated_coins', stageRewardBonus);
-
-  const added = obtainBrainrot(b);
-  if (added) {
-    state.unlocked.add(b.id);
-    if (b.tier === 'No Común' || b.tier === 'Raro') incrementCollectionQuest();
-    if (!document.getElementById('modal-index').classList.contains('hidden')) renderIndex();
-  }
-
-  // Misión de alcance
-  const stageQuest = getQuest('stage');
-  if (stageQuest && stageReached >= stageQuest.goal) stageQuest.progress = 1;
-
-  if (b.chance > state.bestChance) {
-    state.bestChance = b.chance;
-    const record = document.getElementById('best-rarity');
-    if (record) record.textContent = `${b.name} — 1 in ${b.chance.toLocaleString()}`;
-  }
-
-  animateRNG(b.chance, isNew && added, b.name, b.color);
-
-  if (b.tier === 'Raro') {
-    shakeTime = 0.5;
-    playTone(620, 'sawtooth', 0.45);
-    showAnnouncement(`🔥 ¡RARO EN ETAPA ${stageReached}! ${b.name} [1 in ${b.chance.toLocaleString()}]`);
-  } else if (b.tier === 'No Común') {
-    playTone(480, 'sine', 0.3);
-    showAnnouncement(`✨ [Etapa ${stageReached}] ¡${b.name} (1 in ${b.chance.toLocaleString()})!`);
-  } else {
-    playTone(380, 'sine', 0.15);
-    showAnnouncement(`Etapa ${stageReached} (Suerte x${stageLuck.toFixed(1)}) -> ${b.name}`);
-  }
-
-  const group = new THREE.Group();
-  group.position.set(pos.x, 1.3, pos.z);
-  const mesh = createBrainrotMesh(b);
-  const label = createBillboard(b.name, `[1 in ${b.chance.toLocaleString()}] • ${b.tier}`, b.color);
-  label.position.y = 1.9;
-  group.add(mesh, label);
-  scene.add(group);
-  spawnedBrainrots.push({ group, mesh, life: 6.5 });
-
-  checkQuestCompletionNotices();
-  updateHUD();
-  renderFusionIfOpen();
+  const mutation = state.climate === 'cosmic' ? 'cosmic' : state.climate === 'solar' ? 'solar' : null;
+  const cinematic = ['Épico', 'Mítico', 'Secreto'].includes(b.tier) || Boolean(mutation);
+  const isEnhanced = cinematic;
+  const badge = mutation === 'cosmic' ? '🌠 CÓSMICO' :
+    mutation === 'solar' ? '🌅 SOLAR' :
+      b.tier === 'Secreto' ? '👁️ SECRETO' :
+        b.tier === 'Mítico' ? '🔥 MÍTICO' : '✨ ÉPICO';
+  void finishReveal({ pos, stageReached, brainrot: b, isNew, mutation, isEnhanced, badge }).catch(error => {
+    console.error('[Reveal] Could not finish the Brainrot reveal:', error);
+    document.getElementById('rng-cinematic').classList.add('hidden');
+    isRollBusy = false;
+  });
 }
 
 // ============================================================
 // CONTADOR RNG
 // ============================================================
 let rngAnim = null;
-function animateRNG(targetChance, isNew, name, color) {
+function animateRNG(targetChance, isNew, name, color, duration = 900) {
   const banner = document.getElementById('rng-roll-banner');
   const numEl = document.getElementById('rng-roll-number');
   const nameEl = document.getElementById('rng-roll-name');
   const statusEl = document.getElementById('rng-roll-status');
-  if (!banner || !numEl) return;
+  if (!banner || !numEl) return Promise.resolve();
 
   if (isNew) {
     banner.classList.add('new-rng');
@@ -1652,24 +1831,121 @@ function animateRNG(targetChance, isNew, name, color) {
   nameEl.textContent = name;
   nameEl.style.color = color || '#cbd5e1';
 
-  const start = performance.now();
-  const dur = 900;
   if (rngAnim) cancelAnimationFrame(rngAnim.raf);
-  const step = t => {
-    const k = Math.min(1, (t - start) / dur);
-    const eased = 1 - Math.pow(1 - k, 3);
-    const val = Math.max(1, Math.round(1 + (targetChance - 1) * eased));
-    numEl.textContent = `1 in ${val.toLocaleString()}`;
-    if (k < 1) {
-      rngAnim = { raf: requestAnimationFrame(step) };
-    } else {
-      numEl.textContent = isNew
-        ? `✨ 1 in ${targetChance.toLocaleString()} ✨`
-        : `1 in ${targetChance.toLocaleString()}`;
-      rngAnim = null;
-    }
-  };
-  rngAnim = { raf: requestAnimationFrame(step) };
+  return new Promise(resolve => {
+    const start = performance.now();
+    let lastToneStep = -1;
+    const step = t => {
+      const k = Math.min(1, (t - start) / duration);
+      const eased = 1 - Math.pow(1 - k, 3);
+      const val = Math.max(1, Math.round(1 + (targetChance - 1) * eased));
+      numEl.textContent = `1 in ${val.toLocaleString()}`;
+      const toneStep = Math.floor(k * 5);
+      if (toneStep > lastToneStep) {
+        lastToneStep = toneStep;
+        playTone(340 + toneStep * 110, 'sine', 0.07);
+      }
+      if (k < 1) {
+        rngAnim = { raf: requestAnimationFrame(step) };
+      } else {
+        numEl.textContent = isNew
+          ? `✨ 1 in ${targetChance.toLocaleString()} ✨`
+          : `1 in ${targetChance.toLocaleString()}`;
+        rngAnim = null;
+        resolve();
+      }
+    };
+    rngAnim = { raf: requestAnimationFrame(step) };
+  });
+}
+
+function playCinematicFanfare() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((frequency, index) => {
+    setTimeout(() => playTone(frequency, 'triangle', 0.42), index * 260);
+  });
+}
+
+function runEpicCinematic(brainrot, badge) {
+  const overlay = document.getElementById('rng-cinematic');
+  const number = document.getElementById('cinematic-number');
+  const name = document.getElementById('cinematic-name');
+  const badgeEl = document.getElementById('cinematic-badge');
+  const bannerNumber = document.getElementById('rng-roll-number');
+  const bannerName = document.getElementById('rng-roll-name');
+  overlay.style.setProperty('--cinematic-color', brainrot.color);
+  number.textContent = '1 in 1';
+  name.textContent = brainrot.name;
+  badgeEl.textContent = badge;
+  if (bannerNumber) bannerNumber.textContent = `1 in ${brainrot.chance.toLocaleString()}`;
+  if (bannerName) bannerName.textContent = brainrot.name;
+  overlay.classList.remove('hidden');
+  playCinematicFanfare();
+  shakeTime = 3.4;
+
+  return new Promise(resolve => {
+    const start = performance.now();
+    const duration = 3400;
+    const step = now => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      number.textContent = `1 in ${Math.max(1, Math.round(1 + (brainrot.chance - 1) * eased)).toLocaleString()}`;
+      if (progress < 1) requestAnimationFrame(step);
+      else {
+        number.textContent = `1 in ${brainrot.chance.toLocaleString()}`;
+        overlay.classList.add('hidden');
+        resolve();
+      }
+    };
+    requestAnimationFrame(step);
+  });
+}
+
+function showBrainrotPreview(position, brainrot, mutation = null, golden = false) {
+  const group = new THREE.Group();
+  group.position.set(position.x, 1.3, position.z);
+  const mesh = createBrainrotMesh(brainrot, golden, mutation);
+  const title = `${mutation === 'cosmic' ? '🌠 Cósmico ' : mutation === 'solar' ? '🌅 Solar ' : ''}${golden ? '✨ ' : ''}${brainrot.name}`;
+  const label = createBillboard(title, `[1 in ${brainrot.chance.toLocaleString()}] • ${brainrot.tier}`, mutation ? (mutation === 'cosmic' ? '#c084fc' : '#fbbf24') : golden ? '#ffd700' : brainrot.color);
+  label.position.y = 1.9;
+  group.add(mesh, label);
+  scene.add(group);
+  spawnedBrainrots.push({ group, mesh, life: 6.5 });
+}
+
+async function finishReveal({ pos, stageReached, brainrot, isNew, mutation, isEnhanced, badge }) {
+  if (isEnhanced) await runEpicCinematic(brainrot, badge);
+  else await animateRNG(brainrot.chance, isNew, brainrot.name, brainrot.color);
+
+  const stageRewardBonus = Math.round(brainrot.reward * (1 + (stageReached - 1) * 0.25) * permMult() * achievementEarningsMultiplier());
+  state.coins += stageRewardBonus;
+  submitBoxityScore('highest_rarity', brainrot.chance);
+  submitBoxityScore('accumulated_coins', stageRewardBonus);
+  const added = obtainBrainrot(brainrot, mutation);
+  if (added) {
+    state.unlocked.add(brainrot.id);
+    if (brainrot.tier === 'No Común' || brainrot.tier === 'Raro') incrementCollectionQuest();
+    if (!document.getElementById('modal-index').classList.contains('hidden')) renderIndex();
+  }
+  const stageQuest = getQuest('stage');
+  if (stageQuest && stageReached >= stageQuest.goal) stageQuest.progress = 1;
+  if (brainrot.chance > state.bestChance) state.bestChance = brainrot.chance;
+
+  const rarityMessage = `${mutation === 'cosmic' ? '🌠 Cósmico ' : mutation === 'solar' ? '🌅 Solar ' : ''}${brainrot.name} [1 in ${brainrot.chance.toLocaleString()}]`;
+  if (['Raro', 'Épico', 'Mítico', 'Secreto'].includes(brainrot.tier)) {
+    if (added) showAnnouncement(`✨ ¡${brainrot.tier.toUpperCase()} EN ETAPA ${stageReached}! ${rarityMessage}`);
+    playTone(brainrot.tier === 'Raro' ? 620 : 880, 'sawtooth', 0.45);
+  } else {
+    playTone(480, 'sine', 0.25);
+  }
+
+  showBrainrotPreview(pos, brainrot, mutation);
+
+  checkAchievements();
+  checkQuestCompletionNotices();
+  updateHUD();
+  renderFusionIfOpen();
+  saveProgress();
+  isRollBusy = false;
 }
 
 // ============================================================
@@ -1682,6 +1958,89 @@ function showAnnouncement(text) {
   el.classList.remove('hidden');
   clearTimeout(el._timer);
   el._timer = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+let climateCycleTimer = 0;
+function applyClimateVisual() {
+  const palettes = {
+    clear: { sky: SKY_COLOR, fog: FOG_COLOR, sun: 0xfff6c8, glow: 0xfff1b0 },
+    cosmic: { sky: 0x080b2b, fog: 0x21164d, sun: 0xc4b5fd, glow: 0xa855f7 },
+    solar: { sky: 0xfbbf64, fog: 0xf97316, sun: 0xfff0aa, glow: 0xfacc15 }
+  };
+  const palette = palettes[state.climate] ?? palettes.clear;
+  scene.background.setHex(palette.sky);
+  scene.fog.color.setHex(palette.fog);
+  sunDisc.material.color.setHex(palette.sun);
+  sunGlow.material.color.setHex(palette.glow);
+  climateStars.visible = state.climate === 'cosmic';
+}
+
+function updateShootingStars(dt) {
+  if (state.climate !== 'cosmic') {
+    shootingStars.forEach(star => { star.visible = false; });
+    return;
+  }
+  shootingStarTimer -= dt;
+  if (shootingStarTimer <= 0) {
+    const star = shootingStars.find(candidate => !candidate.visible);
+    if (star) {
+      star.visible = true;
+      star.userData.life = 1.4;
+      star.position.set(
+        player.position.x + (Math.random() - 0.5) * 90,
+        45 + Math.random() * 50,
+        player.position.z - 80 - Math.random() * 240
+      );
+    }
+    shootingStarTimer = 1.7;
+  }
+  for (const star of shootingStars) {
+    if (!star.visible) continue;
+    star.position.x += 30 * dt;
+    star.position.y -= 16 * dt;
+    star.userData.life -= dt;
+    if (star.userData.life <= 0) star.visible = false;
+  }
+}
+
+function updateClimate(dt) {
+  climateCycleTimer += dt;
+  let incomeChanged = false;
+  if (state.climateRemaining > 0) {
+    state.climateRemaining = Math.max(0, state.climateRemaining - dt);
+    if (state.climateRemaining === 0) {
+      state.climate = 'clear';
+      applyClimateVisual();
+      incomeChanged = true;
+      showAnnouncement('☀️ El evento climático ha terminado');
+    }
+  }
+  if (climateCycleTimer >= 1800) {
+    climateCycleTimer -= 1800;
+    state.climateCycle++;
+    state.climate = state.climateCycle % 2 === 1 ? 'cosmic' : 'solar';
+    state.climateRemaining = 180;
+    applyClimateVisual();
+    incomeChanged = true;
+    showAnnouncement(state.climate === 'cosmic'
+      ? '🌠 ¡Lluvia de Estrellas! Suerte x2 y mutación Cósmica'
+      : '🌅 ¡Hora Dorada! Ganancias x2 y mutación Solar');
+    playCinematicFanfare();
+  }
+
+  const status = document.getElementById('climate-status');
+  if (status) {
+    const activeName = state.climate === 'cosmic' ? '🌠 Lluvia de Estrellas' :
+      state.climate === 'solar' ? '🌅 Hora Dorada' : '☀️ Día Despejado';
+    status.textContent = state.climateRemaining > 0
+      ? `${activeName} • ${Math.ceil(state.climateRemaining)}s`
+      : `${activeName} • Próximo evento ${Math.ceil(1800 - climateCycleTimer)}s`;
+  }
+  if (incomeChanged) {
+    updatePassiveIncome();
+    updateHUD();
+    saveProgress();
+  }
 }
 
 // ============================================================
@@ -1800,9 +2159,11 @@ function claimQuest(type) {
   checkQuestCompletionNotices();
   renderQuests();
   updateHUD();
+  saveProgress();
 }
 
 function renderQuests() {
+  renderPlaytimeRewards();
   const list = document.getElementById('quests-list');
   if (!list) return;
   list.innerHTML = '';
@@ -1826,6 +2187,49 @@ function renderQuests() {
 // ============================================================
 // RENACIMIENTO
 // ============================================================
+const PLAYTIME_REWARDS = [
+  { seconds: 120, coins: 250, label: '+250 💰' },
+  { seconds: 300, coins: 1000, label: '+1,000 💰' },
+  { seconds: 600, coins: 5000, label: '+5,000 💰 + 🍀 Suerte x2 (60s)', luck: true },
+  { seconds: 1200, coins: 25000, label: '+25,000 💰' }
+];
+
+function renderPlaytimeRewards() {
+  const container = document.getElementById('playtime-rewards');
+  if (!container) return;
+  container.innerHTML = '';
+  for (const reward of PLAYTIME_REWARDS) {
+    const claimed = state.playtimeRewards.has(reward.seconds);
+    const entry = document.createElement('div');
+    entry.className = `playtime-entry${claimed ? ' claimed' : ''}`;
+    const remaining = Math.max(0, reward.seconds - state.playSeconds);
+    const timeLabel = `${Math.floor(reward.seconds / 60)} min`;
+    entry.innerHTML = `<span>${claimed ? '✅' : remaining === 0 ? '🎁' : '⏳'} ${timeLabel} — ${reward.label}</span><strong>${claimed ? 'Reclamada' : remaining === 0 ? 'Lista' : `${Math.ceil(remaining)}s`}</strong>`;
+    container.appendChild(entry);
+  }
+}
+
+function updatePlaytime(dt) {
+  const previousSecond = Math.floor(state.playSeconds);
+  state.playSeconds += dt;
+  let changed = false;
+  for (const reward of PLAYTIME_REWARDS) {
+    if (state.playSeconds < reward.seconds || state.playtimeRewards.has(reward.seconds)) continue;
+    state.playtimeRewards.add(reward.seconds);
+    state.coins += reward.coins;
+    if (reward.luck) state.luckBoostUntil = performance.now() + 60000;
+    showAnnouncement(`⏱️ Recompensa de ${reward.seconds / 60} min: ${reward.label}`);
+    playTone(740, 'sine', 0.35);
+    changed = true;
+  }
+  if (changed) {
+    updateHUD();
+    saveProgress();
+  }
+  if (previousSecond !== Math.floor(state.playSeconds) &&
+      !document.getElementById('modal-quests').classList.contains('hidden')) renderPlaytimeRewards();
+}
+
 function rebirthReqForNext() {
   if (state.rebirth >= MAX_REBIRTH) return null;
   return REBIRTH_LEVELS[state.rebirth];
@@ -1843,11 +2247,13 @@ function doRebirth() {
   state.rebirth += 1;
   applyAura();
   updatePassiveIncome();
+  checkAchievements();
   playTone(880, 'sawtooth', 0.6);
   shakeTime = 0.6;
   showAnnouncement(`⚡ ¡RENACIMIENTO #${state.rebirth} COMPLETADO! Multiplicador Permanente x${req.mult} ⚡`);
   renderRebirth();
   updateHUD();
+  saveProgress();
 }
 
 function renderRebirth() {
@@ -1871,7 +2277,7 @@ function renderRebirth() {
     const maxBtn = document.createElement('button');
     maxBtn.className = 'rb-btn rb-max';
     maxBtn.disabled = true;
-    maxBtn.textContent = '👑 RENACIMIENTO MÁXIMO (3/3)';
+    maxBtn.textContent = `👑 RENACIMIENTO MÁXIMO (${MAX_REBIRTH}/${MAX_REBIRTH})`;
     body.appendChild(maxBtn);
     return;
   }
@@ -1944,6 +2350,7 @@ function doFuse(id) {
   showAnnouncement(`✨ ¡FUSIÓN DORADA! ${b.name} Dorado genera x3 💰/s`);
   renderFusion();
   updateHUD();
+  saveProgress();
 }
 
 function renderFusion() {
@@ -1985,12 +2392,13 @@ function sellItem(inventoryIndex) {
   const item = state.inventory[inventoryIndex];
   if (!item) return;
   const b = itemBase(item);
-  const value = Math.round((b?.reward ?? 10) * (item.golden ? 3 : 1) * permMult());
+  const value = Math.round((b?.reward ?? 10) * (item.golden ? 3 : 1) * permMult() * achievementEarningsMultiplier());
   state.coins += value;
   state.inventory.splice(inventoryIndex, 1);
   playTone(520, 'sine', 0.15);
   renderInventory();
   updateHUD();
+  saveProgress();
 }
 
 function placeFromInventory(inventoryIndex) {
@@ -2006,6 +2414,7 @@ function placeFromInventory(inventoryIndex) {
   updatePassiveIncome();
   renderInventory();
   updateHUD();
+  saveProgress();
 }
 
 function sellFromBase(slotIndex) {
@@ -2013,12 +2422,13 @@ function sellFromBase(slotIndex) {
   if (!slot || !slot.occupiedBy) return;
   const item = slot.occupiedBy;
   const b = itemBase(item);
-  state.coins += Math.round((b?.reward ?? 10) * (item.golden ? 3 : 1) * permMult());
+  state.coins += Math.round((b?.reward ?? 10) * (item.golden ? 3 : 1) * permMult() * achievementEarningsMultiplier());
   setSlotItem(slot, null);
   updatePassiveIncome();
   playTone(520, 'sine', 0.15);
   renderInventory();
   updateHUD();
+  saveProgress();
 }
 
 function renderInventory() {
@@ -2092,6 +2502,7 @@ function equipBestBrainrots() {
   renderInventory();
   updateHUD();
   showAnnouncement('⚡ ¡Tus 6 mejores Brainrots han sido equipados en Tu Base!');
+  saveProgress();
 }
 
 // ============================================================
@@ -2131,7 +2542,7 @@ function updateHUD() {
   }
   const buyLuckBtn = document.getElementById('buy-luck');
   if (buyLuckBtn) {
-    buyLuckBtn.textContent = `${state.luckCost.toLocaleString()} 💰`;
+    buyLuckBtn.textContent = `${state.luckCost.toLocaleString()} 💰 (+0.5x)`;
     buyLuckBtn.disabled = state.coins < state.luckCost;
   }
 
@@ -2145,6 +2556,7 @@ function updateHUD() {
 
   updateStatsHUD();
   updateLuckBoostPill();
+  renderAchievements();
 }
 
 function updateStatsHUD() {
@@ -2168,7 +2580,8 @@ function updateStatsHUD() {
   const totalLuck = document.getElementById('stats-total-luck');
   if (totalLuck) {
     const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
-    totalLuck.textContent = `${(state.luck * permMult() * boost).toFixed(1)}x`;
+    const climateLuck = state.climate === 'cosmic' ? 2 : 1;
+    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier()).toFixed(1)}x`;
   }
   const rebirth = document.getElementById('stats-rebirth');
   if (rebirth) rebirth.textContent = `${state.rebirth} / ${MAX_REBIRTH}`;
@@ -2178,6 +2591,11 @@ function updateStatsHUD() {
   if (income) income.textContent = `+${Math.round(state.passiveIncome).toLocaleString()} 💰/s`;
   const collection = document.getElementById('stats-collection');
   if (collection) collection.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
+  const best = document.getElementById('best-rarity');
+  if (best) {
+    const bestBrainrot = BRAINROTS.find(brainrot => brainrot.chance === state.bestChance);
+    best.textContent = bestBrainrot ? `${bestBrainrot.name} — 1 in ${bestBrainrot.chance.toLocaleString()}` : 'Ninguno';
+  }
   const indexCount = document.getElementById('index-count');
   if (indexCount) indexCount.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
 }
@@ -2231,6 +2649,26 @@ function renderIndex() {
   const grid = document.getElementById('index-grid');
   const count = document.getElementById('index-count');
   if (count) count.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
+  const tierList = document.getElementById('tier-bonus-list');
+  if (tierList) {
+    const tiers = [
+      ['Común', 8, 'Comunes'],
+      ['No Común', 8, 'No Comunes'],
+      ['Raro', 8, 'Raros'],
+      ['Épico', 6, 'Épicos'],
+      ['Mítico', 4, 'Míticos'],
+      ['Secreto', 3, 'Secretos']
+    ];
+    tierList.innerHTML = '';
+    for (const [tier, total, label] of tiers) {
+      const collected = BRAINROTS.filter(brainrot => brainrot.tier === tier && state.unlocked.has(brainrot.id)).length;
+      const completed = collected === total;
+      const row = document.createElement('div');
+      row.className = `tier-progress${completed ? ' complete' : ''}`;
+      row.innerHTML = `<span>${label} ${collected}/${total}</span><strong>${completed ? '✅ +10% Suerte permanente' : '🍀 +10% al completar'}</strong>`;
+      tierList.appendChild(row);
+    }
+  }
   grid.innerHTML = '';
   for (const b of BRAINROTS) {
     const isUnlocked = state.unlocked.has(b.id);
@@ -2260,19 +2698,22 @@ function equipBrainrot(b) {
 // ============================================================
 // EVENTOS DE UI
 // ============================================================
-window.addEventListener('mousedown', e => {
-  if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest('button, .modal')) return;
-  if (blockThrowIfStorageFull()) return;
+function beginThrowCharge() {
   if (!isInLaunchZone()) {
-    showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
+    showLaunchZoneWarning();
     return;
   }
-  if (!charging) {
-    charging = true;
-    chargePower = 0;
-    chargeDir = 1;
-    updateChargeUI(chargePower);
-  }
+  if (blockThrowIfStorageFull() || isRollBusy || activeOrbs.length > 0) return;
+  if (charging) return;
+  charging = true;
+  chargePower = 0;
+  chargeDir = 1;
+  updateChargeUI(chargePower);
+}
+
+window.addEventListener('mousedown', e => {
+  if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest('button, .modal')) return;
+  beginThrowCharge();
 });
 
 window.addEventListener('mouseup', e => {
@@ -2310,15 +2751,7 @@ const touchThrow = document.getElementById('touch-throw');
 touchThrow.addEventListener('pointerdown', event => {
   event.preventDefault();
   touchThrow.setPointerCapture(event.pointerId);
-  if (charging || blockThrowIfStorageFull()) return;
-  if (!isInLaunchZone()) {
-    showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
-    return;
-  }
-  charging = true;
-  chargePower = 0;
-  chargeDir = 1;
-  updateChargeUI(chargePower);
+  beginThrowCharge();
 });
 function releaseTouchThrow(event) {
   if (!charging) return;
@@ -2371,6 +2804,125 @@ document.getElementById('btn-stats').onclick = () => {
 };
 
 document.getElementById('btn-equip-best').onclick = equipBestBrainrots;
+document.getElementById('btn-reset-progress').onclick = () => {
+  if (!window.confirm('¿Reiniciar todo el progreso guardado? Esta acción no se puede deshacer.')) return;
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    window.location.reload();
+  } catch (error) {
+    console.error('[Save] Could not reset saved progress:', error);
+    window.alert('No se pudo borrar el progreso guardado. Revisa la configuración del navegador.');
+  }
+};
+
+const DEV_PASSWORD_SALT = 'lanza-orbes-dev-v1';
+const DEV_PASSWORD_SHA256 = 'e667a9950b0b2c2398860ae185c0898b3678e07db4b90313f95b5bbb4bba7472';
+let developerAuthenticated = false;
+let devTypingBuffer = '';
+let devTypingTimer = null;
+
+async function sha256Hex(value) {
+  if (!globalThis.crypto?.subtle) throw new Error('Web Crypto SHA-256 is unavailable in this browser context.');
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function renderDevBrainrotOptions() {
+  const select = document.getElementById('dev-brainrot-select');
+  select.replaceChildren(...BRAINROTS.map(brainrot => {
+    const option = document.createElement('option');
+    option.value = brainrot.id;
+    option.textContent = `${brainrot.tier} — ${brainrot.name} (1 in ${brainrot.chance.toLocaleString()})`;
+    return option;
+  }));
+}
+
+async function requestDeveloperAccess() {
+  if (developerAuthenticated) {
+    renderDevBrainrotOptions();
+    openModal('modal-dev');
+    return;
+  }
+  const password = window.prompt('Contraseña de desarrollador:');
+  if (password === null) return;
+  let digest;
+  try {
+    digest = await sha256Hex(`${password}:${DEV_PASSWORD_SALT}`);
+  } catch (error) {
+    console.error('[Dev panel] Could not verify the password hash:', error);
+    window.alert('Este navegador no permite verificar la clave de desarrollador.');
+    return;
+  }
+  if (digest !== DEV_PASSWORD_SHA256) {
+    window.alert('Contraseña incorrecta.');
+    return;
+  }
+  developerAuthenticated = true;
+  renderDevBrainrotOptions();
+  openModal('modal-dev');
+}
+
+function setDeveloperClimate(climate) {
+  state.climate = climate;
+  state.climateRemaining = climate === 'clear' ? 0 : 180;
+  applyClimateVisual();
+  updatePassiveIncome();
+  updateHUD();
+  showAnnouncement(climate === 'cosmic'
+    ? '🌠 Evento Cósmico activado: Suerte x2'
+    : climate === 'solar'
+      ? '🌅 Evento Solar activado: Ganancias x2'
+      : '☀️ Día Despejado activado');
+  saveProgress();
+}
+
+document.querySelectorAll('[data-dev-climate]').forEach(button => {
+  button.addEventListener('click', () => setDeveloperClimate(button.dataset.devClimate));
+});
+document.querySelectorAll('[data-dev-coins]').forEach(button => {
+  button.addEventListener('click', () => {
+    state.coins += Number(button.dataset.devCoins);
+    updateHUD();
+    saveProgress();
+  });
+});
+document.getElementById('dev-add-strength').addEventListener('click', () => {
+  state.strength += 500;
+  updateHUD();
+  saveProgress();
+});
+document.getElementById('dev-max-weight').addEventListener('click', () => {
+  state.weightTier = WEIGHT_TIERS.length;
+  updateWeightAppearance();
+  updateHUD();
+  saveProgress();
+});
+document.getElementById('dev-spawn-brainrot').addEventListener('click', () => {
+  const brainrot = brainrotById[document.getElementById('dev-brainrot-select').value];
+  if (!brainrot) return;
+  const variant = document.getElementById('dev-mutation-select').value;
+  const mutation = variant === 'cosmic' || variant === 'solar' ? variant : null;
+  const golden = variant === 'golden';
+  const added = obtainBrainrot(brainrot, mutation, golden);
+  if (added) {
+    state.unlocked.add(brainrot.id);
+    state.bestChance = Math.max(state.bestChance, brainrot.chance);
+    checkAchievements();
+    updatePassiveIncome();
+    if (!document.getElementById('modal-index').classList.contains('hidden')) renderIndex();
+    if (!document.getElementById('modal-inventory').classList.contains('hidden')) renderInventory();
+    if (!document.getElementById('modal-rebirth').classList.contains('hidden')) renderRebirth();
+  }
+  showBrainrotPreview(
+    new THREE.Vector3(player.position.x + 2.2, 0, player.position.z - 1.5),
+    brainrot,
+    mutation,
+    golden
+  );
+  if (added) showAnnouncement(`🛠️ Invocado: ${itemLabel({ id: brainrot.id, golden, mutation })}`);
+  updateHUD();
+  saveProgress();
+});
 
 document.querySelectorAll('.close-btn').forEach(btn => {
   btn.onclick = () => {
@@ -2387,6 +2939,28 @@ document.querySelectorAll('.modal').forEach(modal => {
 
 window.addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (e.ctrlKey && e.shiftKey && e.code === 'KeyD') {
+    e.preventDefault();
+    void requestDeveloperAccess();
+    return;
+  }
+  if (!e.ctrlKey && !e.altKey && e.key.length === 1) {
+    const candidate = `${devTypingBuffer}${e.key.toLowerCase()}`.slice(-3);
+    devTypingBuffer = 'dev'.startsWith(candidate) ? candidate : e.key.toLowerCase() === 'd' ? 'd' : '';
+    clearTimeout(devTypingTimer);
+    devTypingTimer = setTimeout(() => { devTypingBuffer = ''; }, 900);
+    if (devTypingBuffer === 'dev') {
+      devTypingBuffer = '';
+      e.preventDefault();
+      keys[e.code] = false;
+      void requestDeveloperAccess();
+      return;
+    }
+    if (devTypingBuffer === 'de') {
+      e.preventDefault();
+      return;
+    }
+  }
   if (e.code === 'Escape') {
     e.preventDefault();
     if (e.repeat) return;
@@ -2436,6 +3010,7 @@ document.getElementById('buy-power').onclick = () => {
   updateWeightAppearance();
   playTone(680, 'triangle', 0.28);
   showAnnouncement(`🏋️ ¡${nextWeight.name} equipada! +${nextWeight.gain} Fuerza/seg`);
+  saveProgress();
   updateHUD();
 };
 
@@ -2443,7 +3018,8 @@ document.getElementById('buy-luck').onclick = () => {
   if (state.coins < state.luckCost) return;
   state.coins -= state.luckCost;
   state.luck = +(state.luck + 0.5).toFixed(1);
-  state.luckCost = Math.round(state.luckCost * 1.7);
+  state.luckCost = Math.round(state.luckCost * 1.95);
+  saveProgress();
   updateHUD();
 };
 
@@ -2451,8 +3027,9 @@ document.getElementById('buy-inventory').onclick = () => {
   if (state.coins < state.inventoryCost || state.maxInventory >= MAX_INVENTORY_CAP) return;
   state.coins -= state.inventoryCost;
   state.maxInventory = Math.min(MAX_INVENTORY_CAP, state.maxInventory + 2);
-  state.inventoryCost = Math.round(state.inventoryCost * 1.6);
+  state.inventoryCost = Math.round(state.inventoryCost * 2);
   playTone(600, 'sine', 0.2);
+  saveProgress();
   updateHUD();
 };
 
@@ -2461,6 +3038,23 @@ document.getElementById('buy-inventory').onclick = () => {
 // ============================================================
 buildWorld();
 initQuests();
+if (restoredQuests) {
+  const allowedTypes = new Set(['throws', 'stage', 'collection']);
+  const savedQuests = restoredQuests.filter(quest => quest && allowedTypes.has(quest.type));
+  if (savedQuests.length === 3) {
+    state.quests = savedQuests.map(quest => ({
+      ...makeQuest(quest.type),
+      level: Math.max(0, Math.floor(Number(quest.level) || 0)),
+      progress: Math.max(0, Number(quest.progress) || 0),
+      goal: Math.max(1, Math.floor(Number(quest.goal) || 1)),
+      reward: Math.max(0, Number(quest.reward) || 0),
+      notified: Boolean(quest.notified)
+    }));
+  }
+}
+pendingBaseItems.forEach((item, index) => {
+  if (item && brainrotById[item.id] && myBaseSlots[index]) setSlotItem(myBaseSlots[index], item);
+});
 applyAura();
 updatePassiveIncome();
 const clock = new THREE.Clock();
@@ -2539,10 +3133,18 @@ function animate() {
   }
   const dt = Math.min(clock.getDelta(), 0.05);
   if (state.passiveIncome > 0) state.coins += state.passiveIncome * dt;
+  updatePlaytime(dt);
+  updateClimate(dt);
+  updateShootingStars(dt);
   hudRefreshTimer += dt;
   if (hudRefreshTimer >= 0.25) {
     hudRefreshTimer = 0;
     updateHUD();
+  }
+  autosaveTimer += dt;
+  if (autosaveTimer >= 10) {
+    autosaveTimer = 0;
+    saveProgress();
   }
   const moveSpeed = 14 * dt;
   let isMoving = false;
@@ -2571,11 +3173,17 @@ function animate() {
     if (chargePower <= 0) { chargePower = 0; chargeDir = 1; }
     updateChargeUI(chargePower);
   } else if (state.autoThrow) {
-    if (blockThrowIfStorageFull()) {
-      state.autoThrow = false;
-    } else {
-      autoTimer -= dt;
-      if (autoTimer <= 0) { throwOrbs(0.75); autoTimer = 0.35; }
+    autoTimer -= dt;
+    if (autoTimer <= 0) {
+      if (!isInLaunchZone()) {
+        showLaunchZoneWarning();
+        autoTimer = 3;
+      } else if (blockThrowIfStorageFull()) {
+        autoTimer = 0.35;
+      } else {
+        throwOrbs(0.75);
+        autoTimer = 0.35;
+      }
     }
   }
 
@@ -2707,8 +3315,9 @@ function animate() {
   );
   if (shakeTime > 0) {
     shakeTime -= dt;
-    camTarget.x += (Math.random() - 0.5) * 0.8;
-    camTarget.y += (Math.random() - 0.5) * 0.8;
+    const shakeStrength = Math.min(1, shakeTime / 0.5);
+    camTarget.x += Math.sin(performance.now() * 0.045) * 0.12 * shakeStrength;
+    camTarget.y += Math.cos(performance.now() * 0.038) * 0.1 * shakeStrength;
   }
   camera.position.lerp(camTarget, Math.min(0.16, 0.1 * cameraSensitivity));
   camera.lookAt(
@@ -2821,7 +3430,15 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   handleReservedAreas(reservedAreas);
 });
-window.addEventListener('pagehide', endBoxityGameplay, { once: true });
+window.addEventListener('pagehide', () => {
+  saveProgress();
+  endBoxityGameplay();
+}, { once: true });
 updateHUD();
 renderQuests();
+if (state.bestChance) {
+  const best = BRAINROTS.find(brainrot => brainrot.chance === state.bestChance);
+  if (best) document.getElementById('best-rarity').textContent = `${best.name} — 1 in ${best.chance.toLocaleString()}`;
+}
+applyClimateVisual();
 animate();

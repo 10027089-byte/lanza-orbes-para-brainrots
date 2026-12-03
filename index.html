@@ -20,6 +20,16 @@
 
     <!-- Alerta roja grande cuando Base (6/6) e Inventario están llenos -->
     <div id="full-alert" class="hidden">opps, tu base y tu inventario estan llenos</div>
+    <div id="climate-status" aria-live="polite">☀️ Día Despejado</div>
+
+    <div id="rng-cinematic" class="hidden" aria-live="assertive">
+      <div class="cinematic-rays"></div>
+      <div class="cinematic-content">
+        <div id="cinematic-badge"></div>
+        <div id="cinematic-number">1 in 1</div>
+        <div id="cinematic-name"></div>
+      </div>
+    </div>
 
     <!-- Contador RNG estilo Sol's RNG abajo de la pantalla -->
     <div id="rng-roll-banner">
@@ -96,7 +106,8 @@
         <h2>📖 Índice de Brainrots</h2>
         <button class="close-btn" data-close="modal-index">✖</button>
       </div>
-      <p class="modal-sub">Colección: <strong id="index-count">0 / 30</strong></p>
+      <p class="modal-sub">Colección: <strong id="index-count">0 / 37</strong></p>
+      <div id="tier-bonus-list" class="tier-bonus-list"></div>
       <div id="index-grid" class="grid"></div>
     </div>
   </div>
@@ -114,21 +125,21 @@
             <strong>🏋️ Mejorar Pesa</strong>
             <p id="weight-current">Actual: Pesa Nv. 1 (+1 Fuerza/seg)</p>
           </div>
-          <button id="buy-power" class="buy-btn">30 💰 (+2 Fuerza/s)</button>
+          <button id="buy-power" class="buy-btn">500 💰 (+2 Fuerza/s)</button>
         </div>
         <div class="shop-item">
           <div>
             <strong>🍀 Mejorar Suerte (+0.5x)</strong>
             <p>Multiplica la probabilidad de Brainrots No Comunes, Raros y Épicos</p>
           </div>
-          <button id="buy-luck" class="buy-btn">100 💰</button>
+          <button id="buy-luck" class="buy-btn">800 💰</button>
         </div>
         <div class="shop-item">
           <div>
             <strong>🎒 Ampliar Inventario (+2 espacios)</strong>
             <p>Capacidad actual: <span id="shop-inv-cap">5</span> / 25 espacios</p>
           </div>
-          <button id="buy-inventory" class="buy-btn">200 💰</button>
+          <button id="buy-inventory" class="buy-btn">1,200 💰</button>
         </div>
       </div>
     </div>
@@ -178,6 +189,10 @@
         <h2>📜 Misiones</h2>
         <button class="close-btn" data-close="modal-quests">✖</button>
       </div>
+      <section class="playtime-rewards">
+        <h3>⏱️ Recompensas por tiempo jugado</h3>
+        <div id="playtime-rewards"></div>
+      </section>
       <div id="quests-list" class="quests-list"></div>
     </div>
   </div>
@@ -199,10 +214,54 @@
         <article class="stats-card"><h3>🎯 Alcance Máximo</h3><strong id="stats-max-stage">Etapa 1 / 20</strong></article>
         <article class="stats-card"><h3>🍀 Suerte Total</h3><strong id="stats-total-luck">1.0x</strong></article>
         <article class="stats-card"><h3>🏆 Mejor Récord</h3><strong id="best-rarity">Ninguno</strong></article>
-        <article class="stats-card"><h3>🔄 Renacimiento</h3><strong id="stats-rebirth">0 / 3</strong><small id="stats-rebirth-mult">Multiplicador Permanente x1.0</small></article>
+        <article class="stats-card"><h3>🔄 Renacimiento</h3><strong id="stats-rebirth">0 / 5</strong><small id="stats-rebirth-mult">Multiplicador Permanente x1.0</small></article>
         <article class="stats-card"><h3>💸 Producción Pasiva</h3><strong id="stats-passive-income">+0 💰/s</strong></article>
-        <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 30</strong></article>
+        <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 37</strong></article>
       </div>
+      <section class="achievement-panel">
+        <h3>🏆 Logros permanentes</h3>
+        <div id="achievements-list"></div>
+      </section>
+      <button id="btn-reset-progress" class="reset-progress-btn">🗑️ Reiniciar progreso</button>
+    </div>
+  </div>
+
+  <div id="modal-dev" class="modal hidden">
+    <div class="modal-content dev-modal-content">
+      <div class="modal-header">
+        <h2>🛠️ Panel de Desarrollador</h2>
+        <button class="close-btn" data-close="modal-dev">✖</button>
+      </div>
+      <section class="dev-section">
+        <h3>Eventos climáticos</h3>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-dev-climate="clear">☀️ Día</button>
+          <button class="dev-action-btn" data-dev-climate="cosmic">🌠 Lluvia de Estrellas</button>
+          <button class="dev-action-btn" data-dev-climate="solar">🌅 Hora Dorada</button>
+        </div>
+      </section>
+      <section class="dev-section">
+        <h3>Recursos y pesa</h3>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-dev-coins="10000">+10,000 💰</button>
+          <button class="dev-action-btn" data-dev-coins="1000000">+1,000,000 💰</button>
+          <button id="dev-add-strength" class="dev-action-btn">+500 💪</button>
+          <button id="dev-max-weight" class="dev-action-btn">🏋️ Equipar Pesa Nv. 8</button>
+        </div>
+      </section>
+      <section class="dev-section">
+        <h3>Invocar Brainrot</h3>
+        <div class="dev-spawn-row">
+          <select id="dev-brainrot-select" aria-label="Brainrot a invocar"></select>
+          <select id="dev-mutation-select" aria-label="Variante del Brainrot">
+            <option value="normal">Normal</option>
+            <option value="golden">✨ Dorado</option>
+            <option value="cosmic">🌠 Cósmico</option>
+            <option value="solar">🌅 Solar</option>
+          </select>
+          <button id="dev-spawn-brainrot" class="dev-action-btn">Invocar</button>
+        </div>
+      </section>
     </div>
   </div>
 

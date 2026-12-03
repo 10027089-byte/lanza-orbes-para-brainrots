@@ -57,7 +57,8 @@ const state = {
   totalThrows: 0,
   climate: 'clear',
   climateRemaining: 0,
-  climateCycle: 0
+  climateCycle: 0,
+  movementSpeedBoost: false
 };
 
 const REBIRTH_LEVELS = [
@@ -69,6 +70,8 @@ const REBIRTH_LEVELS = [
 ];
 
 const SAVE_KEY = 'lanza-orbes-brainrots-save-v2';
+let developerLuckMultiplier = 1;
+let developerLuckUntil = 0;
 let pendingBaseItems = [];
 let restoredQuests = null;
 function loadSavedProgress() {
@@ -427,10 +430,10 @@ function buildWorld() {
     { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -36, z: 6,  rotY: Math.PI / 2, isMine: true },
     { label: "Base 2",        color: 0x38bdf8, x: -36, z: 22, rotY: Math.PI / 2, isMine: false },
 
-    { label: "Base 3", color: 0xa855f7, x: -22.5, z: 32, rotY: Math.PI, isMine: false },
-    { label: "Base 4", color: 0xf59e0b, x: -7.5,  z: 32, rotY: Math.PI, isMine: false },
-    { label: "Base 5", color: 0xef4444, x: 7.5,   z: 32, rotY: Math.PI, isMine: false },
-    { label: "Base 6", color: 0xec4899, x: 22.5,  z: 32, rotY: Math.PI, isMine: false },
+    { label: "Base 3", color: 0xa855f7, x: -27, z: 32, rotY: Math.PI, isMine: false },
+    { label: "Base 4", color: 0xf59e0b, x: -9,  z: 32, rotY: Math.PI, isMine: false },
+    { label: "Base 5", color: 0xef4444, x: 9,    z: 32, rotY: Math.PI, isMine: false },
+    { label: "Base 6", color: 0xec4899, x: 27,   z: 32, rotY: Math.PI, isMine: false },
 
     { label: "Base 7", color: 0x14b8a6, x: 36, z: 6,  rotY: -Math.PI / 2, isMine: false },
     { label: "Base 8", color: 0x6366f1, x: 36, z: 22, rotY: -Math.PI / 2, isMine: false }
@@ -442,6 +445,58 @@ function buildWorld() {
 
   // ---------- Altar de Fusión 3D ----------
   buildFusionAltar(world);
+  fusionAltarGroup.position.set(0, 0, 16);
+
+  // ---------- Zona de Códigos (próxima actualización) ----------
+  codeZoneGroup = new THREE.Group();
+  codeZoneGroup.position.set(48, 0, -2);
+  const codePad = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.2, 4.5, 0.35, 12),
+    new THREE.MeshStandardMaterial({
+      color: 0x7e22ce,
+      emissive: 0xa855f7,
+      emissiveIntensity: 1.1,
+      metalness: 0.45,
+      roughness: 0.3
+    })
+  );
+  codePad.position.y = 0.18;
+  codePad.userData.codeZone = true;
+  codePad.castShadow = true;
+  codePad.receiveShadow = true;
+  codeZoneGroup.add(codePad);
+
+  const codeRing = new THREE.Mesh(
+    new THREE.TorusGeometry(4.3, 0.14, 10, 40),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 1.3, metalness: 0.7 })
+  );
+  codeRing.rotation.x = Math.PI / 2;
+  codeRing.position.y = 0.4;
+  codeZoneGroup.add(codeRing);
+
+  const buildMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.7 });
+  const pillarMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.65 });
+  for (const x of [-3.6, 3.6]) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.2, 0.55), pillarMat);
+    pillar.position.set(x, 1.75, -2.7);
+    pillar.castShadow = true;
+    codeZoneGroup.add(pillar);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.28, 0.8), buildMat);
+    cap.position.set(x, 3.45, -2.7);
+    codeZoneGroup.add(cap);
+  }
+  const constructionBar = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.22, 0.22), buildMat);
+  constructionBar.position.set(0, 2.8, -2.7);
+  constructionBar.rotation.z = -0.12;
+  codeZoneGroup.add(constructionBar);
+  const codeSign = createBillboard('🎟️ ZONA DE CÓDIGOS', '🚧 PRÓXIMAMENTE (Update 1.1)', '#facc15');
+  codeSign.scale.set(6.7, 2, 1);
+  codeSign.position.set(0, 5.2, 0);
+  codeZoneGroup.add(codeSign);
+  codeZoneGroup.traverse(child => {
+    if (child.isMesh || child.isSprite) child.userData.codeZone = true;
+  });
+  world.add(codeZoneGroup);
 
   // ---------- ZONA DE LANZAMIENTO ----------
   launchZoneGroup = new THREE.Group();
@@ -537,6 +592,9 @@ function buildWorld() {
 let launchZoneGroup = null;
 let launchZoneActive = false;
 let fusionAltarGroup = null;
+let codeZoneGroup = null;
+let wasInsideCodeZone = false;
+let suppressNextMouseThrow = false;
 
 function buildFusionAltar(world) {
   const group = new THREE.Group();
@@ -1603,6 +1661,26 @@ function isInLaunchZone() {
   return pos.x >= -13 && pos.x <= 13 && pos.z >= -4 && pos.z <= 2;
 }
 
+function isInCodeZone() {
+  const dx = player.position.x - 48;
+  const dz = player.position.z + 2;
+  return dx * dx + dz * dz <= 4.5 * 4.5;
+}
+
+function updateCodeZonePresence() {
+  const inside = isInCodeZone();
+  if (inside && !wasInsideCodeZone) {
+    showAnnouncement('🚧 ¡La Zona de Códigos llegará muy pronto en la próxima actualización!');
+  }
+  wasInsideCodeZone = inside;
+}
+
+function showCodeZoneNotice() {
+  suppressNextMouseThrow = true;
+  setTimeout(() => { suppressNextMouseThrow = false; }, 120);
+  showAnnouncement('🚧 ¡La Zona de Códigos llegará muy pronto en la próxima actualización!');
+}
+
 function updateLaunchZoneVisual() {
   const active = isInLaunchZone();
   if (launchZoneGroup && launchZoneActive !== active) {
@@ -1791,7 +1869,8 @@ function revealBrainrot(pos, luckMultiplier = 1) {
   const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
   const stageLuck = 1 + (stageReached - 1) * 9 / (STAGE_COUNT - 1);
   const climateLuck = state.climate === 'cosmic' ? 2 : 1;
-  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier();
+  const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
+  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier() * devLuck;
   const b = rollBrainrot(totalLuck);
   const isNew = !state.unlocked.has(b.id);
   flashStageTile(stageReached, ['Épico', 'Mítico', 'Secreto'].includes(b.tier) ? 0xffffff : 0xffd700);
@@ -2581,7 +2660,8 @@ function updateStatsHUD() {
   if (totalLuck) {
     const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
     const climateLuck = state.climate === 'cosmic' ? 2 : 1;
-    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier()).toFixed(1)}x`;
+    const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
+    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck).toFixed(1)}x`;
   }
   const rebirth = document.getElementById('stats-rebirth');
   if (rebirth) rebirth.textContent = `${state.rebirth} / ${MAX_REBIRTH}`;
@@ -2712,6 +2792,10 @@ function beginThrowCharge() {
 }
 
 window.addEventListener('mousedown', e => {
+  if (suppressNextMouseThrow) {
+    e.preventDefault();
+    return;
+  }
   if (e.button !== 0 || !(e.target instanceof Element) || e.target.closest('button, .modal')) return;
   beginThrowCharge();
 });
@@ -2814,6 +2898,16 @@ document.getElementById('btn-reset-progress').onclick = () => {
     window.alert('No se pudo borrar el progreso guardado. Revisa la configuración del navegador.');
   }
 };
+document.getElementById('btn-dev-toggle').addEventListener('click', () => {
+  if (!developerAuthenticated) return;
+  const modal = document.getElementById('modal-dev');
+  if (modal.classList.contains('hidden')) {
+    renderDevBrainrotOptions();
+    openModal('modal-dev');
+  } else {
+    closeModal(modal);
+  }
+});
 
 const DEV_PASSWORD_SALT = 'lanza-orbes-dev-v1';
 const DEV_PASSWORD_SHA256 = 'e667a9950b0b2c2398860ae185c0898b3678e07db4b90313f95b5bbb4bba7472';
@@ -2858,6 +2952,7 @@ async function requestDeveloperAccess() {
     return;
   }
   developerAuthenticated = true;
+  document.getElementById('btn-dev-toggle').classList.remove('hidden');
   renderDevBrainrotOptions();
   openModal('modal-dev');
 }
@@ -2886,8 +2981,21 @@ document.querySelectorAll('[data-dev-coins]').forEach(button => {
     saveProgress();
   });
 });
+document.querySelectorAll('[data-dev-luck]').forEach(button => {
+  button.addEventListener('click', () => {
+    developerLuckMultiplier = Number(button.dataset.devLuck);
+    developerLuckUntil = performance.now() + 60000;
+    updateHUD();
+    showAnnouncement(`🍀 Suerte x${developerLuckMultiplier} activada durante 60 segundos`);
+  });
+});
+document.getElementById('dev-speed-toggle').addEventListener('click', event => {
+  state.movementSpeedBoost = !state.movementSpeedBoost;
+  event.currentTarget.textContent = `⚡ Velocidad de Movimiento x2: ${state.movementSpeedBoost ? 'ON' : 'OFF'}`;
+  saveProgress();
+});
 document.getElementById('dev-add-strength').addEventListener('click', () => {
-  state.strength += 500;
+  state.strength += 1000;
   updateHUD();
   saveProgress();
 });
@@ -2895,6 +3003,28 @@ document.getElementById('dev-max-weight').addEventListener('click', () => {
   state.weightTier = WEIGHT_TIERS.length;
   updateWeightAppearance();
   updateHUD();
+  saveProgress();
+});
+document.getElementById('dev-add-rebirth').addEventListener('click', () => {
+  if (state.rebirth >= MAX_REBIRTH) {
+    showAnnouncement('👑 Ya alcanzaste el Renacimiento máximo.');
+    return;
+  }
+  state.rebirth++;
+  applyAura();
+  updatePassiveIncome();
+  checkAchievements();
+  renderRebirth();
+  updateHUD();
+  saveProgress();
+});
+document.getElementById('dev-complete-quests').addEventListener('click', () => {
+  for (const quest of state.quests) {
+    quest.progress = quest.type === 'stage' ? 1 : quest.goal;
+    quest.notified = false;
+  }
+  checkQuestCompletionNotices();
+  renderQuests();
   saveProgress();
 });
 document.getElementById('dev-spawn-brainrot').addEventListener('click', () => {
@@ -2938,13 +3068,13 @@ document.querySelectorAll('.modal').forEach(modal => {
 });
 
 window.addEventListener('keydown', e => {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
   if (e.ctrlKey && e.shiftKey && e.code === 'KeyD') {
     e.preventDefault();
     void requestDeveloperAccess();
     return;
   }
-  if (!e.ctrlKey && !e.altKey && e.key.length === 1) {
+  if (!document.querySelector('.modal:not(.hidden)') && !e.ctrlKey && !e.altKey && e.key.length === 1) {
     const candidate = `${devTypingBuffer}${e.key.toLowerCase()}`.slice(-3);
     devTypingBuffer = 'dev'.startsWith(candidate) ? candidate : e.key.toLowerCase() === 'd' ? 'd' : '';
     clearTimeout(devTypingTimer);
@@ -2996,6 +3126,20 @@ window.addEventListener('keydown', e => {
     state.autoThrow = !state.autoThrow;
     updateHUD();
   }
+});
+
+const codeZoneRaycaster = new THREE.Raycaster();
+const codeZonePointer = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', event => {
+  if (!codeZoneGroup || event.button > 0) return;
+  const bounds = renderer.domElement.getBoundingClientRect();
+  codeZonePointer.set(
+    ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+    -((event.clientY - bounds.top) / bounds.height) * 2 + 1
+  );
+  codeZoneRaycaster.setFromCamera(codeZonePointer, camera);
+  const hits = codeZoneRaycaster.intersectObjects(codeZoneGroup.children, true);
+  if (hits.some(hit => hit.object.userData.codeZone)) showCodeZoneNotice();
 });
 
 window.addEventListener('keyup', e => {
@@ -3146,7 +3290,7 @@ function animate() {
     autosaveTimer = 0;
     saveProgress();
   }
-  const moveSpeed = 14 * dt;
+  const moveSpeed = 14 * (state.movementSpeedBoost ? 2 : 1) * dt;
   let isMoving = false;
   if (keys['KeyW'] || keys['ArrowUp']) { player.position.z -= moveSpeed; if (!criticalSpinTimer) player.rotation.y = 0; isMoving = true; }
   if (keys['KeyS'] || keys['ArrowDown']) { player.position.z += moveSpeed; if (!criticalSpinTimer) player.rotation.y = Math.PI; isMoving = true; }
@@ -3214,6 +3358,7 @@ function animate() {
   }
 
   updateGymZones(dt);
+  updateCodeZonePresence();
 
   // Aura
   if (auraMesh) auraMesh.rotation.z += dt * 2;
@@ -3340,7 +3485,7 @@ function animate() {
 const gymPads = [];
 const GYM_POSITIONS = [
   [-26.9, 6], [-45.1, 22],
-  [-22.5, 22.8], [-7.5, 22.8], [7.5, 22.8], [22.5, 22.8],
+  [-27, 22.8], [-9, 22.8], [9, 22.8], [27, 22.8],
   [26.9, 6], [45.1, 22]
 ];
 

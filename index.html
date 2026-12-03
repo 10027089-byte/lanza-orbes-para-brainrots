@@ -9,14 +9,10 @@
 </head>
 <body>
   <div id="hud">
-    <!-- Panel compacto de Estadísticas en esquina superior derecha -->
+    <!-- Panel compacto de economía -->
     <div class="top-bar">
       <div class="stat-pill"><span>💰 Monedas</span><strong><span id="coins">50</span></strong></div>
       <div class="stat-pill"><span>💸 Ganancias</span><strong>+<span id="passive-income">0</span>/s</strong></div>
-      <div class="stat-pill"><span>💪 Fuerza</span><strong><span id="power-stat">Nv. 1</span> (Etapa <span id="max-reach">1</span>)</strong></div>
-      <div class="stat-pill"><span>🍀 Suerte</span><strong><span id="luck">1.0x</span></strong></div>
-      <div class="stat-pill"><span>🏆 Récord</span><strong><span id="best-rarity">Ninguno</span></strong></div>
-      <div class="stat-pill"><span>🔄 Renacer</span><strong><span id="rebirth-stat">0/3</span> (<span id="rebirth-mult">x1.0</span>)</strong></div>
       <div class="stat-pill hidden" id="luck-boost-pill"><span>🍀⚡ Suerte x2</span><strong><span id="luck-boost-time">0s</span></strong></div>
     </div>
 
@@ -53,6 +49,11 @@
         <span class="btn-key">K</span>
         <span class="btn-icon">📖</span>
         <span class="btn-label">Índice</span>
+      </button>
+      <button id="btn-stats" class="action-btn" title="Atajo: Tecla E">
+        <span class="btn-key">E</span>
+        <span class="btn-icon">📊</span>
+        <span class="btn-label">Stats</span>
       </button>
       <button id="btn-fusion" class="action-btn" title="Atajo: Tecla F">
         <span class="btn-key">F</span>
@@ -140,6 +141,7 @@
         <button class="close-btn" data-close="modal-inventory">✖</button>
       </div>
       <p class="modal-sub">Vende tus Brainrots para liberar espacio o colócalos en un pedestal libre de Tu Base.</p>
+      <button id="btn-equip-best" class="equip-best-btn">⚡ Equipar Mejores 6</button>
       <div id="inventory-grid" class="grid"></div>
     </div>
   </div>
@@ -176,6 +178,30 @@
         <button class="close-btn" data-close="modal-quests">✖</button>
       </div>
       <div id="quests-list" class="quests-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal Estadísticas -->
+  <div id="modal-stats" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📊 Estadísticas del Jugador</h2>
+        <button class="close-btn" data-close="modal-stats">✖</button>
+      </div>
+      <div class="stats-grid">
+        <article class="stats-card">
+          <h3>💪 Fuerza de Pesa</h3>
+          <strong id="stats-power-level">Nv. 1</strong>
+          <div class="stats-progress"><div id="stats-power-progress"></div></div>
+          <small id="stats-power-progress-label">0% de entrenamiento</small>
+        </article>
+        <article class="stats-card"><h3>🎯 Alcance Máximo</h3><strong id="stats-max-stage">Etapa 1 / 20</strong></article>
+        <article class="stats-card"><h3>🍀 Suerte Total</h3><strong id="stats-total-luck">1.0x</strong></article>
+        <article class="stats-card"><h3>🏆 Mejor Récord</h3><strong id="best-rarity">Ninguno</strong></article>
+        <article class="stats-card"><h3>🔄 Renacimiento</h3><strong id="stats-rebirth">0 / 3</strong><small id="stats-rebirth-mult">Multiplicador Permanente x1.0</small></article>
+        <article class="stats-card"><h3>💸 Producción Pasiva</h3><strong id="stats-passive-income">+0 💰/s</strong></article>
+        <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 20</strong></article>
+      </div>
     </div>
   </div>
 

@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Lanza Orbes Para Brainrots</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://sdk.bloxity.io/legion-sdk.min.js"></script>
+  <script src="https://sdk.bloxity.io/v1/legion-sdk.min.js"></script>
 </head>
 <body>
   <div id="hud">
     <!-- Panel compacto de economía -->
     <div class="top-bar">
+      <div id="climate-status" aria-live="polite">☀️ Día Despejado</div>
       <div class="stat-pill"><span>💰 Monedas</span><strong><span id="coins">50</span></strong></div>
       <div class="stat-pill"><span>💸 Ganancias</span><strong>+<span id="passive-income">0</span>/s</strong></div>
       <div class="stat-pill hidden" id="luck-boost-pill"><span>🍀⚡ Suerte x2</span><strong><span id="luck-boost-time">0s</span></strong></div>
@@ -21,8 +22,6 @@
 
     <!-- Alerta roja grande cuando Base (6/6) e Inventario están llenos -->
     <div id="full-alert" class="hidden">opps, tu base y tu inventario estan llenos</div>
-    <div id="climate-status" aria-live="polite">☀️ Día Despejado</div>
-
     <div id="rng-cinematic" class="hidden" aria-live="assertive">
       <div class="cinematic-rays"></div>
       <div class="cinematic-content">

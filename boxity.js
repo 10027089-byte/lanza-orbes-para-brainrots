@@ -1,5 +1,5 @@
 const GAME_SLUG = 'lanza-orbes-para';
-const SDK = window.Legion?.SDK ?? null;
+const SDK = window.LegionSDK?.SDK ?? window.LegionSDK ?? window.Legion?.SDK ?? null;
 const emotes = new Map();
 const settings = {
   masterVolume: 0.8,

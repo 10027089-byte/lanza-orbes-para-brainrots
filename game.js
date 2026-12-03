@@ -28,25 +28,120 @@ const state = {
   powerCost: 80,
   luckCost: 100,
   multiCost: 250,
-  speedCost: 150
+  speedCost: 150,
+  passiveIncome: 0
 };
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f172a);
-scene.fog = new THREE.FogExp2(0x0f172a, 0.0035);
+const SKY_COLOR = 0x5ec8ff;
+const FOG_COLOR = 0x9ad9ff;
 
-const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 800);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(SKY_COLOR);
+scene.fog = new THREE.Fog(FOG_COLOR, 120, 420);
+
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 900);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.3);
+// --- Atmósfera estilo Roblox: luz hemisférica celeste/verde + sol cálido ---
+const hemiLight = new THREE.HemisphereLight(0xcdeeff, 0x7bc96f, 1.15);
+hemiLight.position.set(0, 120, 0);
 scene.add(hemiLight);
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-dirLight.position.set(30, 80, 30);
-dirLight.castShadow = true;
-scene.add(dirLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff2cc, 2.1);
+sunLight.position.set(60, 110, 40);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.near = 1;
+sunLight.shadow.camera.far = 320;
+sunLight.shadow.camera.left = -110;
+sunLight.shadow.camera.right = 110;
+sunLight.shadow.camera.top = 110;
+sunLight.shadow.camera.bottom = -110;
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.02;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+// Relleno suave para que las sombras no queden demasiado oscuras
+const fillLight = new THREE.DirectionalLight(0xbfe3ff, 0.45);
+fillLight.position.set(-70, 60, -60);
+scene.add(fillLight);
+
+// --- Sol visible en el cielo ---
+const sunDisc = new THREE.Mesh(
+  new THREE.SphereGeometry(14, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfff6c8, fog: false })
+);
+sunDisc.position.set(180, 220, -260);
+scene.add(sunDisc);
+
+const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: makeGlowTexture(),
+  color: 0xfff1b0,
+  transparent: true,
+  opacity: 0.85,
+  depthWrite: false,
+  fog: false
+}));
+sunGlow.scale.set(110, 110, 1);
+sunGlow.position.copy(sunDisc.position);
+scene.add(sunGlow);
+
+function makeGlowTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, 'rgba(255, 250, 220, 1)');
+  gradient.addColorStop(0.4, 'rgba(255, 240, 180, 0.6)');
+  gradient.addColorStop(1, 'rgba(255, 240, 180, 0)');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// --- Nubes 3D estilizadas flotando lentamente ---
+const clouds = [];
+function createCloud(scale) {
+  const group = new THREE.Group();
+  const puffMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 1,
+    metalness: 0,
+    emissive: 0xdfefff,
+    emissiveIntensity: 0.25
+  });
+  const puffs = 4 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < puffs; i++) {
+    const radius = 3 + Math.random() * 2.5;
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 10), puffMat);
+    puff.position.set((i - puffs / 2) * 3.4 + Math.random() * 1.5, Math.random() * 1.6, Math.random() * 2.4 - 1.2);
+    puff.scale.y = 0.75;
+    group.add(puff);
+  }
+  group.scale.setScalar(scale);
+  return group;
+}
+
+for (let i = 0; i < 16; i++) {
+  const cloud = createCloud(1.6 + Math.random() * 1.9);
+  cloud.position.set(
+    (Math.random() - 0.5) * 320,
+    70 + Math.random() * 45,
+    -220 + Math.random() * 340
+  );
+  cloud.userData.speed = 0.6 + Math.random() * 1.1;
+  clouds.push(cloud);
+  scene.add(cloud);
+}
 
 const myBaseSlots = [];
 
@@ -66,7 +161,7 @@ function buildWorld() {
 
   const baseAreaFloor = new THREE.Mesh(
     new THREE.BoxGeometry(96, 2, 46),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+    new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.8 })
   );
   baseAreaFloor.position.set(0, -1, 18);
   baseAreaFloor.receiveShadow = true;
@@ -75,6 +170,84 @@ function buildWorld() {
   const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
   const laneCenterZ = LANE_START_Z - totalLaneLength / 2;
 
+  // ---------- Murallas perimetrales de piedra/ladrillo ----------
+  const stoneMat = new THREE.MeshStandardMaterial({
+    color: 0x9ca3af, roughness: 0.9, metalness: 0.1, flatShading: true
+  });
+  const stoneDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x6b7280, roughness: 0.9, metalness: 0.1, flatShading: true
+  });
+  const wallHeight = 6.5;
+
+  function addWall(x, z, w, h, d, rotY = 0) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), stoneMat);
+    m.position.set(x, h / 2, z);
+    if (rotY) m.rotation.y = rotY;
+    m.castShadow = true; m.receiveShadow = true;
+    world.add(m);
+  }
+  function addBattlements(x, z, w, d, rotY = 0) {
+    const merlonW = 1.4, merlonH = 0.9;
+    const step = merlonW + 0.55;
+    const count = Math.round(w / step);
+    for (let i = 0; i <= count; i++) {
+      const px = -w / 2 + i * step;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(merlonW, merlonH, d), stoneDarkMat);
+      m.position.set(px, wallHeight - merlonH / 2, z);
+      if (rotY) m.rotation.y = rotY;
+      m.castShadow = true; world.add(m);
+    }
+  }
+
+  const laneMinZ = LANE_START_Z - totalLaneLength + STAGE_LENGTH;
+  const laneMaxZ = LANE_START_Z;
+
+  // Muros laterales largos
+  addWall(-36, (laneMaxZ + laneMinZ) / 2, 72, wallHeight, 1);
+  addBattlements(-36, laneMaxZ + 0.6, 72, 1);
+  addBattlements(-36, laneMinZ - 0.6, 72, 1);
+
+  addWall(36, (laneMaxZ + laneMinZ) / 2, 72, wallHeight, 1);
+  addBattlements(36, laneMaxZ + 0.6, 72, 1);
+  addBattlements(36, laneMinZ - 0.6, 72, 1);
+
+  // Muro trasero (más allá de la etapa 20)
+  addWall(0, laneMinZ - STAGE_LENGTH / 2 - 2, 32, wallHeight, 1);
+  addBattlements(0, laneMinZ - STAGE_LENGTH / 2 - 1.4, 32, 1);
+
+  // Muros delanteros entre bases
+  addWall(-28, LANE_START_Z + 2.4, 24, wallHeight, 1);
+  addWall(28, LANE_START_Z + 2.4, 24, wallHeight, 1);
+  addBattlements(-28, LANE_START_Z + 3.0, 24, 1);
+  addBattlements(28, LANE_START_Z + 3.0, 24, 1);
+
+  // Torres decorativas en esquinas
+  const towerPos = [
+    [-42, laneMinZ - 2], [42, laneMinZ - 2],
+    [-42, LANE_START_Z + 4], [42, LANE_START_Z + 4]
+  ];
+  for (const [tx, tz] of towerPos) {
+    const tower = new THREE.Group();
+    tower.position.set(tx, 0, tz);
+    const baseT = new THREE.Mesh(new THREE.BoxGeometry(3.2, wallHeight + 2.4, 3.2), stoneDarkMat);
+    baseT.castShadow = true; baseT.receiveShadow = true; tower.add(baseT);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.1, 4.4), stoneMat);
+    crown.position.y = wallHeight + 1.85; crown.castShadow = true; crown.receiveShadow = true; tower.add(crown);
+    const topT = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.2, 8), stoneDarkMat);
+    topT.position.y = wallHeight + 3.6; topT.castShadow = true; tower.add(topT);
+    const lightT = new THREE.PointLight(0xfff2cc, 1.6, 18);
+    lightT.position.set(0, wallHeight + 3.9, 0); tower.add(lightT);
+    world.add(tower);
+  }
+
+  // ---------- Línea de tiro ----------
+  const throwLine = new THREE.Mesh(new THREE.BoxGeometry(29.6, 0.35, 0.9), new THREE.MeshStandardMaterial({
+    color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 0.6
+  }));
+  throwLine.position.set(0, 0.18, LANE_START_Z);
+  world.add(throwLine);
+
+  // ---------- Pistas de etapas ----------
   for (let i = 0; i < STAGE_COUNT; i++) {
     const stageNum = i + 1;
     const zCenter = LANE_START_Z - (i + 0.5) * STAGE_LENGTH;
@@ -96,28 +269,7 @@ function buildWorld() {
     world.add(sign);
   }
 
-  const borderMat = new THREE.MeshStandardMaterial({
-    color: 0x00f0ff,
-    emissive: 0x00f0ff,
-    emissiveIntensity: 0.6
-  });
-
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.5, totalLaneLength), borderMat);
-  leftWall.position.set(-14.4, 0.75, laneCenterZ);
-  world.add(leftWall);
-
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.5, totalLaneLength), borderMat);
-  rightWall.position.set(14.4, 0.75, laneCenterZ);
-  world.add(rightWall);
-
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(29.6, 2.5, 1), borderMat);
-  backWall.position.set(0, 1.25, LANE_START_Z - totalLaneLength);
-  world.add(backWall);
-
-  const throwLine = new THREE.Mesh(new THREE.BoxGeometry(29.6, 0.35, 0.9), borderMat);
-  throwLine.position.set(0, 0.18, LANE_START_Z);
-  world.add(throwLine);
-
+  // ---------- Bases ----------
   const baseConfigs = [
     { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -36, z: 6,  rotY: Math.PI / 2, isMine: true },
     { label: "Base 2",        color: 0x38bdf8, x: -36, z: 22, rotY: Math.PI / 2, isMine: false },
@@ -135,8 +287,101 @@ function buildWorld() {
     world.add(createPlayerBase(cfg));
   }
 
+  // ---------- ZONA DE LANZAMIENTO (Z = -4 a +2, ancho 26) ----------
+  launchZoneGroup = new THREE.Group();
+  launchZoneGroup.position.set(0, 0, -1); // centro entre -4 y +2
+
+  const zoneMat = new THREE.MeshStandardMaterial({
+    color: 0x1e3a5f,
+    emissive: 0x0b2e59,
+    emissiveIntensity: 0.4,
+    roughness: 0.5
+  });
+  const zoneFloor = new THREE.Mesh(new THREE.BoxGeometry(26, 0.32, 6), zoneMat);
+  zoneFloor.position.set(0, 0.08, -1);
+  zoneFloor.receiveShadow = true;
+  launchZoneGroup.add(zoneFloor);
+
+  const zoneBorder = new THREE.Group();
+  function addZoneBar(x, z, w, d, rotY = 0) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.42, d), new THREE.MeshStandardMaterial({
+      color: 0xffd700, emissive: 0xffb800, emissiveIntensity: 1.4
+    }));
+    m.position.set(x, 0.32, z);
+    if (rotY) m.rotation.y = rotY;
+    zoneBorder.add(m);
+  }
+  addZoneBar(0, -4, 26, 0.9);
+  addZoneBar(0, +2, 26, 0.9);
+  addZoneBar(-13, -1, 0.9, 6);
+  addZoneBar(+13, -1, 0.9, 6);
+  for (const [cx, cz] of [[-13,-4],[13,-4],[-13,2],[13,2]]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0, 0.85, 0.42, 8), new THREE.MeshStandardMaterial({
+      color: 0xffd700, emissive: 0xffb800, emissiveIntensity: 1.4
+    }));
+    p.position.set(cx, 0.53, cz); zoneBorder.add(p);
+  }
+  launchZoneGroup.add(zoneBorder);
+  world.add(launchZoneGroup);
+
+  // Cartel flotante 3D "ZONA DE LANZAMIENTO"
+  const launchSign = createBillboard(
+    '🎯 ZONA DE LANZAMIENTO',
+    'Párate aquí para tirar',
+    '#ffd700'
+  );
+  launchSign.scale.set(4.6, 1.5, 1);
+  launchSign.position.set(0, 5.2, -1);
+  launchZoneGroup.add(launchSign);
+  world.add(launchZoneGroup);
+
+  // ---------- Decoración: árboles low-poly y pilares ----------
+  const treeMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 1 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 1 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffecb3, emissiveIntensity: 0.8 });
+
+  function addTree(x, z, scale = 1, rotY = 0) {
+    const group = new THREE.Group();
+    group.position.set(x, 0, z);
+    if (rotY) group.rotation.y = rotY;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 2.4, 8), trunkMat);
+    trunk.position.y = 1.35; trunk.castShadow = true; trunk.receiveShadow = true; group.add(trunk);
+    for (let h = 0; h < 3; h++) {
+      const foliage = new THREE.Mesh(new THREE.ConeGeometry(1.4 * scale, 2.6, 8), treeMat);
+      foliage.position.y = 2.6 + h * 1.15;
+      foliage.castShadow = true; group.add(foliage);
+    }
+    world.add(group);
+    return group;
+  }
+
+  function addLamp(x, z, rotY = 0) {
+    const group = new THREE.Group();
+    group.position.set(x, 0, z);
+    if (rotY) group.rotation.y = rotY;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 8), new THREE.MeshStandardMaterial({ color: 0x6b7280 }));
+    pole.position.y = 1.6; pole.castShadow = true; pole.receiveShadow = true; group.add(pole);
+    const lamp = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.9, 8), lampMat);
+    lamp.position.y = 3.4; lamp.rotation.x = Math.PI; lamp.castShadow = true; group.add(lamp);
+    const light = new THREE.PointLight(0xfff2cc, 1.2, 14);
+    light.position.set(0, 3.45, 0); group.add(light);
+    world.add(group);
+    return group;
+  }
+
+  addTree(-46, 4, 1.1); addTree(46, 4, 1.1);
+  addTree(-46, 20, 1.1); addTree(46, 20, 1.1);
+  addTree(-42, 36, 1.0); addTree(42, 36, 1.0);
+  addTree(-58, 12, 1.1); addTree(58, 12, 1.1);
+  addLamp(-40, 8); addLamp(40, 8);
+  addLamp(-52, 18); addLamp(52, 18);
+  addLamp(-42, 32); addLamp(42, 32);
+
   scene.add(world);
 }
+
+let launchZoneGroup = null;
+let launchZoneActive = false;
 
 function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   const group = new THREE.Group();
@@ -159,9 +404,11 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   group.add(frame);
 
   const hexStr = '#' + color.toString(16).padStart(6, '0');
-  const sign = createBillboard(label, isMine ? "Tus Brainrots" : "Base", hexStr);
+  const sign = createBillboard(label, isMine ? 'Tus Brainrots' : 'Base', hexStr);
   sign.position.set(0, 4.0, -5.0);
   group.add(sign);
+
+  if (isMine) myBaseSignSprite = sign;
 
   const slotOffsets = [
     [-3.8, -2.0], [0, -2.0], [3.8, -2.0],
@@ -181,7 +428,8 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
       myBaseSlots.push({
         worldPos: new THREE.Vector3(x + localVec.x, 1.6, z + localVec.z),
         occupiedBy: null,
-        mesh: null
+        mesh: null,
+        tag: null
       });
     }
   }
@@ -581,29 +829,124 @@ function createBrainrotMesh(brainrot) {
   return new THREE.Mesh(geo, mat);
 }
 
+const brainrotById = Object.fromEntries(BRAINROTS.map(b => [b.id, b]));
+
 function placeInMyBase(b) {
   if (myBaseSlots.some(s => s.occupiedBy === b.id)) return;
-  const freeSlot = myBaseSlots.find(s => !s.occupiedBy);
-  if (!freeSlot) return;
 
-  freeSlot.occupiedBy = b.id;
+  let targetSlot = myBaseSlots.find(s => !s.occupiedBy);
+
+  // Si no hay hueco libre, reemplaza el Brainrot de menor valor (income)
+  if (!targetSlot) {
+    let lowestSlot = null;
+    let lowestIncome = Infinity;
+    for (const s of myBaseSlots) {
+      const current = brainrotById[s.occupiedBy];
+      const inc = current ? current.income : 0;
+      if (inc < lowestIncome) {
+        lowestIncome = inc;
+        lowestSlot = s;
+      }
+    }
+    if (!lowestSlot) return;
+    // Limpia el mesh/tag anterior
+    if (lowestSlot.mesh) {
+      scene.remove(lowestSlot.mesh);
+      lowestSlot.mesh.geometry?.dispose();
+      lowestSlot.mesh.material?.dispose();
+    }
+    if (lowestSlot.tag) {
+      scene.remove(lowestSlot.tag);
+      lowestSlot.tag.material?.map?.dispose();
+      lowestSlot.tag.material?.dispose();
+    }
+    targetSlot = lowestSlot;
+  }
+
+  targetSlot.occupiedBy = b.id;
   const mesh = createBrainrotMesh(b);
-  mesh.position.copy(freeSlot.worldPos);
-  const tag = createBillboard(b.name, `1 in ${b.chance.toLocaleString()}`, b.color);
+  mesh.position.copy(targetSlot.worldPos);
+  const tag = createBillboard(b.name, `+${b.income} 💰/s`, b.color);
   tag.scale.set(3.4, 1.1, 1);
-  tag.position.set(freeSlot.worldPos.x, freeSlot.worldPos.y + 1.5, freeSlot.worldPos.z);
+  tag.position.set(targetSlot.worldPos.x, targetSlot.worldPos.y + 1.5, targetSlot.worldPos.z);
   scene.add(mesh, tag);
-  freeSlot.mesh = mesh;
+  targetSlot.mesh = mesh;
+  targetSlot.tag = tag;
+
+  updatePassiveIncome();
+}
+
+let myBaseSignSprite = null;
+
+function updatePassiveIncome() {
+  let total = 0;
+  for (const s of myBaseSlots) {
+    const b = brainrotById[s.occupiedBy];
+    if (b) total += b.income;
+  }
+  state.passiveIncome = total;
+  const hudEl = document.getElementById('passive-income');
+  if (hudEl) hudEl.textContent = `+${total.toLocaleString()}/s`;
+  if (myBaseSignSprite) {
+    myBaseSignSprite.material.map.dispose();
+    const newSign = createBillboard('⭐ TU BASE (1)', `💸 +${total.toLocaleString()} Monedas/seg`, '#22c55e');
+    myBaseSignSprite.material.map = newSign.material.map;
+    myBaseSignSprite.material.needsUpdate = true;
+    newSign.material.dispose();
+  }
+}
+
+function getMaxStageReach() {
+  // Nivel 1 → Etapas 1-2 (valor base ~1.5)
+  // Cada nivel añade ~1 etapa
+  // Nivel 19-20 → Etapa 20
+  const baseReach = 1.5;
+  const perLevel = 0.95;
+  return Math.min(STAGE_COUNT, Math.floor(baseReach + (state.powerLevel - 1) * perLevel));
+}
+
+function isInLaunchZone() {
+  const pos = player.position;
+  return pos.x >= -13 && pos.x <= 13 && pos.z >= -4 && pos.z <= 2;
+}
+
+function updateLaunchZoneVisual() {
+  const active = isInLaunchZone();
+  if (launchZoneGroup && launchZoneActive !== active) {
+    launchZoneActive = active;
+    const borderGroup = launchZoneGroup.children.find(c => c.children && c.children.length > 0);
+    if (borderGroup) {
+      borderGroup.traverse(child => {
+        if (child.isMesh && child.material.emissive) {
+          child.material.emissiveIntensity = active ? 2.2 : 1.4;
+          child.material.emissive.setHex(active ? 0x00ff88 : 0xffb800);
+          child.material.color.setHex(active ? 0x00ff88 : 0xffd700);
+          child.material.needsUpdate = true;
+        }
+      });
+    }
+  }
 }
 
 function throwOrbs(charge) {
   const now = performance.now() / 1000;
   if (now - state.lastThrow < state.cooldown) return;
-  state.lastThrow = now;
 
+  if (!isInLaunchZone()) {
+    showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
+    return;
+  }
+
+  state.lastThrow = now;
   playTone(320 + charge * 300, 'triangle', 0.15);
 
-  const powerBoost = 1 + (state.powerLevel - 1) * 0.28;
+  // Calibración precisa:
+  // baseSpeed (carga 0) = 12, maxCharge (1.0) añade +22 → 34
+  // powerBoost: Nv1=1.0, Nv2=1.095, Nv3=1.19, ... Nv20≈2.81
+  // Gravedad: 28 (dt clamp 0.05 → 1.4 por frame)
+  // target: Nv1 max charge (~34) → cae entre Etapa 1-2 (dist ~10-20)
+  // Nv20 max charge (~34*2.81=95.5) → llega ~200 unidades → Etapa 20
+  const powerBoost = 1 + (state.powerLevel - 1) * 0.095;
 
   for (let i = 0; i < state.multiOrb; i++) {
     const spread = (i - (state.multiOrb - 1) / 2) * 0.15;
@@ -630,6 +973,8 @@ function throwOrbs(charge) {
       bounces: 0
     });
   }
+
+  updateHUD();
 }
 
 function revealBrainrot(pos) {

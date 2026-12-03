@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Lanza Orbes Para Brainrots</title>
   <link rel="stylesheet" href="style.css" />
-  <script src="https://sdk.bloxity.io/v1/legion-sdk.min.js"></script>
+  <script src="https://bloxity.io"></script>
 </head>
 <body>
   <div id="hud">
+    <!-- Panel compacto de Estadísticas en esquina superior derecha -->
     <div class="top-bar">
-      <div class="stat-pill">💰 Monedas: <span id="coins">50</span></div>
-      <div class="stat-pill">💪 Fuerza (Pesa): <span id="power-stat">Nv. 1</span></div>
-      <div class="stat-pill">🍀 Suerte: <span id="luck">1.0x</span></div>
-      <div class="stat-pill">🏆 Récord: <span id="best-rarity">Ninguno</span></div>
-      <div class="stat-pill">🎯 Alcance Máx: Etapa <span id="max-reach">1</span></div>
-      <div class="stat-pill">💸 +<span id="passive-income">0</span>/s</div>
-      <div class="stat-pill">🔄 Renacimiento: <span id="rebirth-stat">0/3</span> (<span id="rebirth-mult">x1.0</span>)</div>
-      <div class="stat-pill hidden" id="luck-boost-pill">🍀⚡ Suerte x2: <span id="luck-boost-time">0s</span></div>
+      <div class="stat-pill"><span>💰 Monedas</span><strong><span id="coins">50</span></strong></div>
+      <div class="stat-pill"><span>💸 Ganancias</span><strong>+<span id="passive-income">0</span>/s</strong></div>
+      <div class="stat-pill"><span>💪 Fuerza</span><strong><span id="power-stat">Nv. 1</span> (Etapa <span id="max-reach">1</span>)</strong></div>
+      <div class="stat-pill"><span>🍀 Suerte</span><strong><span id="luck">1.0x</span></strong></div>
+      <div class="stat-pill"><span>🏆 Récord</span><strong><span id="best-rarity">Ninguno</span></strong></div>
+      <div class="stat-pill"><span>🔄 Renacer</span><strong><span id="rebirth-stat">0/3</span> (<span id="rebirth-mult">x1.0</span>)</strong></div>
+      <div class="stat-pill hidden" id="luck-boost-pill"><span>🍀⚡ Suerte x2</span><strong><span id="luck-boost-time">0s</span></strong></div>
     </div>
 
     <div id="announcement" class="hidden"></div>
@@ -33,18 +33,48 @@
     </div>
 
     <div class="power-bar-container">
-      <div class="power-label">Mantén pulsado para cargar el Orbe</div>
+      <div class="power-label">Mantén [Espacio] o Clic para cargar el Orbe</div>
       <div class="power-bg"><div id="power-fill"></div></div>
     </div>
 
+    <!-- Botones cuadrados a la izquierda con nombre adentro abajo y tecla de atajo -->
     <div class="bottom-controls">
-      <button id="btn-auto" class="action-btn">🔄 Auto-Lanzar: OFF</button>
-      <button id="btn-index" class="action-btn">📖 Índice</button>
-      <button id="btn-shop" class="action-btn">🛒 Tienda</button>
-      <button id="btn-inventory" class="action-btn">🎒 Inventario (0/5)</button>
-      <button id="btn-rebirth" class="action-btn">🔄 Renacer</button>
-      <button id="btn-fusion" class="action-btn">⚗️ Fusionar</button>
-      <button id="btn-quests" class="action-btn">📜 Misiones<span id="quest-notify" class="notify-dot hidden"></span></button>
+      <button id="btn-inventory" class="action-btn" title="Atajo: Tecla I">
+        <span class="btn-key">I</span>
+        <span class="btn-icon">🎒</span>
+        <span class="btn-label" id="inv-btn-text">Inv (0/5)</span>
+      </button>
+      <button id="btn-shop" class="action-btn" title="Atajo: Tecla B">
+        <span class="btn-key">B</span>
+        <span class="btn-icon">🛒</span>
+        <span class="btn-label">Tienda</span>
+      </button>
+      <button id="btn-index" class="action-btn" title="Atajo: Tecla K">
+        <span class="btn-key">K</span>
+        <span class="btn-icon">📖</span>
+        <span class="btn-label">Índice</span>
+      </button>
+      <button id="btn-fusion" class="action-btn" title="Atajo: Tecla F">
+        <span class="btn-key">F</span>
+        <span class="btn-icon">⚗️</span>
+        <span class="btn-label">Fusionar</span>
+      </button>
+      <button id="btn-rebirth" class="action-btn" title="Atajo: Tecla R">
+        <span class="btn-key">R</span>
+        <span class="btn-icon">🔄</span>
+        <span class="btn-label">Renacer</span>
+      </button>
+      <button id="btn-quests" class="action-btn" title="Atajo: Tecla M">
+        <span class="btn-key">M</span>
+        <span class="btn-icon">📜</span>
+        <span class="btn-label">Misiones</span>
+        <span id="quest-notify" class="notify-dot hidden"></span>
+      </button>
+      <button id="btn-auto" class="action-btn" title="Atajo: Tecla T">
+        <span class="btn-key">T</span>
+        <span class="btn-icon">⚡</span>
+        <span class="btn-label" id="auto-btn-text">Auto: OFF</span>
+      </button>
     </div>
 
     <div id="touch-controls" aria-label="Controles táctiles">
@@ -69,7 +99,7 @@
     </div>
   </div>
 
-  <!-- Modal Tienda de Mejoras (3 mejoras esenciales) -->
+  <!-- Modal Tienda de Mejoras -->
   <div id="modal-shop" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
@@ -87,7 +117,7 @@
         <div class="shop-item">
           <div>
             <strong>🍀 Mejorar Suerte (+0.5x)</strong>
-            <p>Multiplica la probabilidad de Brainrots No Comunes y Raros</p>
+            <p>Multiplica la probabilidad de Brainrots No Comunes, Raros y Épicos</p>
           </div>
           <button id="buy-luck" class="buy-btn">100 💰</button>
         </div>

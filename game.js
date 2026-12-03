@@ -98,7 +98,6 @@ const sunDisc = new THREE.Mesh(
 );
 sunDisc.position.set(180, 220, -260);
 scene.add(sunDisc);
-
 const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({
   map: makeGlowTexture(),
   color: 0xfff1b0,
@@ -931,27 +930,206 @@ function createBillboard(text, subtext, color) {
 }
 
 function createBrainrotMesh(brainrot, golden = false) {
+  const group = new THREE.Group();
   let geo;
   switch (brainrot.shape) {
-    case 'sphere': geo = new THREE.SphereGeometry(0.85, 16, 16); break;
-    case 'cone': geo = new THREE.ConeGeometry(0.75, 1.5, 16); break;
-    case 'octa': geo = new THREE.OctahedronGeometry(0.9); break;
-    case 'torus': geo = new THREE.TorusGeometry(0.65, 0.25, 12, 24); break;
-    case 'dodeca': geo = new THREE.DodecahedronGeometry(0.9); break;
-    case 'torusKnot': geo = new THREE.TorusKnotGeometry(0.6, 0.2, 64, 12); break;
-    default: geo = new THREE.BoxGeometry(1.1, 1.1, 1.1);
+    case 'sphere': geo = new THREE.SphereGeometry(0.78, 20, 20); break;
+    case 'cone': geo = new THREE.ConeGeometry(0.7, 1.35, 18); break;
+    case 'octa': geo = new THREE.OctahedronGeometry(0.84); break;
+    case 'torus': geo = new THREE.TorusGeometry(0.58, 0.24, 14, 28); break;
+    case 'dodeca': geo = new THREE.DodecahedronGeometry(0.82); break;
+    case 'torusKnot': geo = new THREE.TorusKnotGeometry(0.55, 0.18, 64, 12); break;
+    default: geo = new THREE.BoxGeometry(1.05, 1.05, 1.05);
   }
+
   const mat = golden
     ? new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffaa00, emissiveIntensity: 0.7, metalness: 0.85, roughness: 0.15 })
     : new THREE.MeshStandardMaterial({
         color: brainrot.color,
         emissive: brainrot.color,
-        emissiveIntensity: 0.35,
-        roughness: 0.2,
-        metalness: 0.5
+        emissiveIntensity: 0.28,
+        roughness: 0.25,
+        metalness: 0.35
       });
-  return new THREE.Mesh(geo, mat);
+
+  const body = new THREE.Mesh(geo, mat);
+  body.castShadow = true;
+  group.add(body);
+
+  // Base/patitas estilizadas para que no parezca flotar raro
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+  const acc = brainrot.accessory || 'eyes';
+
+  // Ojos expresivos estilo Roblox (salvo si usa gafas o visor)
+  if (!acc.includes('shades') && !acc.includes('visor')) {
+    const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+    const isFrog = acc === 'frog_eyes';
+    const eyeY = isFrog ? 0.65 : 0.18;
+    const eyeScale = isFrog ? 1.45 : 1.0;
+
+    [-0.24, 0.24].forEach(x => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.15 * eyeScale, 12, 12), eyeWhite);
+      eye.position.set(x, eyeY, 0.62);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.08 * eyeScale, 10, 10), pupilMat);
+      pupil.position.set(x, eyeY, 0.73);
+      group.add(eye, pupil);
+    });
+  }
+
+  // Gafas de sol negras ("Sigma / Mewing / Tostada / Banana")
+  if (acc.includes('shades')) {
+    const shadeMat = new THREE.MeshStandardMaterial({ color: 0x090d16, metalness: 0.8, roughness: 0.1 });
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.08, 0.1), shadeMat);
+    bridge.position.set(0, 0.2, 0.68);
+    const lensL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.12), shadeMat);
+    lensL.position.set(-0.22, 0.18, 0.7);
+    const lensR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.12), shadeMat);
+    lensR.position.set(0.22, 0.18, 0.7);
+    group.add(bridge, lensL, lensR);
+  }
+
+  // Visor neón ("Ajolote Hacker")
+  if (acc.includes('visor')) {
+    const visorMat = new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x00f0ff, emissiveIntensity: 0.9 });
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.24, 0.16), visorMat);
+    visor.position.set(0, 0.18, 0.68);
+    group.add(visor);
+  }
+
+  // Orejas (Gato, Rata, Capibara, Doge)
+  if (acc.includes('cat_ears') || acc.includes('ears')) {
+    const earMat = new THREE.MeshStandardMaterial({ color: golden ? 0xfacc15 : brainrot.color, roughness: 0.3 });
+    const isRound = acc === 'ears_orange';
+    const earGeo = isRound ? new THREE.SphereGeometry(0.2, 10, 10) : new THREE.ConeGeometry(0.2, 0.42, 6);
+    [-0.38, 0.38].forEach((x, idx) => {
+      const ear = new THREE.Mesh(earGeo, earMat);
+      ear.position.set(x, 0.78, 0.05);
+      if (!isRound) ear.rotation.z = idx === 0 ? 0.28 : -0.28;
+      group.add(ear);
+    });
+  }
+
+  // Mandarina en la cabeza del Capibara
+  if (acc === 'ears_orange') {
+    const orange = new THREE.Mesh(
+      new THREE.SphereGeometry(0.22, 12, 12),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35 })
+    );
+    orange.position.set(0, 0.88, 0.05);
+    const leaf = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.05, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x22c55e })
+    );
+    leaf.position.set(0.06, 1.08, 0.05);
+    group.add(orange, leaf);
+  }
+
+  // Pico de pato / pingüino
+  if (acc.includes('beak')) {
+    const beak = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 0.14, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 })
+    );
+    beak.position.set(0, -0.02, 0.78);
+    group.add(beak);
+  }
+
+  // Alas (Paloma, Pingüino, Dragón, Capybara Celestial)
+  if (acc.includes('wings')) {
+    const wingColor = acc.includes('horns') ? 0xf43f5e : 0xffffff;
+    const wingMat = new THREE.MeshStandardMaterial({
+      color: wingColor,
+      emissive: wingColor,
+      emissiveIntensity: acc.includes('horns') ? 0.4 : 0.15
+    });
+    [-0.85, 0.85].forEach((x, idx) => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.12, 0.42), wingMat);
+      wing.position.set(x, 0.15, -0.1);
+      wing.rotation.z = idx === 0 ? 0.35 : -0.35;
+      group.add(wing);
+    });
+  }
+
+  // Corona real (Rey Rata Dorada, Slime Cósmico, Capybara Celestial)
+  if (acc.includes('crown')) {
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.5, metalness: 0.8 });
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.28, 8), crownMat);
+    crown.position.set(0, 0.88, 0);
+    group.add(crown);
+  }
+
+  // Sombrero de Mago ("Mago del Rizz")
+  if (acc === 'wizard_hat') {
+    const hatMat = new THREE.MeshStandardMaterial({ color: 0x6d28d9, emissive: 0x4c1d95, emissiveIntensity: 0.4 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.06, 16), hatMat);
+    brim.position.set(0, 0.72, 0);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.85, 16), hatMat);
+    cone.position.set(0, 1.12, 0);
+    group.add(brim, cone);
+  }
+
+  // Aureola brillante ("Doge, Banana Glitch, Slime, Celestial")
+  if (acc.includes('halo')) {
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.05, 10, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    halo.rotation.x = Math.PI / 2;
+    halo.position.set(0, 1.05, 0);
+    group.add(halo);
+  }
+
+  // Cinta Ninja roja ("Hamster Ninja")
+  if (acc === 'headband') {
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.76, 0.76, 0.16, 18),
+      new THREE.MeshStandardMaterial({ color: 0xef4444 })
+    );
+    band.position.set(0, 0.36, 0);
+    group.add(band);
+  }
+
+  // Antena ("Tostadora Skibidi")
+  if (acc === 'antenna') {
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), footMat);
+    stick.position.set(0, 0.75, 0);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+    ball.position.set(0, 1.02, 0);
+    group.add(stick, ball);
+  }
+
+  // Tenis azules + aleta ("Tiburón con Tenis")
+  if (acc === 'fin_sneakers') {
+    const fin = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.55, 6), mat);
+    fin.position.set(0, 0.75, -0.15);
+    fin.rotation.x = -0.35;
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 });
+    const soleMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    [-0.3, 0.3].forEach(x => {
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.52), shoeMat);
+      shoe.position.set(x, -0.72, 0.12);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.07, 0.54), soleMat);
+      sole.position.set(x, -0.82, 0.12);
+      group.add(shoe, sole);
+    });
+    group.add(fin);
+  }
+
+  // Cuernos ("Dragón de Neón")
+  if (acc.includes('horns')) {
+    const hornMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.6 });
+    [-0.32, 0.32].forEach((x, idx) => {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 8), hornMat);
+      horn.position.set(x, 0.85, 0.1);
+      horn.rotation.z = idx === 0 ? 0.35 : -0.35;
+      group.add(horn);
+    });
+  }
+
+  return group;
 }
+
 
 // ============================================================
 // MODELO DE ITEMS / BASE / INVENTARIO
@@ -2117,6 +2295,161 @@ function animate() {
     showBoxityScreen('gameplay');
   }
 }
+// ============================================================
+// ZONAS AMARILLAS DE ENTRENAMIENTO CON PESA + ATAJOS DE TECLADO
+// ============================================================
+const gymPads = [];
+const GYM_POSITIONS = [
+  [-29, 8], [29, 8],
+  [-36, 20], [-14, 20], [14, 20], [36, 20],
+  [-29, 32], [29, 32]
+];
+
+for (const [gx, gz] of GYM_POSITIONS) {
+  const gGroup = new THREE.Group();
+  gGroup.position.set(gx, 0.05, gz);
+
+  const pad = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.1, 3.1, 0.14, 28),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.45, roughness: 0.3 })
+  );
+  pad.receiveShadow = true;
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(2.85, 3.25, 32),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.09;
+
+  const dbGroup = new THREE.Group();
+  dbGroup.position.y = 1.45;
+  const bar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.1, 0.1, 1.5, 10),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
+  );
+  bar.rotation.z = Math.PI / 2;
+  const wL = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.42, 0.28, 14),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.25 })
+  );
+  wL.rotation.z = Math.PI / 2;
+  wL.position.x = -0.68;
+  const wR = wL.clone();
+  wR.position.x = 0.68;
+  dbGroup.add(bar, wL, wR);
+
+  const tag = createBillboard('🏋️ ZONA DE PESA', 'Párate para entrenar', '#facc15');
+  tag.scale.set(4.2, 1.3, 1);
+  tag.position.set(0, 2.75, 0);
+
+  gGroup.add(pad, ring, dbGroup, tag);
+  scene.add(gGroup);
+  gymPads.push({ x: gx, z: gz, dumbbell: dbGroup });
+}
+
+let gymTrainTimer = 0;
+function updateGymZones(dt) {
+  let insideAnyGym = false;
+  for (const g of gymPads) {
+    g.dumbbell.rotation.y += dt * 2.2;
+    const dx = player.position.x - g.x;
+    const dz = player.position.z - g.z;
+    if (dx * dx + dz * dz <= 3.3 * 3.3) {
+      insideAnyGym = true;
+    }
+  }
+
+  // Mostrar la pesa en la mano SOLO dentro de la zona amarilla (manos libres afuera)
+  if (typeof dumbbell !== 'undefined' && dumbbell) {
+    dumbbell.visible = insideAnyGym;
+  }
+
+  if (insideAnyGym) {
+    gymTrainTimer += dt;
+    if (typeof throwArm !== 'undefined' && throwArm && !charging) {
+      throwArm.rotation.x = -0.85 + Math.sin(performance.now() * 0.012) * 0.55;
+    }
+    if (gymTrainTimer >= 1.0) {
+      gymTrainTimer = 0;
+      state.powerLevel = Math.min(20, state.powerLevel + 1);
+      playTone(540, 'triangle', 0.1);
+      updateHUD();
+    }
+  } else {
+    gymTrainTimer = 0;
+  }
+}
+
+// Sincronizar etiquetas internas de los botones cuadrados (Inv y Auto)
+const _baseUpdateHUD = updateHUD;
+updateHUD = function () {
+  _baseUpdateHUD();
+  const invLabel = document.getElementById('inv-btn-text');
+  if (invLabel) invLabel.textContent = `Inv (${state.inventory.length}/${state.maxInventory})`;
+  const autoLabel = document.getElementById('auto-btn-text');
+  if (autoLabel) autoLabel.textContent = `Auto: ${state.autoThrow ? 'ON' : 'OFF'}`;
+};
+
+// Atajos de teclado (I, B, K, F, R, M, T y Espacio para cargar/lanzar)
+function toggleModalById(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const wasHidden = el.classList.contains('hidden');
+  document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
+  if (wasHidden) {
+    el.classList.remove('hidden');
+    if (id === 'modal-inventory' && typeof renderInventory === 'function') renderInventory();
+    if (id === 'modal-index' && typeof renderIndex === 'function') renderIndex();
+    if (id === 'modal-fusion' && typeof renderFusion === 'function') renderFusion();
+    if (id === 'modal-rebirth' && typeof renderRebirth === 'function') renderRebirth();
+    if (id === 'modal-quests' && typeof renderQuests === 'function') renderQuests();
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  if (e.repeat) return;
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (typeof isInLaunchZone === 'function' && !isInLaunchZone()) {
+      showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
+      return;
+    }
+    charging = true;
+    chargePower = 0;
+    return;
+  }
+
+  switch (e.code) {
+    case 'KeyI': toggleModalById('modal-inventory'); break;
+    case 'KeyB': toggleModalById('modal-shop'); break;
+    case 'KeyK': toggleModalById('modal-index'); break;
+    case 'KeyF': toggleModalById('modal-fusion'); break;
+    case 'KeyR': toggleModalById('modal-rebirth'); break;
+    case 'KeyM': toggleModalById('modal-quests'); break;
+    case 'KeyT':
+      state.autoThrow = !state.autoThrow;
+      document.getElementById('btn-auto')?.classList.toggle('active', state.autoThrow);
+      updateHUD();
+      break;
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.code === 'Space' && charging) {
+    e.preventDefault();
+    charging = false;
+    throwOrbs(Math.max(0.2, chargePower));
+    chargePower = 0;
+    const fill = document.getElementById('power-fill');
+    if (fill) fill.style.width = '0%';
+  }
+});
+
+// Integrar updateGymZones(0.016) en el bucle
+setInterval(() => updateGymZones(0.016), 16);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;

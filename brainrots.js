@@ -21,6 +21,12 @@ export const BRAINROTS = [
   { id: "kingrat", name: "Rey Rata Dorada", chance: 2500, tier: "Raro", color: "#facc15", reward: 5000, income: 2000, shape: "torusKnot" }
 ];
 
+const BRAINROT_BY_ID = Object.fromEntries(BRAINROTS.map(b => [b.id, b]));
+
+export function getBrainrot(id) {
+  return BRAINROT_BY_ID[id] ?? null;
+}
+
 export function rollBrainrot(luckMultiplier = 1) {
   const sorted = [...BRAINROTS].sort((a, b) => b.chance - a.chance);
   for (const b of sorted) {
@@ -37,22 +43,10 @@ export function rollBrainrot(luckMultiplier = 1) {
  * Recibe un array de objetos { id } o los brainrots completos.
  */
 export function calculatePassiveIncome(brainrotItems) {
-  const byId = Object.fromEntries(BRAINROTS.map(b => [b.id, b]));
   let total = 0;
   for (const item of brainrotItems) {
-    const b = typeof item === 'string' ? byId[item] : byId[item.id];
+    const b = typeof item === 'string' ? BRAINROT_BY_ID[item] : BRAINROT_BY_ID[item.id];
     if (b) total += b.income;
   }
   return total;
-}
-
-export function rollBrainrot(luckMultiplier = 1) {
-  const sorted = [...BRAINROTS].sort((a, b) => b.chance - a.chance);
-  for (const b of sorted) {
-    const effectiveChance = Math.max(1, b.chance / luckMultiplier);
-    if (Math.random() * effectiveChance < 1) {
-      return b;
-    }
-  }
-  return BRAINROTS[0];
 }

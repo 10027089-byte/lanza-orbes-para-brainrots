@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { BRAINROTS, rollBrainrot } from './brainrots.js';
+import { BRAINROTS, rollBrainrot, getBrainrot } from './brainrots.js';
 import {
   applyInitialSettings,
   attachBoxityRuntime,
@@ -15,23 +15,43 @@ import {
   submitBoxityScore
 } from './boxity.js';
 
+// ============================================================
+// ESTADO
+// ============================================================
+const REBIRTH_MULT = [1.0, 1.5, 2.0, 3.0];
+const MAX_REBIRTH = 3;
+const MAX_INVENTORY_CAP = 25;
+
 const state = {
   coins: 50,
   powerLevel: 1,
   luck: 1.0,
-  multiOrb: 1,
-  cooldown: 0.6,
-  lastThrow: 0,
-  autoThrow: false,
   unlocked: new Set(),
   bestChance: 0,
   powerCost: 80,
   luckCost: 100,
-  multiCost: 250,
-  speedCost: 150,
-  passiveIncome: 0
+  inventoryCost: 200,
+  maxInventory: 5,
+  inventory: [], // items { id, golden }
+  rebirth: 0,
+  passiveIncome: 0,
+  luckBoostUntil: 0,
+  quests: []
 };
 
+const REBIRTH_LEVELS = [
+  { level: 1, cost: 5000, brainrotId: 'mewing', name: 'Gato Mewing', mult: 1.5, aura: 0x3b82f6 },
+  { level: 2, cost: 25000, brainrotId: 'rizz', name: 'Mago del Rizz', mult: 2.0, aura: 0xa855f7 },
+  { level: 3, cost: 80000, brainrotId: 'kingrat', name: 'Rey Rata Dorada', mult: 3.0, aura: 0xffd700 }
+];
+
+function permMult() {
+  return REBIRTH_MULT[state.rebirth] ?? 1.0;
+}
+
+// ============================================================
+// ESCENA / RENDERER
+// ============================================================
 const SKY_COLOR = 0x5ec8ff;
 const FOG_COLOR = 0x9ad9ff;
 
@@ -40,6 +60,7 @@ scene.background = new THREE.Color(SKY_COLOR);
 scene.fog = new THREE.Fog(FOG_COLOR, 120, 420);
 
 const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 900);
+camera.position.set(0, 9, 13);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -66,7 +87,6 @@ sunLight.shadow.normalBias = 0.02;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
-// Relleno suave para que las sombras no queden demasiado oscuras
 const fillLight = new THREE.DirectionalLight(0xbfe3ff, 0.45);
 fillLight.position.set(-70, 60, -60);
 scene.add(fillLight);
@@ -106,6 +126,24 @@ function makeGlowTexture() {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+function makeGrassTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#3cb043';
+  x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 3200; i++) {
+    x.fillStyle = Math.random() > 0.5 ? 'rgba(74,222,128,0.35)' : 'rgba(28,120,40,0.35)';
+    const s = 1 + Math.random() * 2;
+    x.fillRect(Math.random() * 256, Math.random() * 256, s, s);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(14, 7);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 // --- Nubes 3D estilizadas flotando lentamente ---
@@ -156,12 +194,17 @@ function getStageAtZ(z) {
   return Math.max(1, Math.min(STAGE_COUNT, stage));
 }
 
+// ============================================================
+// WORLD
+// ============================================================
 function buildWorld() {
   const world = new THREE.Group();
 
+  // Suelo verde césped estilo Roblox
+  const grassTex = makeGrassTexture();
   const baseAreaFloor = new THREE.Mesh(
     new THREE.BoxGeometry(96, 2, 46),
-    new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.8 })
+    new THREE.MeshStandardMaterial({ map: grassTex, color: 0x4ade80, roughness: 0.95 })
   );
   baseAreaFloor.position.set(0, -1, 18);
   baseAreaFloor.receiveShadow = true;
@@ -170,7 +213,7 @@ function buildWorld() {
   const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
   const laneCenterZ = LANE_START_Z - totalLaneLength / 2;
 
-  // ---------- Murallas perimetrales de piedra/ladrillo ----------
+  // ---------- Murallas perimetrales ----------
   const stoneMat = new THREE.MeshStandardMaterial({
     color: 0x9ca3af, roughness: 0.9, metalness: 0.1, flatShading: true
   });
@@ -202,7 +245,6 @@ function buildWorld() {
   const laneMinZ = LANE_START_Z - totalLaneLength + STAGE_LENGTH;
   const laneMaxZ = LANE_START_Z;
 
-  // Muros laterales largos
   addWall(-36, (laneMaxZ + laneMinZ) / 2, 72, wallHeight, 1);
   addBattlements(-36, laneMaxZ + 0.6, 72, 1);
   addBattlements(-36, laneMinZ - 0.6, 72, 1);
@@ -211,17 +253,14 @@ function buildWorld() {
   addBattlements(36, laneMaxZ + 0.6, 72, 1);
   addBattlements(36, laneMinZ - 0.6, 72, 1);
 
-  // Muro trasero (más allá de la etapa 20)
   addWall(0, laneMinZ - STAGE_LENGTH / 2 - 2, 32, wallHeight, 1);
   addBattlements(0, laneMinZ - STAGE_LENGTH / 2 - 1.4, 32, 1);
 
-  // Muros delanteros entre bases
   addWall(-28, LANE_START_Z + 2.4, 24, wallHeight, 1);
   addWall(28, LANE_START_Z + 2.4, 24, wallHeight, 1);
   addBattlements(-28, LANE_START_Z + 3.0, 24, 1);
   addBattlements(28, LANE_START_Z + 3.0, 24, 1);
 
-  // Torres decorativas en esquinas
   const towerPos = [
     [-42, laneMinZ - 2], [42, laneMinZ - 2],
     [-42, LANE_START_Z + 4], [42, LANE_START_Z + 4]
@@ -262,6 +301,14 @@ function buildWorld() {
     tile.receiveShadow = true;
     world.add(tile);
 
+    // Bordes brillantes de cada etapa
+    const edge = new THREE.Mesh(
+      new THREE.BoxGeometry(28.4, 0.12, 0.35),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: stageColor, emissiveIntensity: 0.9 })
+    );
+    edge.position.set(0, 0.28, zCenter - STAGE_LENGTH / 2 + 0.2);
+    world.add(edge);
+
     const hexStr = '#' + stageColor.getHexString();
     const sign = createBillboard(`ETAPA ${stageNum}`, `Suerte x${stageNum}`, hexStr);
     sign.scale.set(4.5, 1.4, 1);
@@ -287,9 +334,12 @@ function buildWorld() {
     world.add(createPlayerBase(cfg));
   }
 
-  // ---------- ZONA DE LANZAMIENTO (Z = -4 a +2, ancho 26) ----------
+  // ---------- Altar de Fusión 3D ----------
+  buildFusionAltar(world);
+
+  // ---------- ZONA DE LANZAMIENTO ----------
   launchZoneGroup = new THREE.Group();
-  launchZoneGroup.position.set(0, 0, -1); // centro entre -4 y +2
+  launchZoneGroup.position.set(0, 0, -1);
 
   const zoneMat = new THREE.MeshStandardMaterial({
     color: 0x1e3a5f,
@@ -324,7 +374,6 @@ function buildWorld() {
   launchZoneGroup.add(zoneBorder);
   world.add(launchZoneGroup);
 
-  // Cartel flotante 3D "ZONA DE LANZAMIENTO"
   const launchSign = createBillboard(
     '🎯 ZONA DE LANZAMIENTO',
     'Párate aquí para tirar',
@@ -333,9 +382,8 @@ function buildWorld() {
   launchSign.scale.set(4.6, 1.5, 1);
   launchSign.position.set(0, 5.2, -1);
   launchZoneGroup.add(launchSign);
-  world.add(launchZoneGroup);
 
-  // ---------- Decoración: árboles low-poly y pilares ----------
+  // ---------- Decoración ----------
   const treeMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 1 });
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 1 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffecb3, emissiveIntensity: 0.8 });
@@ -378,10 +426,46 @@ function buildWorld() {
   addLamp(-42, 32); addLamp(42, 32);
 
   scene.add(world);
+  worldGroup = world;
 }
 
 let launchZoneGroup = null;
 let launchZoneActive = false;
+let worldGroup = null;
+let fusionAltarGroup = null;
+
+function buildFusionAltar(world) {
+  const group = new THREE.Group();
+  group.position.set(24, 0, -1);
+
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.4, 2.8, 1.0, 8),
+    new THREE.MeshStandardMaterial({ color: 0x4c1d95, emissive: 0x7c3aed, emissiveIntensity: 0.5, roughness: 0.4 })
+  );
+  base.position.y = 0.5;
+  base.castShadow = true; base.receiveShadow = true;
+  group.add(base);
+
+  const bowl = new THREE.Mesh(
+    new THREE.TorusGeometry(1.4, 0.5, 12, 24),
+    new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffaa00, emissiveIntensity: 1.2, metalness: 0.85, roughness: 0.15 })
+  );
+  bowl.position.y = 1.6;
+  bowl.rotation.x = Math.PI / 2;
+  group.add(bowl);
+
+  const glow = new THREE.PointLight(0xffd700, 2.2, 20);
+  glow.position.set(0, 2.4, 0);
+  group.add(glow);
+
+  const sign = createBillboard('⚗️ ALTAR DE FUSIÓN', 'Combina 3 iguales', '#ffd700');
+  sign.scale.set(5.0, 1.6, 1);
+  sign.position.set(0, 4.6, 0);
+  group.add(sign);
+
+  world.add(group);
+  fusionAltarGroup = group;
+}
 
 function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   const group = new THREE.Group();
@@ -390,7 +474,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
 
   const pad = new THREE.Mesh(
     new THREE.BoxGeometry(13, 0.35, 12),
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+    new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.6 })
   );
   pad.position.y = 0.17;
   pad.receiveShadow = true;
@@ -437,6 +521,9 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   return group;
 }
 
+// ============================================================
+// JUGADOR + AVATAR BOXITY
+// ============================================================
 const player = new THREE.Group();
 const bodyMesh = new THREE.Mesh(
   new THREE.CapsuleGeometry(0.6, 1.2, 8, 16),
@@ -457,6 +544,28 @@ weightR.position.x = 0.45;
 dumbbell.add(bar, weightL, weightR);
 dumbbell.position.set(0.95, 1.3, 0);
 player.add(dumbbell);
+
+// --- Brazo de lanzamiento con orbe brillante ---
+const throwArm = new THREE.Group();
+throwArm.position.set(0.75, 1.7, 0.1);
+const armMesh = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.16, 0.7, 6, 12),
+  new THREE.MeshStandardMaterial({ color: 0x38bdf8 })
+);
+armMesh.position.set(0, -0.35, 0.15);
+armMesh.castShadow = true;
+const heldOrb = new THREE.Mesh(
+  new THREE.SphereGeometry(0.28, 16, 16),
+  new THREE.MeshStandardMaterial({ color: 0x00f0ff, emissive: 0x0088ff, emissiveIntensity: 1.3 })
+);
+heldOrb.position.set(0, -0.75, 0.28);
+heldOrb.visible = false;
+throwArm.add(armMesh, heldOrb);
+throwArm.rotation.x = 0;
+player.add(throwArm);
+let swingTime = 0;
+
+let auraMesh = null;
 
 player.position.set(0, 0, -2);
 player.rotation.y = 0;
@@ -740,6 +849,9 @@ function updateEmote(delta, isMoving) {
   }
 }
 
+// ============================================================
+// INPUT
+// ============================================================
 const keys = {};
 window.addEventListener('keydown', e => {
   if (e.code === 'Escape') {
@@ -747,6 +859,7 @@ window.addEventListener('keydown', e => {
     if (!e.repeat) openBoxityMenu();
     return;
   }
+  if (e.code === 'KeyQ' || e.code === 'KeyE') e.preventDefault();
   keys[e.code] = true;
 });
 window.addEventListener('keyup', e => keys[e.code] = false);
@@ -759,6 +872,12 @@ let shakeTime = 0;
 let simulationPaused = false;
 let musicVolume = getBoxitySettings().musicVolume;
 let cameraSensitivity = getBoxitySettings().cameraSensitivity;
+
+// Cámara en tercera persona fija
+let cameraYaw = 0;
+let dragging = false;
+let lastMouseX = 0;
+let autoTimer = 0;
 
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 const effectsGain = audioCtx.createGain();
@@ -781,6 +900,9 @@ function playTone(freq, type = 'sine', duration = 0.2) {
   osc.stop(audioCtx.currentTime + duration);
 }
 
+// ============================================================
+// HELPERS VISUALES
+// ============================================================
 function createBillboard(text, subtext, color) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -808,7 +930,7 @@ function createBillboard(text, subtext, color) {
   return sprite;
 }
 
-function createBrainrotMesh(brainrot) {
+function createBrainrotMesh(brainrot, golden = false) {
   let geo;
   switch (brainrot.shape) {
     case 'sphere': geo = new THREE.SphereGeometry(0.85, 16, 16); break;
@@ -819,87 +941,162 @@ function createBrainrotMesh(brainrot) {
     case 'torusKnot': geo = new THREE.TorusKnotGeometry(0.6, 0.2, 64, 12); break;
     default: geo = new THREE.BoxGeometry(1.1, 1.1, 1.1);
   }
-  const mat = new THREE.MeshStandardMaterial({
-    color: brainrot.color,
-    emissive: brainrot.color,
-    emissiveIntensity: 0.35,
-    roughness: 0.2,
-    metalness: 0.5
-  });
+  const mat = golden
+    ? new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffaa00, emissiveIntensity: 0.7, metalness: 0.85, roughness: 0.15 })
+    : new THREE.MeshStandardMaterial({
+        color: brainrot.color,
+        emissive: brainrot.color,
+        emissiveIntensity: 0.35,
+        roughness: 0.2,
+        metalness: 0.5
+      });
   return new THREE.Mesh(geo, mat);
 }
 
+// ============================================================
+// MODELO DE ITEMS / BASE / INVENTARIO
+// ============================================================
 const brainrotById = Object.fromEntries(BRAINROTS.map(b => [b.id, b]));
+let myBaseSignSprite = null;
 
-function placeInMyBase(b) {
-  if (myBaseSlots.some(s => s.occupiedBy === b.id)) return;
-
-  let targetSlot = myBaseSlots.find(s => !s.occupiedBy);
-
-  // Si no hay hueco libre, reemplaza el Brainrot de menor valor (income)
-  if (!targetSlot) {
-    let lowestSlot = null;
-    let lowestIncome = Infinity;
-    for (const s of myBaseSlots) {
-      const current = brainrotById[s.occupiedBy];
-      const inc = current ? current.income : 0;
-      if (inc < lowestIncome) {
-        lowestIncome = inc;
-        lowestSlot = s;
-      }
-    }
-    if (!lowestSlot) return;
-    // Limpia el mesh/tag anterior
-    if (lowestSlot.mesh) {
-      scene.remove(lowestSlot.mesh);
-      lowestSlot.mesh.geometry?.dispose();
-      lowestSlot.mesh.material?.dispose();
-    }
-    if (lowestSlot.tag) {
-      scene.remove(lowestSlot.tag);
-      lowestSlot.tag.material?.map?.dispose();
-      lowestSlot.tag.material?.dispose();
-    }
-    targetSlot = lowestSlot;
-  }
-
-  targetSlot.occupiedBy = b.id;
-  const mesh = createBrainrotMesh(b);
-  mesh.position.copy(targetSlot.worldPos);
-  const tag = createBillboard(b.name, `+${b.income} 💰/s`, b.color);
-  tag.scale.set(3.4, 1.1, 1);
-  tag.position.set(targetSlot.worldPos.x, targetSlot.worldPos.y + 1.5, targetSlot.worldPos.z);
-  scene.add(mesh, tag);
-  targetSlot.mesh = mesh;
-  targetSlot.tag = tag;
-
-  updatePassiveIncome();
+function itemBase(item) {
+  return brainrotById[item.id] ?? null;
+}
+function itemIncome(item) {
+  const b = itemBase(item);
+  if (!b) return 0;
+  return b.income * (item.golden ? 3 : 1) * permMult();
+}
+function itemLabel(item) {
+  const b = itemBase(item);
+  if (!b) return '???';
+  return item.golden ? `✨ ${b.name} Dorado` : b.name;
+}
+function itemTagSub(item) {
+  return `+${Math.round(itemIncome(item)).toLocaleString()} 💰/s`;
 }
 
-let myBaseSignSprite = null;
+function freeBaseSlot() {
+  return myBaseSlots.find(s => !s.occupiedBy) ?? null;
+}
+
+function setSlotItem(slot, item) {
+  if (slot.mesh) {
+    scene.remove(slot.mesh);
+    slot.mesh.geometry?.dispose();
+    slot.mesh.material?.dispose();
+    slot.mesh = null;
+  }
+  if (slot.tag) {
+    scene.remove(slot.tag);
+    slot.tag.material?.map?.dispose();
+    slot.tag.material?.dispose();
+    slot.tag = null;
+  }
+  slot.occupiedBy = item;
+  if (item) {
+    const b = itemBase(item);
+    if (!b) return;
+    const mesh = createBrainrotMesh(b, item.golden);
+    mesh.position.copy(slot.worldPos);
+    const tag = createBillboard(itemLabel(item), itemTagSub(item), item.golden ? '#ffd700' : b.color);
+    tag.scale.set(3.4, 1.1, 1);
+    tag.position.set(slot.worldPos.x, slot.worldPos.y + 1.5, slot.worldPos.z);
+    scene.add(mesh, tag);
+    slot.mesh = mesh;
+    slot.tag = tag;
+  }
+}
 
 function updatePassiveIncome() {
   let total = 0;
   for (const s of myBaseSlots) {
-    const b = brainrotById[s.occupiedBy];
-    if (b) total += b.income;
+    if (s.occupiedBy) total += itemIncome(s.occupiedBy);
   }
   state.passiveIncome = total;
   const hudEl = document.getElementById('passive-income');
-  if (hudEl) hudEl.textContent = `+${total.toLocaleString()}/s`;
+  if (hudEl) hudEl.textContent = Math.round(total).toLocaleString();
   if (myBaseSignSprite) {
     myBaseSignSprite.material.map.dispose();
-    const newSign = createBillboard('⭐ TU BASE (1)', `💸 +${total.toLocaleString()} Monedas/seg`, '#22c55e');
+    const newSign = createBillboard('⭐ TU BASE (1)', `💸 +${Math.round(total).toLocaleString()} Monedas/seg`, '#22c55e');
     myBaseSignSprite.material.map = newSign.material.map;
     myBaseSignSprite.material.needsUpdate = true;
     newSign.material.dispose();
   }
 }
 
+function countBrainrot(id) {
+  let n = 0;
+  for (const item of state.inventory) if (item.id === id) n++;
+  for (const s of myBaseSlots) if (s.occupiedBy && s.occupiedBy.id === id) n++;
+  return n;
+}
+
+function removeOneBrainrot(id) {
+  const invIdx = state.inventory.findIndex(it => it.id === id);
+  if (invIdx >= 0) {
+    state.inventory.splice(invIdx, 1);
+    return true;
+  }
+  const slot = myBaseSlots.find(s => s.occupiedBy && s.occupiedBy.id === id);
+  if (slot) {
+    setSlotItem(slot, null);
+    return true;
+  }
+  return false;
+}
+
+function removeCopies(id, n) {
+  let removed = 0;
+  for (let i = state.inventory.length - 1; i >= 0 && removed < n; i--) {
+    if (state.inventory[i].id === id && !state.inventory[i].golden) {
+      state.inventory.splice(i, 1);
+      removed++;
+    }
+  }
+  if (removed < n) {
+    for (const slot of myBaseSlots) {
+      if (removed >= n) break;
+      if (slot.occupiedBy && slot.occupiedBy.id === id && !slot.occupiedBy.golden) {
+        setSlotItem(slot, null);
+        removed++;
+      }
+    }
+  }
+  return removed;
+}
+
+// Coloca un brainrot nuevo: base -> inventario -> alerta roja
+function obtainBrainrot(baseBrainrot) {
+  const item = { id: baseBrainrot.id, golden: false };
+  const slot = freeBaseSlot();
+  if (slot) {
+    setSlotItem(slot, item);
+    updatePassiveIncome();
+    return true;
+  }
+  if (state.inventory.length < state.maxInventory) {
+    state.inventory.push(item);
+    return true;
+  }
+  showFullAlert();
+  return false;
+}
+
+let fullAlertTimer = null;
+function showFullAlert() {
+  const el = document.getElementById('full-alert');
+  if (!el) return;
+  el.classList.remove('hidden');
+  clearTimeout(fullAlertTimer);
+  fullAlertTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+  playTone(150, 'sawtooth', 0.45);
+}
+
+// ============================================================
+// TIENDA
+// ============================================================
 function getMaxStageReach() {
-  // Nivel 1 → Etapas 1-2 (valor base ~1.5)
-  // Cada nivel añade ~1 etapa
-  // Nivel 19-20 → Etapa 20
   const baseReach = 1.5;
   const perLevel = 0.95;
   return Math.min(STAGE_COUNT, Math.floor(baseReach + (state.powerLevel - 1) * perLevel));
@@ -928,65 +1125,63 @@ function updateLaunchZoneVisual() {
   }
 }
 
+// ============================================================
+// LANZAMIENTO
+// ============================================================
 function throwOrbs(charge) {
-  const now = performance.now() / 1000;
-  if (now - state.lastThrow < state.cooldown) return;
-
   if (!isInLaunchZone()) {
     showAnnouncement('⚠️ ¡Ve a la Zona de Lanzamiento para tirar orbes!');
     return;
   }
 
-  state.lastThrow = now;
   playTone(320 + charge * 300, 'triangle', 0.15);
+  swingTime = 0.28;
 
-  // Calibración precisa:
-  // baseSpeed (carga 0) = 12, maxCharge (1.0) añade +22 → 34
-  // powerBoost: Nv1=1.0, Nv2=1.095, Nv3=1.19, ... Nv20≈2.81
-  // Gravedad: 28 (dt clamp 0.05 → 1.4 por frame)
-  // target: Nv1 max charge (~34) → cae entre Etapa 1-2 (dist ~10-20)
-  // Nv20 max charge (~34*2.81=95.5) → llega ~200 unidades → Etapa 20
   const powerBoost = 1 + (state.powerLevel - 1) * 0.095;
+  const speed = (12 + charge * 22) * powerBoost;
 
-  for (let i = 0; i < state.multiOrb; i++) {
-    const spread = (i - (state.multiOrb - 1) / 2) * 0.15;
-    const angle = player.rotation.y + spread;
-    const orbMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.38, 16, 16),
-      new THREE.MeshStandardMaterial({
-        color: 0x00f0ff,
-        emissive: 0x0088ff,
-        emissiveIntensity: 0.8
-      })
-    );
-    orbMesh.position.copy(player.position).add(new THREE.Vector3(0, 1.5, 0));
-    scene.add(orbMesh);
+  const orbMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.38, 16, 16),
+    new THREE.MeshStandardMaterial({
+      color: 0x00f0ff,
+      emissive: 0x0088ff,
+      emissiveIntensity: 0.9
+    })
+  );
+  orbMesh.position.copy(player.position).add(new THREE.Vector3(0, 1.5, 0));
+  scene.add(orbMesh);
 
-    const speed = (12 + charge * 22) * powerBoost;
-    activeOrbs.push({
-      mesh: orbMesh,
-      vel: new THREE.Vector3(
-        -Math.sin(angle) * speed,
-        8 + charge * 12,
-        -Math.cos(angle) * speed
-      ),
-      bounces: 0
-    });
-  }
+  activeOrbs.push({
+    mesh: orbMesh,
+    vel: new THREE.Vector3(0, 8 + charge * 12, -speed),
+    bounces: 0
+  });
 
+  incrementThrowsQuest();
   updateHUD();
 }
 
 function revealBrainrot(pos) {
   const stageReached = getStageAtZ(pos.z);
-  const totalLuck = state.luck * stageReached;
+  const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
+  const totalLuck = state.luck * stageReached * permMult() * boost;
   const b = rollBrainrot(totalLuck);
-  const stageRewardBonus = Math.round(b.reward * (1 + (stageReached - 1) * 0.25));
+  const isNew = !state.unlocked.has(b.id);
+
+  const stageRewardBonus = Math.round(b.reward * (1 + (stageReached - 1) * 0.25) * permMult());
   state.coins += stageRewardBonus;
-  state.unlocked.add(b.id);
   submitBoxityScore('highest_rarity', b.chance);
   submitBoxityScore('accumulated_coins', stageRewardBonus);
-  placeInMyBase(b);
+
+  const added = obtainBrainrot(b);
+  if (added) {
+    state.unlocked.add(b.id);
+    if (b.tier === 'No Común' || b.tier === 'Raro') incrementCollectionQuest();
+  }
+
+  // Misión de alcance
+  const stageQuest = getQuest('stage');
+  if (stageQuest && stageReached >= stageQuest.goal) stageQuest.progress = 1;
 
   if (b.chance > state.bestChance) {
     state.bestChance = b.chance;
@@ -994,18 +1189,15 @@ function revealBrainrot(pos) {
       `${b.name} (1 in ${b.chance.toLocaleString()})`;
   }
 
-  updateHUD();
+  animateRNG(b.chance, isNew && added, b.name, b.color);
+
   if (b.tier === 'Raro') {
     shakeTime = 0.5;
     playTone(620, 'sawtooth', 0.45);
-    showAnnouncement(
-      `🔥 ¡RARO EN ETAPA ${stageReached}! ${b.name} [1 in ${b.chance.toLocaleString()}]`
-    );
+    showAnnouncement(`🔥 ¡RARO EN ETAPA ${stageReached}! ${b.name} [1 in ${b.chance.toLocaleString()}]`);
   } else if (b.tier === 'No Común') {
     playTone(480, 'sine', 0.3);
-    showAnnouncement(
-      `✨ [Etapa ${stageReached}] ¡${b.name} (1 in ${b.chance.toLocaleString()})!`
-    );
+    showAnnouncement(`✨ [Etapa ${stageReached}] ¡${b.name} (1 in ${b.chance.toLocaleString()})!`);
   } else {
     playTone(380, 'sine', 0.15);
     showAnnouncement(`Etapa ${stageReached} (Suerte x${stageReached}) -> ${b.name}`);
@@ -1014,37 +1206,602 @@ function revealBrainrot(pos) {
   const group = new THREE.Group();
   group.position.set(pos.x, 1.3, pos.z);
   const mesh = createBrainrotMesh(b);
-  const label = createBillboard(
-    b.name,
-    `[1 in ${b.chance.toLocaleString()}] • ${b.tier}`,
-    b.color
-  );
+  const label = createBillboard(b.name, `[1 in ${b.chance.toLocaleString()}] • ${b.tier}`, b.color);
   label.position.y = 1.9;
   group.add(mesh, label);
   scene.add(group);
   spawnedBrainrots.push({ group, mesh, life: 6.5 });
+
+  checkQuestCompletionNotices();
+  updateHUD();
+  renderFusionIfOpen();
 }
 
+// ============================================================
+// CONTADOR RNG
+// ============================================================
+let rngAnim = null;
+function animateRNG(targetChance, isNew, name, color) {
+  const banner = document.getElementById('rng-roll-banner');
+  const numEl = document.getElementById('rng-roll-number');
+  const nameEl = document.getElementById('rng-roll-name');
+  const statusEl = document.getElementById('rng-roll-status');
+  if (!banner || !numEl) return;
+
+  if (isNew) {
+    banner.classList.add('new-rng');
+    statusEl.textContent = '✨ ¡NUEVO! ✨';
+  } else {
+    banner.classList.remove('new-rng');
+    statusEl.textContent = 'ÚLTIMO ORBE';
+  }
+  nameEl.textContent = name;
+  nameEl.style.color = color || '#cbd5e1';
+
+  const start = performance.now();
+  const dur = 900;
+  if (rngAnim) cancelAnimationFrame(rngAnim.raf);
+  const step = t => {
+    const k = Math.min(1, (t - start) / dur);
+    const eased = 1 - Math.pow(1 - k, 3);
+    const val = Math.max(1, Math.round(1 + (targetChance - 1) * eased));
+    numEl.textContent = `1 in ${val.toLocaleString()}`;
+    if (k < 1) {
+      rngAnim = { raf: requestAnimationFrame(step) };
+    } else {
+      numEl.textContent = isNew
+        ? `✨ 1 in ${targetChance.toLocaleString()} ✨`
+        : `1 in ${targetChance.toLocaleString()}`;
+      rngAnim = null;
+    }
+  };
+  rngAnim = { raf: requestAnimationFrame(step) };
+}
+
+// ============================================================
+// ANUNCIOS
+// ============================================================
 function showAnnouncement(text) {
   const el = document.getElementById('announcement');
+  if (!el) return;
   el.textContent = text;
   el.classList.remove('hidden');
   clearTimeout(el._timer);
   el._timer = setTimeout(() => el.classList.add('hidden'), 3000);
 }
 
+// ============================================================
+// AURA DE RENACIMIENTO
+// ============================================================
+function applyAura() {
+  if (auraMesh) {
+    player.remove(auraMesh);
+    auraMesh.geometry.dispose();
+    auraMesh.material.dispose();
+    auraMesh = null;
+  }
+  if (state.rebirth > 0) {
+    const color = REBIRTH_LEVELS[state.rebirth - 1].aura;
+    auraMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.9, 0.12, 12, 32),
+      new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.5 })
+    );
+    auraMesh.rotation.x = Math.PI / 2;
+    auraMesh.position.y = 0.12;
+    player.add(auraMesh);
+  }
+}
+
+// ============================================================
+// MISIONES
+// ============================================================
+function makeQuest(type) {
+  if (type === 'throws') return { type, level: 0, progress: 0, goal: 20, reward: 300, notified: false };
+  if (type === 'stage') return { type, level: 0, progress: 0, goal: 5, reward: 500, notified: false };
+  return { type, level: 0, progress: 0, goal: 2, reward: 800, notified: false };
+}
+
+function initQuests() {
+  state.quests = [makeQuest('throws'), makeQuest('stage'), makeQuest('collection')];
+}
+
+function getQuest(type) {
+  return state.quests.find(q => q.type === type) ?? null;
+}
+
+function questTitle(q) {
+  if (q.type === 'throws') return '🎯 Lanzamientos';
+  if (q.type === 'stage') return '🚀 Alcance en Pista';
+  return '🧠 Colección';
+}
+
+function questDesc(q) {
+  if (q.type === 'throws') return `Lanza ${q.goal} orbes en la Zona de Lanzamiento`;
+  if (q.type === 'stage') return `Haz que un orbe caiga en la Etapa ${q.goal} o superior`;
+  return `Consigue ${q.goal} Brainrots No Comunes o Raros`;
+}
+
+function questProgressText(q) {
+  if (q.type === 'stage') return `${q.progress} / 1`;
+  return `${q.progress} / ${q.goal}`;
+}
+
+function questReady(q) {
+  return q.type === 'stage' ? q.progress >= 1 : q.progress >= q.goal;
+}
+
+function questRewardText(q) {
+  if (q.type === 'stage') return `💰 ${q.reward.toLocaleString()} monedas + 🍀 Suerte x2 (60s)`;
+  return `💰 ${q.reward.toLocaleString()} monedas`;
+}
+
+function incrementThrowsQuest() {
+  const q = getQuest('throws');
+  if (q && !questReady(q)) q.progress = Math.min(q.goal, q.progress + 1);
+  checkQuestCompletionNotices();
+}
+
+function incrementCollectionQuest() {
+  const q = getQuest('collection');
+  if (q && !questReady(q)) q.progress = Math.min(q.goal, q.progress + 1);
+  checkQuestCompletionNotices();
+}
+
+function checkQuestCompletionNotices() {
+  let anyReady = false;
+  for (const q of state.quests) {
+    if (questReady(q)) {
+      anyReady = true;
+      if (!q.notified) {
+        q.notified = true;
+        showAnnouncement('📜 ¡Misión completada! Abre Misiones para reclamar');
+      }
+    }
+  }
+  const dot = document.getElementById('quest-notify');
+  if (dot) dot.classList.toggle('hidden', !anyReady);
+  const btn = document.getElementById('btn-quests');
+  if (btn) btn.classList.toggle('active', anyReady);
+}
+
+function claimQuest(type) {
+  const q = getQuest(type);
+  if (!q || !questReady(q)) return;
+  state.coins += q.reward;
+  if (q.type === 'stage') {
+    state.luckBoostUntil = performance.now() + 60000;
+    showAnnouncement('🍀⚡ ¡Suerte x2 activada durante 60 segundos!');
+  } else {
+    showAnnouncement(`🎁 ¡Recompensa reclamada! +${q.reward.toLocaleString()} monedas`);
+  }
+  playTone(720, 'sine', 0.3);
+  // Renovar misión con objetivo mayor
+  q.level += 1;
+  q.progress = 0;
+  q.notified = false;
+  if (q.type === 'throws') q.goal = 20 + q.level * 10;
+  else if (q.type === 'stage') q.goal = 5 + q.level * 3;
+  else q.goal = 2 + q.level;
+  q.reward = Math.round(q.reward * 1.5);
+  checkQuestCompletionNotices();
+  renderQuests();
+  updateHUD();
+}
+
+function renderQuests() {
+  const list = document.getElementById('quests-list');
+  if (!list) return;
+  list.innerHTML = '';
+  for (const q of state.quests) {
+    const ready = questReady(q);
+    const pct = q.type === 'stage' ? (q.progress >= 1 ? 100 : 0) : Math.min(100, (q.progress / q.goal) * 100);
+    const card = document.createElement('div');
+    card.className = `quest${ready ? ' ready' : ''}`;
+    card.innerHTML = `
+      <div class="quest-title">${questTitle(q)}</div>
+      <div class="quest-desc">${questDesc(q)}</div>
+      <div class="quest-progress-bg"><div class="quest-progress-fill" style="width:${pct}%"></div></div>
+      <div class="quest-reward">Recompensa: ${questRewardText(q)} • Progreso ${questProgressText(q)}</div>
+      <button class="claim-btn" ${ready ? '' : 'disabled'}>${ready ? '🎁 Reclamar Recompensa' : 'En progreso...'}</button>
+    `;
+    if (ready) card.querySelector('.claim-btn').onclick = () => claimQuest(q.type);
+    list.appendChild(card);
+  }
+}
+
+// ============================================================
+// RENACIMIENTO
+// ============================================================
+function rebirthReqForNext() {
+  if (state.rebirth >= MAX_REBIRTH) return null;
+  return REBIRTH_LEVELS[state.rebirth];
+}
+
+function canAffordRebirth(req) {
+  return state.coins >= req.cost && countBrainrot(req.brainrotId) >= 1;
+}
+
+function doRebirth() {
+  const req = rebirthReqForNext();
+  if (!req || !canAffordRebirth(req)) return;
+  state.coins -= req.cost;
+  removeOneBrainrot(req.brainrotId);
+  state.rebirth += 1;
+  applyAura();
+  updatePassiveIncome();
+  playTone(880, 'sawtooth', 0.6);
+  shakeTime = 0.6;
+  showAnnouncement(`⚡ ¡RENACIMIENTO #${state.rebirth} COMPLETADO! Multiplicador Permanente x${req.mult} ⚡`);
+  renderRebirth();
+  updateHUD();
+}
+
+function renderRebirth() {
+  const body = document.getElementById('rebirth-body');
+  if (!body) return;
+  body.innerHTML = '';
+
+  const currentMult = permMult();
+  const next = rebirthReqForNext();
+
+  const summary = document.createElement('div');
+  summary.className = 'rb-level current';
+  const nextMultText = next ? ` → x${next.mult}` : '';
+  summary.innerHTML = `
+    <div class="rb-title">Renacimiento ${state.rebirth} / ${MAX_REBIRTH}</div>
+    <div class="rb-mult">Multiplicador actual: <b>x${currentMult.toFixed(1)}</b>${nextMultText}</div>
+  `;
+  body.appendChild(summary);
+
+  if (!next) {
+    const maxBtn = document.createElement('button');
+    maxBtn.className = 'rb-btn rb-max';
+    maxBtn.disabled = true;
+    maxBtn.textContent = '👑 RENACIMIENTO MÁXIMO (3/3)';
+    body.appendChild(maxBtn);
+    return;
+  }
+
+  const coinsOk = state.coins >= next.cost;
+  const haveBrainrot = countBrainrot(next.brainrotId);
+  const brainrotOk = haveBrainrot >= 1;
+
+  const block = document.createElement('div');
+  block.className = 'rb-level';
+  block.innerHTML = `
+    <div class="rb-title">Renacimiento ${next.level} → Multiplicador x${next.mult}</div>
+    <div class="rb-req ${coinsOk ? 'ok' : 'bad'}">
+      <span>💰 Dinero requerido</span>
+      <span>${coinsOk ? '✅' : '❌'} ${Math.min(state.coins, next.cost).toLocaleString()} / ${next.cost.toLocaleString()}</span>
+    </div>
+    <div class="rb-req ${brainrotOk ? 'ok' : 'bad'}">
+      <span>🧠 Brainrot: 1x ${next.name}</span>
+      <span>${brainrotOk ? '✅' : '❌'} Tienes: ${haveBrainrot}</span>
+    </div>
+  `;
+
+  const btn = document.createElement('button');
+  const ready = coinsOk && brainrotOk;
+  btn.className = 'rb-btn';
+  btn.disabled = !ready;
+  if (ready) {
+    btn.textContent = '🔄 ¡RENACER AHORA!';
+    btn.onclick = doRebirth;
+  } else {
+    const missing = [];
+    if (!coinsOk) missing.push('monedas');
+    if (!brainrotOk) missing.push(next.name);
+    btn.textContent = `🔒 Bloqueado — falta: ${missing.join(' y ')}`;
+  }
+  block.appendChild(btn);
+  body.appendChild(block);
+}
+
+// ============================================================
+// FUSIÓN DORADA
+// ============================================================
+function normalCopiesMap() {
+  const map = new Map();
+  for (const item of state.inventory) {
+    if (item.golden) continue;
+    map.set(item.id, (map.get(item.id) ?? 0) + 1);
+  }
+  for (const s of myBaseSlots) {
+    if (s.occupiedBy && !s.occupiedBy.golden) {
+      map.set(s.occupiedBy.id, (map.get(s.occupiedBy.id) ?? 0) + 1);
+    }
+  }
+  return map;
+}
+
+function doFuse(id) {
+  const map = normalCopiesMap();
+  if ((map.get(id) ?? 0) < 3) return;
+  removeCopies(id, 3);
+  const goldenItem = { id, golden: true };
+  const slot = freeBaseSlot();
+  if (slot) setSlotItem(slot, goldenItem);
+  else if (state.inventory.length < state.maxInventory) state.inventory.push(goldenItem);
+  else state.inventory.push(goldenItem); // fallback (siempre hay hueco tras remover 3)
+  updatePassiveIncome();
+  playTone(760, 'sawtooth', 0.5);
+  shakeTime = 0.4;
+  const b = itemBase(goldenItem);
+  showAnnouncement(`✨ ¡FUSIÓN DORADA! ${b.name} Dorado genera x3 💰/s`);
+  renderFusion();
+  updateHUD();
+}
+
+function renderFusion() {
+  const grid = document.getElementById('fusion-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const map = normalCopiesMap();
+  const entries = [...map.entries()].sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) {
+    grid.innerHTML = '<p class="modal-sub">Aún no tienes Brainrots para fusionar.</p>';
+    return;
+  }
+  for (const [id, count] of entries) {
+    const b = brainrotById[id];
+    if (!b) continue;
+    const ready = count >= 3;
+    const card = document.createElement('div');
+    card.className = `fuse-card${ready ? ' ready' : ''}`;
+    card.innerHTML = `
+      <div style="color:${b.color};font-weight:900;">${b.tier}</div>
+      <div style="font-weight:900;margin:4px 0;">${b.name}</div>
+      <div class="fuse-count">Copias: ${count} / 3</div>
+      <button class="fuse-btn" ${ready ? '' : 'disabled'}>${ready ? '✨ Fusionar 3x → DORADO (x3 $/s)' : 'Faltan copias'}</button>
+    `;
+    if (ready) card.querySelector('.fuse-btn').onclick = () => doFuse(id);
+    grid.appendChild(card);
+  }
+}
+
+function renderFusionIfOpen() {
+  const modal = document.getElementById('modal-fusion');
+  if (modal && !modal.classList.contains('hidden')) renderFusion();
+}
+
+// ============================================================
+// INVENTARIO
+// ============================================================
+function sellItem(inventoryIndex) {
+  const item = state.inventory[inventoryIndex];
+  if (!item) return;
+  const b = itemBase(item);
+  const value = Math.round((b?.reward ?? 10) * (item.golden ? 3 : 1) * permMult());
+  state.coins += value;
+  state.inventory.splice(inventoryIndex, 1);
+  playTone(520, 'sine', 0.15);
+  renderInventory();
+  updateHUD();
+}
+
+function sellAllDuplicates() {
+  const seen = new Set();
+  let sold = 0;
+  for (let i = state.inventory.length - 1; i >= 0; i--) {
+    const item = state.inventory[i];
+    const key = item.id + (item.golden ? '_g' : '');
+    if (seen.has(key)) {
+      const b = itemBase(item);
+      state.coins += Math.round((b?.reward ?? 10) * (item.golden ? 3 : 1) * permMult());
+      state.inventory.splice(i, 1);
+      sold++;
+    } else {
+      seen.add(key);
+    }
+  }
+  if (sold > 0) playTone(520, 'sine', 0.2);
+  renderInventory();
+  updateHUD();
+}
+
+function placeFromInventory(inventoryIndex) {
+  const item = state.inventory[inventoryIndex];
+  if (!item) return;
+  const slot = freeBaseSlot();
+  if (!slot) {
+    showAnnouncement('⚠️ Tu Base está llena (6/6). Libera un pedestal primero.');
+    return;
+  }
+  state.inventory.splice(inventoryIndex, 1);
+  setSlotItem(slot, item);
+  updatePassiveIncome();
+  renderInventory();
+  updateHUD();
+}
+
+function sellFromBase(slotIndex) {
+  const slot = myBaseSlots[slotIndex];
+  if (!slot || !slot.occupiedBy) return;
+  const item = slot.occupiedBy;
+  const b = itemBase(item);
+  state.coins += Math.round((b?.reward ?? 10) * (item.golden ? 3 : 1) * permMult());
+  setSlotItem(slot, null);
+  updatePassiveIncome();
+  playTone(520, 'sine', 0.15);
+  renderInventory();
+  updateHUD();
+}
+
+function renderInventory() {
+  const grid = document.getElementById('inventory-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const capLabel = document.getElementById('inv-cap-label');
+  if (capLabel) capLabel.textContent = `(${state.inventory.length}/${state.maxInventory})`;
+
+  // Brainrots en Base (vendibles)
+  myBaseSlots.forEach((slot, idx) => {
+    if (!slot.occupiedBy) return;
+    const item = slot.occupiedBy;
+    const b = itemBase(item);
+    const card = document.createElement('div');
+    card.className = `card unlocked${item.golden ? ' golden' : ''}`;
+    card.innerHTML = `
+      <div style="color:${b.color};font-weight:bold;">${b.tier} • Base</div>
+      <div style="margin:6px 0;font-weight:900;">${itemLabel(item)}</div>
+      <div style="font-size:0.85rem;color:#94a3b8;">+${Math.round(itemIncome(item)).toLocaleString()} 💰/s</div>
+      ${item.golden ? '<span class="golden-badge">✨ DORADO</span>' : ''}
+      <div class="card-actions"><button class="sell-btn">Vender</button></div>
+    `;
+    card.querySelector('.sell-btn').onclick = () => sellFromBase(idx);
+    grid.appendChild(card);
+  });
+
+  // Brainrots en Inventario
+  state.inventory.forEach((item, idx) => {
+    const b = itemBase(item);
+    const card = document.createElement('div');
+    card.className = `card unlocked${item.golden ? ' golden' : ''}`;
+    card.innerHTML = `
+      <div style="color:${b.color};font-weight:bold;">${b.tier} • Mochila</div>
+      <div style="margin:6px 0;font-weight:900;">${itemLabel(item)}</div>
+      <div style="font-size:0.85rem;color:#94a3b8;">+${Math.round(itemIncome(item)).toLocaleString()} 💰/s</div>
+      ${item.golden ? '<span class="golden-badge">✨ DORADO</span>' : ''}
+      <div class="card-actions">
+        <button class="sell-btn">Vender</button>
+        <button class="place-btn">A Base</button>
+      </div>
+    `;
+    card.querySelector('.sell-btn').onclick = () => sellItem(idx);
+    card.querySelector('.place-btn').onclick = () => placeFromInventory(idx);
+    grid.appendChild(card);
+  });
+
+  if (!grid.children.length) {
+    grid.innerHTML = '<p class="modal-sub">Tu inventario está vacío.</p>';
+  }
+
+  const btn = document.getElementById('btn-inventory');
+  if (btn) btn.textContent = `🎒 Inventario (${state.inventory.length}/${state.maxInventory})`;
+}
+
+// ============================================================
+// HUD
+// ============================================================
+function updateHUD() {
+  document.getElementById('coins').textContent = Math.floor(state.coins).toLocaleString();
+  document.getElementById('power-stat').textContent = `Nv. ${state.powerLevel}`;
+  document.getElementById('luck').textContent = `${state.luck.toFixed(1)}x`;
+  const reachEl = document.getElementById('max-reach');
+  if (reachEl) reachEl.textContent = String(getMaxStageReach());
+  document.getElementById('rebirth-stat').textContent = `${state.rebirth}/${MAX_REBIRTH}`;
+  document.getElementById('rebirth-mult').textContent = `x${permMult().toFixed(1)}`;
+
+  const shopCap = document.getElementById('shop-inv-cap');
+  if (shopCap) shopCap.textContent = String(state.maxInventory);
+  const buyInvBtn = document.getElementById('buy-inventory');
+  if (buyInvBtn) {
+    if (state.maxInventory >= MAX_INVENTORY_CAP) {
+      buyInvBtn.textContent = 'MÁX';
+      buyInvBtn.disabled = true;
+    } else {
+      buyInvBtn.textContent = `${state.inventoryCost.toLocaleString()} 💰`;
+      buyInvBtn.disabled = state.coins < state.inventoryCost;
+    }
+  }
+
+  const buyPowerBtn = document.getElementById('buy-power');
+  if (buyPowerBtn) {
+    buyPowerBtn.textContent = state.powerLevel >= 20 ? 'MÁX' : `${state.powerCost.toLocaleString()} 💰`;
+    buyPowerBtn.disabled = state.coins < state.powerCost || state.powerLevel >= 20;
+  }
+  const buyLuckBtn = document.getElementById('buy-luck');
+  if (buyLuckBtn) {
+    buyLuckBtn.textContent = `${state.luckCost.toLocaleString()} 💰`;
+    buyLuckBtn.disabled = state.coins < state.luckCost;
+  }
+
+  const btn = document.getElementById('btn-inventory');
+  if (btn) btn.textContent = `🎒 Inventario (${state.inventory.length}/${state.maxInventory})`;
+
+  updateLuckBoostPill();
+}
+
+function updateLuckBoostPill() {
+  const pill = document.getElementById('luck-boost-pill');
+  const timeEl = document.getElementById('luck-boost-time');
+  const remain = state.luckBoostUntil - performance.now();
+  if (remain > 0 && pill && timeEl) {
+    pill.classList.remove('hidden');
+    timeEl.textContent = `${Math.ceil(remain / 1000)}s`;
+  } else if (pill) {
+    pill.classList.add('hidden');
+  }
+}
+
+// ============================================================
+// MODALES / BOTONES
+// ============================================================
+function openModal(id) {
+  document.getElementById(id)?.classList.remove('hidden');
+  showBoxityScreen('panel');
+}
+
+function renderIndex() {
+  const grid = document.getElementById('index-grid');
+  grid.innerHTML = '';
+  for (const b of BRAINROTS) {
+    const isUnlocked = state.unlocked.has(b.id);
+    const card = document.createElement('div');
+    card.className = `card ${isUnlocked ? 'unlocked' : 'locked'}`;
+    card.innerHTML = `
+      <div style="color:${b.color};font-weight:bold;">${b.tier}</div>
+      <div style="margin:6px 0;font-weight:900;">${isUnlocked ? b.name : '???'}</div>
+      <div style="font-size:0.85rem;color:#94a3b8;">1 in ${b.chance.toLocaleString()}</div>
+      ${isUnlocked ? '<button class="equip-btn">Equipar</button>' : ''}
+    `;
+    if (isUnlocked) card.querySelector('.equip-btn').onclick = () => equipBrainrot(b);
+    grid.appendChild(card);
+  }
+}
+
+function equipBrainrot(b) {
+  if (equippedPetMesh) player.remove(equippedPetMesh);
+  equippedPetMesh = createBrainrotMesh(b);
+  equippedPetMesh.scale.set(0.55, 0.55, 0.55);
+  equippedPetMesh.position.set(-1.1, 2.0, 0.8);
+  player.add(equippedPetMesh);
+  document.getElementById('modal-index').classList.add('hidden');
+  showBoxityScreen('gameplay');
+}
+
+// ============================================================
+// EVENTOS DE UI
+// ============================================================
 window.addEventListener('mousedown', e => {
   if (e.target.tagName === 'BUTTON' || e.target.closest('.modal-content')) return;
-  charging = true;
-  chargePower = 0.25;
+  if (e.button === 2) {
+    dragging = true;
+    lastMouseX = e.clientX;
+    return;
+  }
+  if (e.button === 0) {
+    charging = true;
+    chargePower = 0.25;
+  }
 });
 
-window.addEventListener('mouseup', () => {
-  if (!charging) return;
+window.addEventListener('mouseup', e => {
+  if (e.button === 2) { dragging = false; return; }
+  if (e.button !== 0 || !charging) return;
   charging = false;
   throwOrbs(chargePower);
   document.getElementById('power-fill').style.width = '0%';
 });
+
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  cameraYaw -= (e.clientX - lastMouseX) * 0.005 * cameraSensitivity;
+  lastMouseX = e.clientX;
+});
+
+window.addEventListener('contextmenu', e => e.preventDefault());
 
 const touchDirections = {
   up: 'KeyW',
@@ -1094,13 +1851,32 @@ document.getElementById('btn-auto').onclick = e => {
 
 document.getElementById('btn-index').onclick = () => {
   renderIndex();
-  document.getElementById('modal-index').classList.remove('hidden');
-  showBoxityScreen('panel');
+  openModal('modal-index');
 };
 
 document.getElementById('btn-shop').onclick = () => {
-  document.getElementById('modal-shop').classList.remove('hidden');
-  showBoxityScreen('panel');
+  updateHUD();
+  openModal('modal-shop');
+};
+
+document.getElementById('btn-inventory').onclick = () => {
+  renderInventory();
+  openModal('modal-inventory');
+};
+
+document.getElementById('btn-rebirth').onclick = () => {
+  renderRebirth();
+  openModal('modal-rebirth');
+};
+
+document.getElementById('btn-fusion').onclick = () => {
+  renderFusion();
+  openModal('modal-fusion');
+};
+
+document.getElementById('btn-quests').onclick = () => {
+  renderQuests();
+  openModal('modal-quests');
 };
 
 document.querySelectorAll('.close-btn').forEach(btn => {
@@ -1110,82 +1886,40 @@ document.querySelectorAll('.close-btn').forEach(btn => {
   };
 });
 
-document.getElementById('buy-power').onclick = e => {
-  if (state.coins < state.powerCost) return;
+document.getElementById('buy-power').onclick = () => {
+  if (state.coins < state.powerCost || state.powerLevel >= 20) return;
   state.coins -= state.powerCost;
   state.powerLevel += 1;
   state.powerCost = Math.round(state.powerCost * 1.65);
-  e.target.textContent = `${state.powerCost} 💰`;
   const scale = Math.min(2.5, 1 + (state.powerLevel - 1) * 0.12);
   dumbbell.scale.set(scale, scale, scale);
   updateHUD();
 };
 
-document.getElementById('buy-luck').onclick = e => {
+document.getElementById('buy-luck').onclick = () => {
   if (state.coins < state.luckCost) return;
   state.coins -= state.luckCost;
   state.luck = +(state.luck + 0.5).toFixed(1);
   state.luckCost = Math.round(state.luckCost * 1.7);
-  e.target.textContent = `${state.luckCost} 💰`;
   updateHUD();
 };
 
-document.getElementById('buy-multi').onclick = e => {
-  if (state.coins < state.multiCost || state.multiOrb >= 7) return;
-  state.coins -= state.multiCost;
-  state.multiOrb += 1;
-  state.multiCost = Math.round(state.multiCost * 2.2);
-  e.target.textContent = state.multiOrb >= 7 ? 'MÁX' : `${state.multiCost} 💰`;
+document.getElementById('buy-inventory').onclick = () => {
+  if (state.coins < state.inventoryCost || state.maxInventory >= MAX_INVENTORY_CAP) return;
+  state.coins -= state.inventoryCost;
+  state.maxInventory = Math.min(MAX_INVENTORY_CAP, state.maxInventory + 2);
+  state.inventoryCost = Math.round(state.inventoryCost * 1.6);
+  playTone(600, 'sine', 0.2);
   updateHUD();
 };
 
-document.getElementById('buy-speed').onclick = e => {
-  if (state.coins < state.speedCost || state.cooldown <= 0.15) return;
-  state.coins -= state.speedCost;
-  state.cooldown = Math.max(0.15, +(state.cooldown - 0.1).toFixed(2));
-  state.speedCost = Math.round(state.speedCost * 1.8);
-  e.target.textContent = state.cooldown <= 0.15 ? 'MÁX' : `${state.speedCost} 💰`;
-  updateHUD();
-};
-
-function renderIndex() {
-  const grid = document.getElementById('index-grid');
-  grid.innerHTML = '';
-
-  for (const b of BRAINROTS) {
-    const isUnlocked = state.unlocked.has(b.id);
-    const card = document.createElement('div');
-    card.className = `card ${isUnlocked ? 'unlocked' : 'locked'}`;
-    card.innerHTML = `
-      <div style="color:${b.color};font-weight:bold;">${b.tier}</div>
-      <div style="margin:6px 0;font-weight:900;">${isUnlocked ? b.name : '???'}</div>
-      <div style="font-size:0.85rem;color:#94a3b8;">1 in ${b.chance.toLocaleString()}</div>
-      ${isUnlocked ? '<button class="equip-btn">Equipar</button>' : ''}
-    `;
-
-    if (isUnlocked) {
-      card.querySelector('.equip-btn').onclick = () => equipBrainrot(b);
-    }
-    grid.appendChild(card);
-  }
-}
-
-function equipBrainrot(b) {
-  if (equippedPetMesh) player.remove(equippedPetMesh);
-  equippedPetMesh = createBrainrotMesh(b);
-  equippedPetMesh.scale.set(0.55, 0.55, 0.55);
-  equippedPetMesh.position.set(-1.1, 2.0, 0.8);
-  player.add(equippedPetMesh);
-  document.getElementById('modal-index').classList.add('hidden');
-  showBoxityScreen('gameplay');
-}
-
-function updateHUD() {
-  document.getElementById('coins').textContent = state.coins.toLocaleString();
-  document.getElementById('power-stat').textContent = `Nv. ${state.powerLevel}`;
-  document.getElementById('luck').textContent = `${state.luck}x`;
-}
+// ============================================================
+// LOOP PRINCIPAL
+// ============================================================
 buildWorld();
+initQuests();
+applyAura();
+updatePassiveIncome();
 const clock = new THREE.Clock();
 let loadingReported = false;
 let reservedAreas = [];
@@ -1194,11 +1928,7 @@ function applyPlatformSettings() {
   const platformSettings = getBoxitySettings();
   musicVolume = platformSettings.musicVolume;
   cameraSensitivity = platformSettings.cameraSensitivity;
-  masterGain.gain.setTargetAtTime(
-    platformSettings.masterVolume,
-    audioCtx.currentTime,
-    0.05
-  );
+  masterGain.gain.setTargetAtTime(platformSettings.masterVolume, audioCtx.currentTime, 0.05);
   musicGain.gain.setTargetAtTime(musicVolume, audioCtx.currentTime, 0.05);
 
   const quality = {
@@ -1230,6 +1960,7 @@ function setAdPaused(paused) {
 function resetCharacter() {
   player.position.set(0, 0, -2);
   player.rotation.y = 0;
+  cameraYaw = 0;
   charging = false;
   for (const code of Object.values(touchDirections)) keys[code] = false;
   document.getElementById('power-fill').style.width = '0%';
@@ -1253,89 +1984,147 @@ const boxityEnvironment = getBoxityEnvironment();
 if (boxityEnvironment) console.info(`[Boxity] Running in ${boxityEnvironment.env} environment.`);
 
 function animate() {
-requestAnimationFrame(animate);
-if (simulationPaused) {
-renderer.render(scene, camera);
-return;
+  requestAnimationFrame(animate);
+  if (simulationPaused) {
+    renderer.render(scene, camera);
+    return;
+  }
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const moveSpeed = 14 * dt;
+  let isMoving = false;
+  if (keys['KeyW'] || keys['ArrowUp']) { player.position.z -= moveSpeed; player.rotation.y = 0; isMoving = true; }
+  if (keys['KeyS'] || keys['ArrowDown']) { player.position.z += moveSpeed; player.rotation.y = Math.PI; isMoving = true; }
+  if (keys['KeyA'] || keys['ArrowLeft']) { player.position.x -= moveSpeed; player.rotation.y = Math.PI / 2; isMoving = true; }
+  if (keys['KeyD'] || keys['ArrowRight']) { player.position.x += moveSpeed; player.rotation.y = -Math.PI / 2; isMoving = true; }
+  player.position.x = Math.max(-45, Math.min(45, player.position.x));
+  player.position.z = Math.max(LANE_START_Z + 0.8, Math.min(38, player.position.z));
+
+  // Rotación de cámara con Q / E
+  if (keys['KeyQ']) cameraYaw += dt * 1.6;
+  if (keys['KeyE']) cameraYaw -= dt * 1.6;
+
+  // Carga / auto-lanzamiento
+  if (charging) {
+    chargePower = Math.min(1, chargePower + dt * 1.4);
+    document.getElementById('power-fill').style.width = `${chargePower * 100}%`;
+  } else if (state.autoThrow) {
+    autoTimer -= dt;
+    if (autoTimer <= 0) { throwOrbs(0.75); autoTimer = 0.35; }
+  }
+
+  // Animación del brazo de lanzamiento
+  if (charging) {
+    throwArm.rotation.x = THREE.MathUtils.lerp(throwArm.rotation.x, -1.3, 0.2);
+    heldOrb.visible = true;
+  } else if (swingTime > 0) {
+    swingTime -= dt;
+    const k = 1 - Math.max(0, swingTime) / 0.28;
+    throwArm.rotation.x = THREE.MathUtils.lerp(-1.3, 0.9, k);
+    heldOrb.visible = swingTime > 0.06;
+  } else {
+    throwArm.rotation.x = THREE.MathUtils.lerp(throwArm.rotation.x, 0, 0.2);
+    heldOrb.visible = false;
+  }
+
+  // Aura
+  if (auraMesh) auraMesh.rotation.z += dt * 2;
+
+  // Orbes
+  for (let i = activeOrbs.length - 1; i >= 0; i--) {
+    const o = activeOrbs[i];
+    o.vel.y -= 28 * dt;
+    o.mesh.position.addScaledVector(o.vel, dt);
+    if (o.mesh.position.x < -13.5) { o.mesh.position.x = -13.5; o.vel.x *= -0.6; }
+    if (o.mesh.position.x > 13.5)  { o.mesh.position.x = 13.5;  o.vel.x *= -0.6; }
+    const minZ = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 1;
+    if (o.mesh.position.z < minZ)  { o.mesh.position.z = minZ;  o.vel.z *= -0.5; }
+    if (o.mesh.position.y <= 0.45) {
+      o.mesh.position.y = 0.45;
+      o.vel.y = Math.abs(o.vel.y) * 0.55;
+      o.vel.x *= 0.72;
+      o.vel.z *= 0.72;
+      o.bounces++;
+      playTone(220 + o.bounces * 80, 'sine', 0.08);
+      if (o.bounces >= 2) {
+        revealBrainrot(o.mesh.position);
+        scene.remove(o.mesh);
+        activeOrbs.splice(i, 1);
+      }
+    }
+  }
+
+  // Brainrots flotantes
+  for (let i = spawnedBrainrots.length - 1; i >= 0; i--) {
+    const sb = spawnedBrainrots[i];
+    sb.mesh.rotation.y += 2.5 * dt;
+    sb.group.position.y = 1.3 + Math.sin(performance.now() * 0.005) * 0.2;
+    sb.life -= dt;
+    if (sb.life <= 0) {
+      scene.remove(sb.group);
+      spawnedBrainrots.splice(i, 1);
+    }
+  }
+
+  // Rotación de brainrots en base
+  for (const slot of myBaseSlots) {
+    if (slot.mesh) slot.mesh.rotation.y += 1.5 * dt;
+  }
+  if (equippedPetMesh) equippedPetMesh.rotation.y += 3 * dt;
+
+  // Nubes
+  for (const cloud of clouds) {
+    cloud.position.x += cloud.userData.speed * dt;
+    if (cloud.position.x > 190) cloud.position.x = -190;
+  }
+
+  // Altar de fusión giratorio
+  if (fusionAltarGroup) {
+    const bowl = fusionAltarGroup.children[1];
+    if (bowl) bowl.rotation.z += dt * 1.5;
+  }
+
+  updateEmote(dt, isMoving);
+  updateLaunchZoneVisual();
+  updateLuckBoostPill();
+
+  // ----- Cámara en tercera persona fija detrás del avatar -----
+  const camDist = 15;
+  const camHeight = 9;
+  const offX = Math.sin(cameraYaw) * camDist;
+  const offZ = Math.cos(cameraYaw) * camDist;
+  const camTarget = new THREE.Vector3(
+    player.position.x + offX,
+    player.position.y + camHeight,
+    player.position.z + offZ
+  );
+  if (shakeTime > 0) {
+    shakeTime -= dt;
+    camTarget.x += (Math.random() - 0.5) * 0.8;
+    camTarget.y += (Math.random() - 0.5) * 0.8;
+  }
+  camera.position.lerp(camTarget, Math.min(0.16, 0.1 * cameraSensitivity));
+  camera.lookAt(
+    player.position.x - Math.sin(cameraYaw) * 4,
+    player.position.y + 1.5,
+    player.position.z - Math.cos(cameraYaw) * 4
+  );
+
+  renderer.render(scene, camera);
+  if (!loadingReported) {
+    loadingReported = true;
+    boxitySdk?.game.loadingEnd();
+    startBoxityGameplay();
+    showBoxityScreen('gameplay');
+  }
 }
-const dt = Math.min(clock.getDelta(), 0.05);
-const moveSpeed = 14 * dt;
-let isMoving = false;
-if (keys['KeyW'] || keys['ArrowUp']) { player.position.z -= moveSpeed; player.rotation.y = 0; isMoving = true; }
-if (keys['KeyS'] || keys['ArrowDown']) { player.position.z += moveSpeed; player.rotation.y = Math.PI; isMoving = true; }
-if (keys['KeyA'] || keys['ArrowLeft']) { player.position.x -= moveSpeed; player.rotation.y = Math.PI / 2; isMoving = true; }
-if (keys['KeyD'] || keys['ArrowRight']) { player.position.x += moveSpeed; player.rotation.y = -Math.PI / 2; isMoving = true; }
-player.position.x = Math.max(-45, Math.min(45, player.position.x));
-player.position.z = Math.max(LANE_START_Z + 0.8, Math.min(38, player.position.z));
-if (charging) {
-  chargePower = Math.min(1, chargePower + dt * 1.4);
-  document.getElementById('power-fill').style.width = `${chargePower * 100}%`;
-} else if (state.autoThrow) {
-  throwOrbs(0.75);
-}
-for (let i = activeOrbs.length - 1; i >= 0; i--) {
-const o = activeOrbs[i];
-o.vel.y -= 28 * dt;
-o.mesh.position.addScaledVector(o.vel, dt);
-if (o.mesh.position.x < -13.5) { o.mesh.position.x = -13.5; o.vel.x *= -0.6; }
-if (o.mesh.position.x > 13.5)  { o.mesh.position.x = 13.5;  o.vel.x *= -0.6; }
-const minZ = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 1;
-if (o.mesh.position.z < minZ)  { o.mesh.position.z = minZ;  o.vel.z *= -0.5; }
-if (o.mesh.position.y <= 0.45) {
-o.mesh.position.y = 0.45;
-o.vel.y = Math.abs(o.vel.y) * 0.55;
-o.vel.x *= 0.72;
-o.vel.z *= 0.72;
-o.bounces++;
-playTone(220 + o.bounces * 80, 'sine', 0.08);
-if (o.bounces >= 2) {
-revealBrainrot(o.mesh.position);
-scene.remove(o.mesh);
-activeOrbs.splice(i, 1);
-}
-}
-}
-for (let i = spawnedBrainrots.length - 1; i >= 0; i--) {
-const sb = spawnedBrainrots[i];
-sb.mesh.rotation.y += 2.5 * dt;
-sb.group.position.y = 1.3 + Math.sin(performance.now() * 0.005) * 0.2;
-sb.life -= dt;
-if (sb.life <= 0) {
-scene.remove(sb.group);
-spawnedBrainrots.splice(i, 1);
-}
-}
-for (const slot of myBaseSlots) {
-if (slot.mesh) slot.mesh.rotation.y += 1.5 * dt;
-}
-if (equippedPetMesh) equippedPetMesh.rotation.y += 3 * dt;
-updateEmote(dt, isMoving);
-let focusPos = player.position;
-if (activeOrbs.length > 0) {
-focusPos = activeOrbs[activeOrbs.length - 1].mesh.position;
-}
-const camTarget = new THREE.Vector3(focusPos.x * 0.5, focusPos.y + 12, focusPos.z + 18);
-if (shakeTime > 0) {
-shakeTime -= dt;
-camTarget.x += (Math.random() - 0.5) * 0.8;
-camTarget.y += (Math.random() - 0.5) * 0.8;
-}
-camera.position.lerp(camTarget, Math.min(0.16, 0.08 * cameraSensitivity));
-camera.lookAt(focusPos.x * 0.5, focusPos.y + 1.5, focusPos.z - 4);
-renderer.render(scene, camera);
-if (!loadingReported) {
-  loadingReported = true;
-  boxitySdk?.game.loadingEnd();
-  startBoxityGameplay();
-  showBoxityScreen('gameplay');
-}
-}
+
 window.addEventListener('resize', () => {
-camera.aspect = window.innerWidth / window.innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(window.innerWidth, window.innerHeight);
-handleReservedAreas(reservedAreas);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  handleReservedAreas(reservedAreas);
 });
 window.addEventListener('pagehide', endBoxityGameplay, { once: true });
 updateHUD();
+renderQuests();
 animate();

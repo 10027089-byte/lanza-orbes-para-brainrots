@@ -16,9 +16,21 @@
       <div class="stat-pill">🏆 Récord: <span id="best-rarity">Ninguno</span></div>
       <div class="stat-pill">🎯 Alcance Máx: Etapa <span id="max-reach">1</span></div>
       <div class="stat-pill">💸 +<span id="passive-income">0</span>/s</div>
+      <div class="stat-pill">🔄 Renacimiento: <span id="rebirth-stat">0/3</span> (<span id="rebirth-mult">x1.0</span>)</div>
+      <div class="stat-pill hidden" id="luck-boost-pill">🍀⚡ Suerte x2: <span id="luck-boost-time">0s</span></div>
     </div>
 
     <div id="announcement" class="hidden"></div>
+
+    <!-- Alerta roja grande cuando Base (6/6) e Inventario están llenos -->
+    <div id="full-alert" class="hidden">opps, tu base y tu inventario estan llenos</div>
+
+    <!-- Contador RNG estilo Sol's RNG abajo de la pantalla -->
+    <div id="rng-roll-banner">
+      <div id="rng-roll-status">ÚLTIMO ORBE</div>
+      <div id="rng-roll-number">1 in 1</div>
+      <div id="rng-roll-name">Lanza un orbe en la zona</div>
+    </div>
 
     <div class="power-bar-container">
       <div class="power-label">Mantén pulsado para cargar el Orbe</div>
@@ -29,10 +41,10 @@
       <button id="btn-auto" class="action-btn">🔄 Auto-Lanzar: OFF</button>
       <button id="btn-index" class="action-btn">📖 Índice</button>
       <button id="btn-shop" class="action-btn">🛒 Tienda</button>
-    </div>
-
-    <div class="bottom-controls">
-      <button id="btn-launchzone-hint" class="action-btn hidden" style="position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); background: #ffd700; color: #111; font-weight: bold;">🎯 Zona de Lanzamiento activa</button>
+      <button id="btn-inventory" class="action-btn">🎒 Inventario (0/5)</button>
+      <button id="btn-rebirth" class="action-btn">🔄 Renacer</button>
+      <button id="btn-fusion" class="action-btn">⚗️ Fusionar</button>
+      <button id="btn-quests" class="action-btn">📜 Misiones<span id="quest-notify" class="notify-dot hidden"></span></button>
     </div>
 
     <div id="touch-controls" aria-label="Controles táctiles">
@@ -57,7 +69,7 @@
     </div>
   </div>
 
-  <!-- Modal Tienda de Mejoras -->
+  <!-- Modal Tienda de Mejoras (3 mejoras esenciales) -->
   <div id="modal-shop" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
@@ -68,32 +80,72 @@
         <div class="shop-item">
           <div>
             <strong>🏋️ Mejorar Pesa (Fuerza de Tiro)</strong>
-            <p>Lanza el orbe más lejos para llegar hasta la Etapa 20</p>
+            <p>Aumenta el alcance etapa por etapa hasta la Etapa 20</p>
           </div>
           <button id="buy-power" class="buy-btn">80 💰</button>
         </div>
         <div class="shop-item">
           <div>
             <strong>🍀 Mejorar Suerte (+0.5x)</strong>
-            <p>Multiplica la suerte junto con la etapa donde caiga</p>
+            <p>Multiplica la probabilidad de Brainrots No Comunes y Raros</p>
           </div>
           <button id="buy-luck" class="buy-btn">100 💰</button>
         </div>
         <div class="shop-item">
           <div>
-            <strong>🔮 Multi-Orbe (+1 Orbe por tiro)</strong>
-            <p>Lanza varios orbes al mismo tiempo</p>
+            <strong>🎒 Ampliar Inventario (+2 espacios)</strong>
+            <p>Capacidad actual: <span id="shop-inv-cap">5</span> / 25 espacios</p>
           </div>
-          <button id="buy-multi" class="buy-btn">250 💰</button>
-        </div>
-        <div class="shop-item">
-          <div>
-            <strong>⚡ Recarga Rápida</strong>
-            <p>Reduce el tiempo entre lanzamientos</p>
-          </div>
-          <button id="buy-speed" class="buy-btn">150 💰</button>
+          <button id="buy-inventory" class="buy-btn">200 💰</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal Inventario -->
+  <div id="modal-inventory" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🎒 Inventario <span id="inv-cap-label" style="font-size:0.9rem;color:#94a3b8;">(0/5)</span></h2>
+        <button class="close-btn" data-close="modal-inventory">✖</button>
+      </div>
+      <p class="modal-sub">Vende tus Brainrots para liberar espacio o colócalos en un pedestal libre de Tu Base.</p>
+      <div id="inventory-grid" class="grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal Renacimiento -->
+  <div id="modal-rebirth" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🔄 Renacimiento</h2>
+        <button class="close-btn" data-close="modal-rebirth">✖</button>
+      </div>
+      <p class="modal-sub">Renace cumpliendo AMBOS requisitos. No pierdes tu progreso: solo se descuenta el costo y 1 Brainrot requerido.</p>
+      <div id="rebirth-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal Fusión Dorada -->
+  <div id="modal-fusion" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>⚗️ Fusión Dorada</h2>
+        <button class="close-btn" data-close="modal-fusion">✖</button>
+      </div>
+      <p class="modal-sub">Combina 3 copias iguales de un Brainrot normal para crear 1 versión DORADA que genera x3 monedas/seg.</p>
+      <div id="fusion-grid" class="grid"></div>
+    </div>
+  </div>
+
+  <!-- Modal Misiones -->
+  <div id="modal-quests" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📜 Misiones</h2>
+        <button class="close-btn" data-close="modal-quests">✖</button>
+      </div>
+      <div id="quests-list" class="quests-list"></div>
     </div>
   </div>
 

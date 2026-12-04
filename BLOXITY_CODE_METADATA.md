@@ -4,6 +4,7 @@ buildCommand: npm run build
 distDir: dist
 canDie: false
 hasScore: true
+store: false
 rewards: false
 badges: false
 notApplicable:

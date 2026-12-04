@@ -9,11 +9,9 @@ import {
   getBoxityEnvironment,
   getBoxitySDK,
   getBoxitySettings,
-  getVipGemCost,
   grantVipFree,
   isVipUnlockedLocal,
   openBoxityMenu,
-  purchaseVipZone,
   showBoxityScreen,
   startBoxityGameplay,
   submitBoxityScore
@@ -2263,8 +2261,8 @@ function applyVipState() {
 }
 
 function updateVIPUi() {
-  for (const btn of document.querySelectorAll('.buy-vip-btn')) {
-    btn.textContent = hasVIP ? '👑 VIP ACTIVO' : `👑 Obtener VIP (${getVipGemCost()} 💎)`;
+  for (const btn of document.querySelectorAll('.vip-soon-btn')) {
+    btn.textContent = hasVIP ? '👑 VIP ACTIVO' : '👑 VIP (Próximamente)';
     btn.classList.toggle('vip-active', hasVIP);
     btn.disabled = hasVIP;
   }
@@ -2272,28 +2270,8 @@ function updateVIPUi() {
   if (devBtn) devBtn.textContent = hasVIP ? '👑 VIP Activo ✓' : '👑 Activar/Probar VIP Gratis';
 }
 
-async function handleVipPurchase() {
-  const buttons = [...document.querySelectorAll('.buy-vip-btn')];
-  if (hasVIP) return;
-  buttons.forEach(btn => { btn.disabled = true; });
-  try {
-    const result = await purchaseVipZone();
-    if (result.ok) {
-      applyVipState();
-      showAnnouncement('👑 ¡VIP ACTIVADO! +25% Fuerza y +25% Suerte permanente.');
-      playCinematicFanfare();
-      shakeTime = 0.6;
-      updateHUD();
-      saveProgress();
-    } else {
-      showAnnouncement('⚠️ Compra VIP cancelada. No se realizó ningún cobro.');
-    }
-  } catch (error) {
-    console.error('[VIP] Could not complete the VIP purchase:', error);
-    showAnnouncement('⚠️ Error al procesar la compra VIP.');
-  } finally {
-    buttons.forEach(btn => { btn.disabled = hasVIP; });
-  }
+function showVIPComingSoon() {
+  showAnnouncement('🚀 ¡VIP llegará muy pronto en la próxima actualización!');
 }
 
 function updateLaunchZoneVisual() {
@@ -4132,7 +4110,7 @@ document.getElementById('admin-complete-achievements').addEventListener('click',
   state.achievements = new Set(ACHIEVEMENTS.map(achievement => achievement.id));
   renderAchievements(); updatePassiveIncome(); updateHUD(); saveProgress();
 });
-document.querySelectorAll('.buy-vip-btn').forEach(button => button.addEventListener('click', handleVipPurchase));
+document.querySelectorAll('.vip-soon-btn').forEach(button => button.addEventListener('click', showVIPComingSoon));
 document.getElementById('dev-vip-free')?.addEventListener('click', () => {
   grantVipFree();
   applyVipState();

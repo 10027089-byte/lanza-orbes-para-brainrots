@@ -166,15 +166,9 @@ export function getBoxitySettings() {
 }
 
 // ============================================================
-// VIP — Compra oficial de Gems de Boxity
+// VIP — Estado local para pruebas del creador
 // ============================================================
-export const VIP_GEM_COST = 200;
 const VIP_UNLOCK_KEY = 'lanza-orbes-vip-unlocked-v1';
-const VIP_PURCHASE_SKU = 'vip_zone';
-
-export function getVipGemCost() {
-  return VIP_GEM_COST;
-}
 
 export function isVipUnlockedLocal() {
   try {
@@ -190,19 +184,6 @@ export function setVipUnlockedLocal(unlocked) {
   } catch (error) {
     console.warn('[Boxity] Could not persist the VIP unlock flag locally:', error);
   }
-}
-
-export async function purchaseVipZone() {
-  if (isVipUnlockedLocal()) return { ok: true, already: true };
-  if (!SDK?.bux?.requestPurchase) {
-    throw new Error('The Boxity Gems purchase API is unavailable.');
-  }
-  const result = await SDK.bux.requestPurchase(VIP_PURCHASE_SKU);
-  if (result?.success) {
-    setVipUnlockedLocal(true);
-    return { ok: true };
-  }
-  return { ok: false, reason: 'purchase_declined' };
 }
 
 export function grantVipFree() {

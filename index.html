@@ -55,6 +55,11 @@
         <span class="btn-icon">🛒</span>
         <span class="btn-label">Tienda</span>
       </button>
+      <button id="btn-weights" class="action-btn" title="Atajo: Tecla P">
+        <span class="btn-key">P</span>
+        <span class="btn-icon">🏋️</span>
+        <span class="btn-label">Pesas</span>
+      </button>
       <button id="btn-index" class="action-btn" title="Atajo: Tecla K">
         <span class="btn-key">K</span>
         <span class="btn-icon">📖</span>
@@ -109,7 +114,7 @@
         <h2>📖 Índice de Brainrots</h2>
         <button class="close-btn" data-close="modal-index">✖</button>
       </div>
-      <p class="modal-sub">Colección: <strong id="index-count">0 / 37</strong></p>
+      <p class="modal-sub">Colección: <strong id="index-count">0 / 52</strong></p>
       <div id="tier-bonus-list" class="tier-bonus-list"></div>
       <div id="index-grid" class="grid"></div>
     </div>
@@ -125,13 +130,6 @@
       <div class="shop-list">
         <div class="shop-item">
           <div>
-            <strong>🏋️ Mejorar Pesa</strong>
-            <p id="weight-current">Actual: Pesa Nv. 1 (+1 Fuerza/seg)</p>
-          </div>
-          <button id="buy-power" class="buy-btn">500 💰 (+2 Fuerza/s)</button>
-        </div>
-        <div class="shop-item">
-          <div>
             <strong>🍀 Mejorar Suerte (+0.5x)</strong>
             <p>Multiplica la probabilidad de Brainrots No Comunes, Raros y Épicos</p>
           </div>
@@ -145,6 +143,17 @@
           <button id="buy-inventory" class="buy-btn">1,200 💰</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="modal-weights" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🏋️ Tienda de Pesas</h2>
+        <button class="close-btn" data-close="modal-weights">✖</button>
+      </div>
+      <p class="modal-sub">Compra nuevas pesas y equipa cualquier nivel que ya hayas desbloqueado.</p>
+      <div id="weights-list" class="weights-list"></div>
     </div>
   </div>
 
@@ -219,7 +228,7 @@
         <article class="stats-card"><h3>🏆 Mejor Récord</h3><strong id="best-rarity">Ninguno</strong></article>
         <article class="stats-card"><h3>🔄 Renacimiento</h3><strong id="stats-rebirth">0 / 5</strong><small id="stats-rebirth-mult">Multiplicador Permanente x1.0</small></article>
         <article class="stats-card"><h3>💸 Producción Pasiva</h3><strong id="stats-passive-income">+0 💰/s</strong></article>
-        <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 37</strong></article>
+          <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 52</strong></article>
       </div>
       <section class="achievement-panel">
         <h3>🏆 Logros permanentes</h3>
@@ -229,104 +238,164 @@
     </div>
   </div>
 
+  <div id="modal-codes" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🎟️ Canjear Código</h2>
+        <button class="close-btn" data-close="modal-codes">✖</button>
+      </div>
+      <div class="code-redeem-row">
+        <input id="redeem-code-input" type="text" autocomplete="off" placeholder="Escribe tu código" aria-label="Código para canjear" />
+        <button id="redeem-code-button" class="dev-action-btn">Canjear</button>
+      </div>
+      <p id="redeem-code-status" class="modal-sub" aria-live="polite"></p>
+    </div>
+  </div>
+
   <div id="modal-dev" class="modal hidden">
     <div class="modal-content dev-modal-content">
       <div class="modal-header">
         <h2>🛠️ Panel de Desarrollador</h2>
         <button class="close-btn" data-close="modal-dev">✖</button>
       </div>
-      <section class="dev-section">
-        <h3>Multiplicadores de prueba</h3>
-        <div class="dev-button-row">
-          <button class="dev-action-btn" data-dev-luck="10">🍀 Suerte x10 (60s)</button>
-          <button class="dev-action-btn" data-dev-luck="100">🍀 Suerte x100 (60s)</button>
-          <button id="dev-speed-toggle" class="dev-action-btn">⚡ Velocidad de Movimiento x2: OFF</button>
+      <nav class="dev-filters" aria-label="Filtros del panel">
+        <button class="dev-filter active" data-dev-filter="all">Todo</button>
+        <button class="dev-filter" data-dev-filter="announcements">📢 Anuncios y Códigos</button>
+        <button class="dev-filter" data-dev-filter="events">☄️ Eventos</button>
+        <button class="dev-filter" data-dev-filter="brainrots">🧬 Brainrots</button>
+        <button class="dev-filter" data-dev-filter="avatar">🦖 Avatar y TP</button>
+        <button class="dev-filter" data-dev-filter="economy">💰 Economía</button>
+        <button class="dev-filter" data-dev-filter="server">🎉 Server / Global</button>
+      </nav>
+
+      <section class="dev-section" data-dev-section="announcements">
+        <h3>📢 Anuncios globales y creador de códigos</h3>
+        <div class="dev-input-row">
+          <input id="admin-global-msg" type="text" placeholder="Escribe un anuncio" aria-label="Mensaje global" />
+          <button id="admin-send-global" class="dev-action-btn">📢 Enviar Mensaje Global</button>
         </div>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-quick-broadcast="🚨 ADMIN ABUSE">🚨 ADMIN ABUSE</button>
+          <button class="dev-action-btn" data-quick-broadcast="☄️ LLUVIA DE SECRETOS">☄️ LLUVIA DE SECRETOS</button>
+          <button class="dev-action-btn" data-quick-broadcast="💸 HORA MILLONARIA">💸 HORA MILLONARIA</button>
+          <button class="dev-action-btn" data-quick-broadcast="🎁 REGALO DEL CREADOR">🎁 REGALO DEL CREADOR</button>
+        </div>
+        <h4>Creador de Códigos en Vivo</h4>
+        <div class="dev-input-row">
+          <input id="admin-code-name" type="text" maxlength="24" placeholder="Nombre del código" aria-label="Nombre del código" />
+          <select id="admin-code-reward" aria-label="Premio del código">
+            <option value="coins100k">+100,000 Monedas</option>
+            <option value="coins10m">+10,000,000 Monedas</option>
+            <option value="luck10">Suerte x10 (60s)</option>
+            <option value="secret">Brainrot Secreto Aleatorio</option>
+          </select>
+          <input id="admin-code-uses" type="number" min="1" max="100000" value="1" aria-label="Usos máximos" />
+          <button id="admin-create-code" class="dev-action-btn">➕ Crear Código</button>
+        </div>
+        <div id="admin-code-list" class="admin-code-list" aria-live="polite"></div>
       </section>
-      <section class="dev-section">
-        <h3>Eventos climáticos</h3>
+
+      <section class="dev-section" data-dev-section="events">
+        <h3>☄️ Eventos mundiales</h3>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-admin-event="secrets">☄️ Lluvia de Secretos (Suerte x500 · 60s)</button>
+          <button class="dev-action-btn" data-admin-event="luck">🍀 Mega Suerte x1000 (60s)</button>
+          <button class="dev-action-btn" data-admin-event="income">💸 Hora Millonaria (Ganancias x5 · 60s)</button>
+          <button class="dev-action-btn" data-admin-event="strength">💪 Gimnasio Turbo (Fuerza x10 · 60s)</button>
+          <button class="dev-action-btn" data-admin-event="orbs">🚀 Lluvia de Orbes Automática (30s)</button>
+        </div>
+        <h4>Climas instantáneos</h4>
         <div class="dev-button-row">
           <button class="dev-action-btn" data-dev-climate="clear">☀️ Día</button>
           <button class="dev-action-btn" data-dev-climate="cosmic">🌠 Lluvia de Estrellas</button>
           <button class="dev-action-btn" data-dev-climate="solar">🌅 Hora Dorada</button>
         </div>
       </section>
-      <section class="dev-section">
-        <h3>Recursos y pesa</h3>
-        <div class="dev-button-row">
-          <button class="dev-action-btn" data-dev-coins="10000">+10,000 💰</button>
-          <button class="dev-action-btn" data-dev-coins="1000000">+1,000,000 💰</button>
-          <button class="dev-action-btn" data-dev-coins="100000">+100,000 💰</button>
-          <button class="dev-action-btn" data-dev-coins="10000000">+10,000,000 💰</button>
-          <button id="dev-add-strength" class="dev-action-btn">+1,000 💪 Fuerza</button>
-          <button id="dev-max-weight" class="dev-action-btn">🏋️ Equipar Pesa Nv. 8</button>
-          <button id="dev-add-rebirth" class="dev-action-btn">🔄 Subir +1 Renacimiento</button>
-          <button id="dev-complete-quests" class="dev-action-btn">📜 Completar Misiones Activas</button>
-        </div>
-      </section>
-      <section class="dev-section">
-        <h3>Invocar Brainrot</h3>
+
+      <section class="dev-section" data-dev-section="brainrots">
+        <h3>🧬 Invocador, mutaciones masivas y control de base</h3>
         <div class="dev-spawn-row">
           <select id="dev-brainrot-select" aria-label="Brainrot a invocar"></select>
           <select id="dev-mutation-select" aria-label="Variante del Brainrot">
-            <option value="normal">Normal</option>
-            <option value="golden">✨ Dorado</option>
-            <option value="cosmic">🌠 Cósmico</option>
-            <option value="solar">🌅 Solar</option>
+            <option value="normal">Normal</option><option value="golden">✨ Dorado</option><option value="cosmic">🌠 Cósmico</option><option value="solar">🌅 Solar</option>
           </select>
-          <button id="dev-spawn-brainrot" class="dev-action-btn">Invocar</button>
+          <select id="dev-quantity-select" aria-label="Cantidad a invocar">
+            <option value="1">1</option><option value="3">3</option><option value="6">6</option><option value="10">10</option>
+          </select>
+        </div>
+        <div class="dev-button-row">
+          <button id="dev-spawn-brainrot" class="dev-action-btn">Invocar en mi Inventario</button>
+          <button id="admin-spawn-server" class="dev-action-btn">🎁 Enviar a Este Server</button>
+          <button id="admin-spawn-global" class="dev-action-btn">🌐 Enviar a Todos los Servers</button>
+        </div>
+        <div class="dev-button-row">
+          <button id="admin-mutate-golden" class="dev-action-btn">✨ Todo Dorado</button>
+          <button id="admin-mutate-cosmic" class="dev-action-btn">🌠 Todo Cósmico</button>
+          <button id="admin-mutate-solar" class="dev-action-btn">🌅 Todo Solar</button>
+          <button id="admin-mutate-random" class="dev-action-btn">🌈 Mutación Aleatoria</button>
+        </div>
+        <div class="dev-button-row">
+          <button id="admin-fill-base" class="dev-action-btn">👑 Llenar Base con 6 Secretos Mutados</button>
+          <button id="admin-regen-inventory" class="dev-action-btn">♻️ Regenerar Inventario (Top Épicos/Secretos)</button>
+          <button id="admin-clear-inventory" class="dev-action-btn">🧹 Vaciar Inventario</button>
+          <button id="admin-unlock-index" class="dev-action-btn">📖 Desbloquear Índice Completo (52/52)</button>
         </div>
       </section>
-      <!-- ADMIN ABUSE SECTION -->
-      <section class="dev-section admin-abuse-section" style="border-top: 2px solid #ef4444; padding-top: 16px; margin-top: 16px;">
-        <h3 style="color: #fef08a; text-shadow: 0 0 10px #ef4444;">🚨 ADMIN ABUSE (Servidor Global)</h3>
-        
-        <!-- A. Mensaje Global -->
-        <div style="margin-bottom: 14px; padding: 12px; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 10px;">
-          <div style="font-weight: 900; color: #fecaca; margin-bottom: 8px;">📢 Mensaje Global a Todos los Servidores</div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-            <input type="text" id="admin-global-msg" placeholder="Escribe un anuncio épico para todos..." style="flex: 1; min-width: 200px; padding: 9px 12px; border-radius: 10px; border: 2px solid #38bdf8; background: #0f172a; color: #fff; font-weight: 700;" />
-            <button id="admin-send-global" class="dev-action-btn" style="background: linear-gradient(180deg, #ef4444, #b91c1c); box-shadow: 0 4px 0 #7f1d1d;">📢 Enviar Mensaje Global</button>
-          </div>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button id="admin-msg-secrets" class="dev-action-btn" style="background: linear-gradient(180deg, #a855f7, #7e22ce); box-shadow: 0 4px 0 #581c87;">🔥 ¡LLUVIA DE SECRETOS!</button>
-            <button id="admin-msg-active" class="dev-action-btn" style="background: linear-gradient(180deg, #f97316, #ea580c); box-shadow: 0 4px 0 #c2410c;">⚡ ¡ADMIN ABUSE ACTIVO!</button>
-            <button id="admin-msg-gift" class="dev-action-btn" style="background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 4px 0 #14532d;">🎁 ¡REGALO DEL CREADOR!</button>
-          </div>
-        </div>
 
-        <!-- B. Mutaciones Masivas -->
-        <div style="margin-bottom: 14px; padding: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid #a855f7; border-radius: 10px;">
-          <div style="font-weight: 900; color: #e9d5ff; margin-bottom: 8px;">✨ Mutaciones Masivas (Todos los jugadores / Base e Inventario)</div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button id="admin-mutate-golden" class="dev-action-btn" style="background: linear-gradient(180deg, #facc15, #d97706); color: #1c1000; box-shadow: 0 4px 0 #92400e;">✨ Mutar Todo a DORADO (x3)</button>
-            <button id="admin-mutate-cosmic" class="dev-action-btn" style="background: linear-gradient(180deg, #a855f7, #7e22ce); box-shadow: 0 4px 0 #581c87;">🌠 Mutar Todo a CÓSMICO (x2.5)</button>
-            <button id="admin-mutate-solar" class="dev-action-btn" style="background: linear-gradient(180deg, #f97316, #ea580c); box-shadow: 0 4px 0 #c2410c;">🌅 Mutar Todo a SOLAR (x2.5)</button>
-            <button id="admin-mutate-random" class="dev-action-btn" style="background: linear-gradient(180deg, #00f0ff, #38bdf8); color: #001020; box-shadow: 0 4px 0 #0284c7;">🌈 Mutación Aleatoria a Todo</button>
-          </div>
+      <section class="dev-section" data-dev-section="avatar">
+        <h3>🦖 Poderes de avatar, física y teletransporte</h3>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-admin-scale="2.5">🦖 Titán (x2.5)</button>
+          <button class="dev-action-btn" data-admin-scale="4">🦕 Colosal (x4.0)</button>
+          <button class="dev-action-btn" data-admin-scale="0.5">🐜 Mini (0.5x)</button>
+          <button class="dev-action-btn" data-admin-scale="1">🧍 Tamaño Normal (1x)</button>
+          <button class="dev-action-btn" data-admin-speed="2">⚡ Velocidad x2</button>
+          <button class="dev-action-btn" data-admin-speed="4">⚡ Velocidad x4</button>
+          <button class="dev-action-btn" data-admin-gravity="lunar">🌙 Gravedad Lunar (Súper Salto)</button>
+          <button class="dev-action-btn" data-admin-aura>🌈 Aura Arcoíris de Creador</button>
         </div>
+        <h4>Teletransporte instantáneo</h4>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-admin-teleport="plaza">🏠 Plaza Central</button>
+          <button class="dev-action-btn" data-admin-teleport="launch">🎯 Zona de Lanzamiento</button>
+          <button class="dev-action-btn" data-admin-teleport="stage11">🏡 Casa del Abuelo (Etapa 11)</button>
+          <button class="dev-action-btn" data-admin-teleport="stage20">🌌 Portal Final Etapa 20 (190m)</button>
+        </div>
+      </section>
 
-        <!-- C. Regenerar / Regalar Brainrots -->
-        <div style="padding: 12px; background: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; border-radius: 10px;">
-          <div style="font-weight: 900; color: #bbf7d0; margin-bottom: 10px;">🎁 Regenerar / Regalar Brainrots en Inventarios</div>
-          <div class="dev-spawn-row" style="margin-bottom: 10px;">
-            <select id="admin-brainrot-select" aria-label="Brainrot a regalar" style="flex: 1; min-width: 180px;"></select>
-            <select id="admin-variant-select" aria-label="Variante" style="min-width: 140px;">
-              <option value="normal">Normal</option>
-              <option value="golden">✨ Dorado</option>
-              <option value="cosmic">🌠 Cósmico</option>
-              <option value="solar">🌅 Solar</option>
-            </select>
-            <select id="admin-quantity-select" aria-label="Cantidad" style="min-width: 90px;">
-              <option value="1">1</option>
-              <option value="3">3</option>
-              <option value="6">6</option>
-            </select>
-            <button id="admin-gift-brainrot" class="dev-action-btn" style="background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 4px 0 #14532d;">🎁 Enviar a Todos los Inventarios</button>
-          </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <button id="admin-regen-inventory" class="dev-action-btn" style="background: linear-gradient(180deg, #f43f5e, #b91c1c); box-shadow: 0 4px 0 #9f1239;">♻️ Regenerar Inventario (Top Épicos/Secretos)</button>
-          </div>
+      <section class="dev-section" data-dev-section="economy">
+        <h3>💰 Economía, fuerza, pesas y progreso</h3>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-admin-coins="100000">+100,000 💰</button>
+          <button class="dev-action-btn" data-admin-coins="10000000">+10,000,000 💰</button>
+          <button class="dev-action-btn" data-admin-coins="1000000000">+1,000,000,000 💰</button>
+          <button class="dev-action-btn" data-admin-coins="999000000000">♾️ Monedas Máximas (999B)</button>
+          <button class="dev-action-btn" data-admin-strength="10000">+10,000 💪</button>
+          <button class="dev-action-btn" data-admin-strength="500000">+500,000 💪</button>
+          <button class="dev-action-btn" data-admin-strength="5000000">+5,000,000 💪 (Etapa 20)</button>
+          <button id="dev-max-weight" class="dev-action-btn">🏋️ Equipar Pesa Nv. 8 Máx</button>
+          <button id="dev-add-rebirth" class="dev-action-btn">🔄 +1 Renacimiento</button>
+          <button id="admin-max-rebirth" class="dev-action-btn">👑 Renacimiento Máx (5/5)</button>
+          <button id="dev-complete-quests" class="dev-action-btn">📜 Completar Misiones</button>
+          <button id="admin-complete-achievements" class="dev-action-btn">🏆 Desbloquear Todos los Logros</button>
+        </div>
+      </section>
+
+      <section class="dev-section" data-dev-section="server">
+        <h3>🎉 Acciones de sala</h3>
+        <h4>🏠 Este Server · solo jugador local disponible</h4>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-admin-local="bring">🧲 Traer Jugadores de Este Server a mi Posición</button>
+          <button class="dev-action-btn" data-admin-local="jump">🚀 Hacer Saltar a Este Server</button>
+          <button class="dev-action-btn" data-admin-local="coins">💰 Regalar +500,000 Monedas (Este Server)</button>
+          <button class="dev-action-btn" data-admin-local="brainrot">🎁 Enviar Brainrot a Inventarios (Este Server)</button>
+        </div>
+        <h4>🌐 Global · simulación local, sin otros servidores conectados</h4>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-admin-global="message">📢 Mensaje Global a Todos los Servers</button>
+          <button class="dev-action-btn" data-admin-global="event">☄️ Evento Mundial Global (Suerte x500 / Hora Millonaria x5)</button>
+          <button class="dev-action-btn" data-admin-global="coins">🎉 Lluvia Global de Monedas (+1,000,000)</button>
+          <button class="dev-action-btn" data-admin-global="brainrot">🎁 Regalo Global de Brainrot (Todos los Servers)</button>
         </div>
       </section>
     </div>

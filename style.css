@@ -7,9 +7,10 @@ canvas { display: block; width: 100vw; height: 100vh; }
 
 /* --- Panel de Economía y Clima (Arriba Derecha) --- */
 .top-bar {
-  position: absolute;
-  top: calc(max(var(--boxity-safe-top, 0px), env(safe-area-inset-top)) + 12px);
+  position: fixed;
+  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 12px);
   right: 12px;
+  bottom: auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -48,9 +49,10 @@ canvas { display: block; width: 100vw; height: 100vh; }
 #luck-boost-pill { color: #fde68a; background: rgba(245, 158, 11, 0.22); padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(251, 191, 36, 0.4); }
 
 #btn-dev-toggle {
-  position: absolute;
-  top: calc(max(var(--boxity-safe-top, 0px), env(safe-area-inset-top)) + 152px);
+  position: fixed;
+  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 152px);
   right: 12px;
+  bottom: auto;
   z-index: 15;
   padding: 8px 14px;
   border: 2px solid #fef08a;
@@ -164,8 +166,8 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .bottom-controls {
   position: absolute;
   left: 12px;
-  top: 52%;
-  transform: translateY(calc(-50% + var(--boxity-controls-offset, 0px)));
+  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 64px);
+  transform: none;
   display: grid;
   grid-template-columns: repeat(2, 66px);
   gap: 9px;
@@ -326,13 +328,13 @@ canvas { display: block; width: 100vw; height: 100vh; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(var(--boxity-safe-top, 12px), 12px) 14px 14px;
+  padding: 14px;
   z-index: 60;
   pointer-events: auto;
 }
 .modal-content {
   width: min(740px, 94vw);
-  max-height: calc(100vh - max(var(--boxity-safe-top, 24px), 24px) - 28px);
+  max-height: 78vh;
   overflow-y: auto;
   margin: auto;
   background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
@@ -347,7 +349,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 
 .modal-header {
   position: sticky;
-  top: -14px;
+  top: 0;
   background: #162033;
   z-index: 5;
   display: flex;
@@ -408,6 +410,11 @@ canvas { display: block; width: 100vw; height: 100vh; }
   gap: 12px;
 }
 .shop-item p { font-size: 0.82rem; color: #94a3b8; margin-top: 3px; }
+.weights-list { display: flex; flex-direction: column; gap: 8px; }
+.weight-tier-row { border-color: rgba(148, 163, 184, 0.3); }
+.weight-tier-row.equipped { border-color: #4ade80; background: rgba(20, 83, 45, 0.4); }
+.weight-tier-row p { font-size: 0.82rem; color: #94a3b8; margin-top: 3px; }
+.weight-tier-row .buy-btn:disabled { opacity: 0.55; cursor: default; }
 
 .buy-btn, .equip-best-btn, .action-card-btn, .dev-action-btn, .reset-progress-btn {
   padding: 9px 14px;
@@ -464,4 +471,28 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .admin-abuse-section h3 {
   color: #fef08a !important;
   text-shadow: 0 0 10px #ef4444 !important;
+}
+.dev-modal-content { width: min(940px, 96vw); }
+.dev-filters { position: sticky; top: 48px; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 10px; background: #111c2f; }
+.dev-filter { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #475569; border-radius: 8px; background: #1e293b; color: #e2e8f0; font-weight: 800; cursor: pointer; }
+.dev-filter.active { color: #07111f; border-color: #7dd3fc; background: #7dd3fc; }
+.dev-section { padding: 12px; border: 1px solid rgba(125, 211, 252, 0.24); border-radius: 10px; background: rgba(15, 23, 42, 0.55); }
+.dev-section h4 { margin: 12px 0 7px; color: #cbd5e1; font-size: 0.88rem; }
+.dev-input-row, .code-redeem-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.dev-input-row input, .dev-input-row select, .code-redeem-row input {
+  min-width: 130px; flex: 1; padding: 9px 10px; border: 1px solid #475569; border-radius: 8px;
+  background: #0f172a; color: #f8fafc; font-weight: 700;
+}
+#admin-code-uses { flex: 0 1 120px; }
+.admin-code-list { display: grid; gap: 6px; margin-top: 8px; }
+.admin-code-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid #475569; border-radius: 8px; background: #0f172a; }
+.admin-code-row small { display: block; color: #94a3b8; }
+.admin-code-delete { flex: 0 0 38px; width: 38px; height: 36px; border: 1px solid #f87171; border-radius: 8px; background: #b91c1c; color: #fff; font-weight: 900; cursor: pointer; }
+.code-redeem-row { margin: 0; }
+@media (max-width: 600px) {
+  .dev-modal-content { width: 98vw; padding: 10px; }
+  .dev-filters { top: 44px; margin: 0 -2px; }
+  .dev-section { padding: 9px; }
+  .dev-input-row > * { min-width: 100%; }
+  .admin-code-row { align-items: flex-start; }
 }

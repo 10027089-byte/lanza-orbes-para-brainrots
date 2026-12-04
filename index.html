@@ -165,7 +165,7 @@
         <button class="close-btn" data-close="modal-inventory">✖</button>
       </div>
       <p class="modal-sub">Vende tus Brainrots para liberar espacio o colócalos en un pedestal libre de Tu Base.</p>
-      <button id="btn-equip-best" class="equip-best-btn">⚡ Equipar Mejores 6</button>
+      <button id="btn-equip-best" class="equip-best-btn">⚡ Equipar Mejores (6)</button>
       <div id="inventory-grid" class="grid"></div>
     </div>
   </div>
@@ -260,7 +260,7 @@
       </div>
       <section class="dev-status-panel" aria-live="polite">
         <div><strong>📊 Monitor de Estado Activo</strong><p id="dev-active-status">Sin eventos ni poderes activos.</p></div>
-        <button id="dev-stop-buffs" class="dev-stop-btn">⏹️ Apagar Todos los Buffs/Eventos</button>
+        <button id="dev-stop-buffs" class="dev-stop-btn">⏹️ Apagar Buffs/Eventos Activos</button>
       </section>
       <nav class="dev-filters" aria-label="Filtros del panel">
         <button class="dev-filter active" data-dev-filter="all">Todo</button>
@@ -373,6 +373,8 @@
           <select id="dev-base-slot" aria-label="Pedestal de base">
             <option value="0">Pedestal 1</option><option value="1">Pedestal 2</option><option value="2">Pedestal 3</option>
             <option value="3">Pedestal 4</option><option value="4">Pedestal 5</option><option value="5">Pedestal 6</option>
+            <option value="6">Pedestal 7 · Renacimiento 1</option><option value="7">Pedestal 8 · Renacimiento 2</option><option value="8">Pedestal 9 · Renacimiento 3</option>
+            <option value="9">Pedestal 10 · Renacimiento 4</option><option value="10">Pedestal 11 · Renacimiento 5</option><option value="11">Pedestal 12 · Renacimiento 6</option>
           </select>
           <select id="dev-base-mutation" aria-label="Mutación del pedestal">
             <option value="normal">Normal</option><option value="golden">✨ Dorado</option><option value="cosmic">🌠 Cósmico</option><option value="solar">🌅 Solar</option>
@@ -396,9 +398,9 @@
           <button class="dev-action-btn" data-admin-strength="10000">+10,000 💪</button>
           <button class="dev-action-btn" data-admin-strength="500000">+500,000 💪</button>
           <button class="dev-action-btn" data-admin-strength="5000000">+5,000,000 💪 (Etapa 20)</button>
-          <button id="dev-max-weight" class="dev-action-btn">🏋️ Equipar Pesa Nv. 8 Máx</button>
+          <button id="dev-max-weight" class="dev-action-btn">🏋️ Equipar Pesa Nv. 15 Máx</button>
           <button id="dev-add-rebirth" class="dev-action-btn">🔄 +1 Renacimiento</button>
-          <button id="admin-max-rebirth" class="dev-action-btn">👑 Renacimiento Máx (5/5)</button>
+          <button id="admin-max-rebirth" class="dev-action-btn">👑 Renacimiento Máx (6/6)</button>
           <button id="dev-complete-quests" class="dev-action-btn">📜 Completar Misiones</button>
           <button id="admin-complete-achievements" class="dev-action-btn">🏆 Desbloquear Todos los Logros</button>
         </div>

@@ -18,8 +18,8 @@ import {
 // ============================================================
 // ESTADO
 // ============================================================
-const REBIRTH_MULT = [1.0, 1.5, 2.0, 3.0, 4.5, 6.5];
-const MAX_REBIRTH = 5;
+const REBIRTH_MULT = [1.0, 1.5, 2.0, 3.0, 4.5, 6.5, 8.5];
+const MAX_REBIRTH = 6;
 const MAX_INVENTORY_CAP = 25;
 const WEIGHT_TIERS = [
   { tier: 1, name: "Pesa de Cartón", gain: 2, cost: 0, color: 0xc89b62, scale: 0.82 },
@@ -71,7 +71,8 @@ const REBIRTH_LEVELS = [
   { level: 2, cost: 90000, brainrotId: 'rizz', name: 'Mago del Rizz', mult: 2.0, aura: 0xa855f7 },
   { level: 3, cost: 450000, brainrotId: 'kingrat', name: 'Rey Rata Dorada', mult: 3.0, aura: 0xffd700 },
   { level: 4, cost: 2200000, brainrotId: 'neondragon', name: 'Dragón de Neón (Épico)', mult: 4.5, aura: 0xdc2626 },
-  { level: 5, cost: 10000000, brainrotId: 'abyssalkraken', name: 'Kraken Abisal (Mítico)', mult: 6.5, aura: 0x67e8f9 }
+  { level: 5, cost: 10000000, brainrotId: 'abyssalkraken', name: 'Kraken Abisal (Mítico)', mult: 6.5, aura: 0x67e8f9 },
+  { level: 6, cost: 50000000, brainrotId: 'voiddragon', name: 'Dragón del Vacío (Mítico)', mult: 8.5, aura: 0x22d3ee }
 ];
 
 const SAVE_KEY = 'lanza-orbes-brainrots-save-v2';
@@ -286,7 +287,9 @@ for (let i = 0; i < 16; i++) {
   scene.add(cloud);
 }
 
+const BASE_SECOND_FLOOR_Y = 3.6;
 const myBaseSlots = [];
+let myBaseWalkable = null;
 
 const STAGE_COUNT = 20;
 const STAGE_LENGTH = 9.5;
@@ -346,7 +349,7 @@ function buildWorld() {
   // Suelo verde césped estilo Roblox
   const grassTex = makeGrassTexture();
   const baseAreaFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(130, 2, mapLength),
+    new THREE.BoxGeometry(158, 2, mapLength),
     new THREE.MeshStandardMaterial({ map: grassTex, color: 0x4ade80, roughness: 0.95 })
   );
   baseAreaFloor.position.set(0, -1, mapCenterZ);
@@ -386,18 +389,18 @@ function buildWorld() {
     world.add(battlements);
   }
 
-  addWall(-63, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(-63, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(63, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(63, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(0, mapSouthZ, 126, wallHeight, 1);
-  addBattlements(0, mapSouthZ - 0.6, 126, 1);
-  addWall(0, mapNorthZ, 126, wallHeight, 1);
-  addBattlements(0, mapNorthZ + 0.6, 126, 1);
+  addWall(-77, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(-77, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(77, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(77, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(0, mapSouthZ, 154, wallHeight, 1);
+  addBattlements(0, mapSouthZ - 0.6, 154, 1);
+  addWall(0, mapNorthZ, 154, wallHeight, 1);
+  addBattlements(0, mapNorthZ + 0.6, 154, 1);
 
   const towerPos = [
-    [-63, mapNorthZ], [63, mapNorthZ],
-    [-63, mapSouthZ], [63, mapSouthZ]
+    [-77, mapNorthZ], [77, mapNorthZ],
+    [-77, mapSouthZ], [77, mapSouthZ]
   ];
   for (const [tx, tz] of towerPos) {
     const tower = new THREE.Group();
@@ -772,6 +775,88 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   group.position.set(x, 0, z);
   group.rotation.y = rotY;
 
+  if (isMine) {
+    myBaseWalkable = { x, z, cos: Math.cos(rotY), sin: Math.sin(rotY) };
+    const deck = new THREE.Mesh(
+      new THREE.BoxGeometry(13, 0.36, 12),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x164e63,
+        emissive: 0x0891b2,
+        emissiveIntensity: 0.35,
+        metalness: 0.35,
+        roughness: 0.32,
+        transparent: true,
+        opacity: 0.82
+      })
+    );
+    deck.position.y = BASE_SECOND_FLOOR_Y - 0.18;
+    deck.receiveShadow = true;
+    group.add(deck);
+
+    const neonMaterial = new THREE.MeshStandardMaterial({
+      color: 0x67e8f9,
+      emissive: 0x06b6d4,
+      emissiveIntensity: 0.9,
+      metalness: 0.2,
+      roughness: 0.25
+    });
+    const addRail = (width, height, depth, position, rotationZ = 0) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), neonMaterial);
+      rail.position.set(...position);
+      rail.rotation.z = rotationZ;
+      rail.castShadow = true;
+      group.add(rail);
+    };
+    const railHeight = BASE_SECOND_FLOOR_Y + 0.62;
+    addRail(12.4, 0.12, 0.12, [0, railHeight, -5.9]);
+    addRail(12.4, 0.12, 0.12, [0, railHeight, 5.9]);
+    addRail(0.12, 0.12, 11.8, [-6.4, railHeight, 0]);
+    addRail(0.12, 0.12, 11.8, [6.4, railHeight, 0]);
+    for (const railX of [-6.35, 6.35]) {
+      for (let railZ = -5.9; railZ <= 5.9; railZ += 2.35) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.12), neonMaterial);
+        post.position.set(railX, BASE_SECOND_FLOOR_Y + 0.5, railZ);
+        group.add(post);
+      }
+    }
+    for (const railZ of [-5.9, 5.9]) {
+      for (let railX = -6.2; railX <= 6.2; railX += 2.4) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.12), neonMaterial);
+        post.position.set(railX, BASE_SECOND_FLOOR_Y + 0.5, railZ);
+        group.add(post);
+      }
+    }
+
+    const stairMaterial = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
+    const stairStartX = -6.0;
+    const stairStepDepth = 0.8;
+    const stairAngle = Math.atan2(BASE_SECOND_FLOOR_Y, 4.8);
+    for (let stepIndex = 0; stepIndex < 6; stepIndex++) {
+      const height = (stepIndex + 1) * 0.6;
+      const step = new THREE.Mesh(
+        new THREE.BoxGeometry(stairStepDepth, height, 1.35),
+        stairMaterial
+      );
+      step.position.set(stairStartX + stepIndex * stairStepDepth + stairStepDepth / 2, height / 2, -5.15);
+      step.castShadow = true;
+      step.receiveShadow = true;
+      group.add(step);
+    }
+
+    const ramp = new THREE.Mesh(
+      new THREE.BoxGeometry(5.15, 0.16, 0.82),
+      new THREE.MeshStandardMaterial({ color: 0x0e7490, emissive: 0x0891b2, emissiveIntensity: 0.22, roughness: 0.4 })
+    );
+    ramp.position.set(-3.6, BASE_SECOND_FLOOR_Y / 2, -3.8);
+    ramp.rotation.z = stairAngle;
+    ramp.receiveShadow = true;
+    group.add(ramp);
+
+    for (const railZ of [-5.92, -4.38, -4.28, -3.32]) {
+      addRail(5.15, 0.12, 0.12, [-3.6, 1.9, railZ], stairAngle);
+    }
+  }
+
   const pad = new THREE.Mesh(
     new THREE.BoxGeometry(13, 0.35, 12),
     new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.6 })
@@ -789,7 +874,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
 
   const hexStr = '#' + color.toString(16).padStart(6, '0');
   const sign = createBillboard(label, isMine ? 'Tus Brainrots' : 'Base', hexStr);
-  sign.position.set(0, 4.0, -5.0);
+  sign.position.set(0, isMine ? 7.2 : 4.0, -5.0);
   group.add(sign);
 
   if (isMine) myBaseSignSprite = sign;
@@ -798,27 +883,57 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
     [-3.8, -2.0], [0, -2.0], [3.8, -2.0],
     [-3.8, 2.0],  [0, 2.0],  [3.8, 2.0]
   ];
-  for (const [sx, sz] of slotOffsets) {
-    const ped = new THREE.Mesh(
+  const addPedestal = (sx, sz, floorY, unlockRebirth) => {
+    const pedestal = new THREE.Mesh(
       new THREE.CylinderGeometry(0.95, 1.15, 0.6, 16),
       new THREE.MeshStandardMaterial({ color: 0x0f172a })
     );
-    ped.position.set(sx, 0.6, sz);
-    group.add(ped);
+    pedestal.position.set(sx, floorY + 0.6, sz);
+    pedestal.castShadow = true;
+    group.add(pedestal);
 
-    if (isMine) {
-      const localVec = new THREE.Vector3(sx, 1.6, sz);
-      localVec.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
-      myBaseSlots.push({
-        worldPos: new THREE.Vector3(x + localVec.x, 1.6, z + localVec.z),
-        occupiedBy: null,
-        mesh: null,
-        tag: null
-      });
+    if (!isMine) return;
+    const localVec = new THREE.Vector3(sx, floorY + 1.6, sz);
+    localVec.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+    myBaseSlots.push({
+      worldPos: new THREE.Vector3(x + localVec.x, localVec.y, z + localVec.z),
+      unlockRebirth,
+      occupiedBy: null,
+      mesh: null,
+      tag: null,
+      lockTag: null
+    });
+  };
+
+  for (const [sx, sz] of slotOffsets) addPedestal(sx, sz, 0, 0);
+  if (isMine) {
+    for (const [index, [sx, sz]] of slotOffsets.entries()) {
+      addPedestal(sx, sz, BASE_SECOND_FLOOR_Y, index + 1);
     }
   }
 
   return group;
+}
+
+function getGroundSurface(x, z, previousGroundY) {
+  if (!myBaseWalkable) return { height: 0, type: 'ground' };
+  const dx = x - myBaseWalkable.x;
+  const dz = z - myBaseWalkable.z;
+  const localX = dx * myBaseWalkable.cos - dz * myBaseWalkable.sin;
+  const localZ = dx * myBaseWalkable.sin + dz * myBaseWalkable.cos;
+
+  if (localX >= -6.0 && localX <= -1.2 && localZ >= -5.85 && localZ <= -4.45) {
+    const stepIndex = Math.min(5, Math.floor((localX + 6.0) / 0.8));
+    return { height: (stepIndex + 1) * 0.6, type: 'stairs' };
+  }
+  if (localX >= -6.0 && localX <= -1.2 && localZ >= -4.22 && localZ <= -3.38) {
+    const height = THREE.MathUtils.clamp((localX + 6.0) / 4.8, 0, 1) * BASE_SECOND_FLOOR_Y;
+    return { height, type: 'ramp' };
+  }
+  if (previousGroundY >= BASE_SECOND_FLOOR_Y - 0.4 && Math.abs(localX) <= 6.35 && Math.abs(localZ) <= 5.85) {
+    return { height: BASE_SECOND_FLOOR_Y, type: 'platform' };
+  }
+  return { height: 0, type: 'ground' };
 }
 
 // ============================================================
@@ -1254,6 +1369,7 @@ let autoTimer = 0;
 let hudRefreshTimer = 0;
 let autosaveTimer = 0;
 let playerVelY = 0;
+let groundY = 0;
 let criticalSpinTimer = 0;
 let criticalSpinStartY = 0;
 
@@ -1676,10 +1792,35 @@ function itemTagSub(item) {
 }
 
 function freeBaseSlot() {
-  return myBaseSlots.find(s => !s.occupiedBy) ?? null;
+  return myBaseSlots.find(slot => state.rebirth >= slot.unlockRebirth && !slot.occupiedBy) ?? null;
+}
+
+function getUnlockedBaseSlots() {
+  return myBaseSlots.filter(slot => state.rebirth >= slot.unlockRebirth);
+}
+
+function refreshBaseSlotLocks() {
+  for (const slot of myBaseSlots) {
+    const unlocked = state.rebirth >= slot.unlockRebirth;
+    if (unlocked && slot.lockTag) {
+      scene.remove(slot.lockTag);
+      slot.lockTag.material?.map?.dispose();
+      slot.lockTag.material?.dispose();
+      slot.lockTag = null;
+    } else if (!unlocked && !slot.lockTag) {
+      const tag = createBillboard(`🔒 Renacimiento ${slot.unlockRebirth}`, 'Pedestal bloqueado', '#fca5a5');
+      tag.scale.set(2.5, 0.75, 1);
+      tag.position.set(slot.worldPos.x, slot.worldPos.y + 1.35, slot.worldPos.z);
+      slot.lockTag = tag;
+      scene.add(tag);
+    }
+  }
+  const equipBestButton = document.getElementById('btn-equip-best');
+  if (equipBestButton) equipBestButton.textContent = `⚡ Equipar Mejores (${getUnlockedBaseSlots().length})`;
 }
 
 function setSlotItem(slot, item) {
+  if (!slot || (item && state.rebirth < slot.unlockRebirth)) return;
   if (slot.mesh) {
     scene.remove(slot.mesh);
     slot.mesh.geometry?.dispose();
@@ -2703,6 +2844,7 @@ function sellFromBase(slotIndex) {
 function renderInventory() {
   const grid = document.getElementById('inventory-grid');
   if (!grid) return;
+  refreshBaseSlotLocks();
   grid.innerHTML = '';
 
   const capLabel = document.getElementById('inv-cap-label');
@@ -2757,20 +2899,21 @@ function renderInventory() {
 }
 
 function equipBestBrainrots() {
+  const unlockedSlots = getUnlockedBaseSlots();
   const owned = [
-    ...myBaseSlots.map(slot => slot.occupiedBy).filter(Boolean),
+    ...unlockedSlots.map(slot => slot.occupiedBy).filter(Boolean),
     ...state.inventory
   ].sort((a, b) => itemIncome(b) - itemIncome(a));
-  const equipped = owned.slice(0, myBaseSlots.length);
-  state.inventory = owned.slice(myBaseSlots.length);
+  const equipped = owned.slice(0, unlockedSlots.length);
+  state.inventory = owned.slice(unlockedSlots.length);
 
-  for (const slot of myBaseSlots) setSlotItem(slot, null);
-  equipped.forEach((item, index) => setSlotItem(myBaseSlots[index], item));
+  for (const slot of unlockedSlots) setSlotItem(slot, null);
+  equipped.forEach((item, index) => setSlotItem(unlockedSlots[index], item));
 
   updatePassiveIncome();
   renderInventory();
   updateHUD();
-  showAnnouncement('⚡ ¡Tus 6 mejores Brainrots han sido equipados en Tu Base!');
+  showAnnouncement(`⚡ ¡Tus ${unlockedSlots.length} mejores Brainrots han sido equipados en Tu Base!`);
   saveProgress();
 }
 
@@ -2801,6 +2944,7 @@ function updateDevStatus() {
 }
 
 function updateHUD() {
+  refreshBaseSlotLocks();
   document.getElementById('coins').textContent = Math.floor(state.coins).toLocaleString();
 
   const shopCap = document.getElementById('shop-inv-cap');
@@ -3592,7 +3736,7 @@ document.getElementById('dev-aerial-camera').addEventListener('click', event => 
 document.querySelectorAll('[data-admin-teleport]').forEach(button => button.addEventListener('click', () => {
   const destinations = { plaza: [0, 0, 9], launch: [0, 0, -2], stage11: [0, 0, -99], stage20: [0, 0, -194] };
   const destination = destinations[button.dataset.adminTeleport];
-  if (destination) { player.position.set(...destination); playerVelY = 0; }
+  if (destination) { player.position.set(...destination); groundY = 0; playerVelY = 0; }
 }));
 document.getElementById('dev-add-rebirth')?.addEventListener('click', () => {
   if (state.rebirth < MAX_REBIRTH) state.rebirth++;
@@ -3656,7 +3800,7 @@ window.addEventListener('keydown', e => {
   }
   if (e.code === 'Space') {
     e.preventDefault();
-    if (!e.repeat && !document.querySelector('.modal:not(.hidden)') && player.position.y <= 0) {
+    if (!e.repeat && !document.querySelector('.modal:not(.hidden)') && player.position.y <= groundY + 0.05 && playerVelY <= 0) {
       playerVelY = 13.5 * (adminLunarGravity ? 1.8 : 1);
       playTone(300, 'sine', 0.12);
     }
@@ -3744,6 +3888,7 @@ document.getElementById('buy-inventory').onclick = () => {
 // LOOP PRINCIPAL
 // ============================================================
 buildWorld();
+refreshBaseSlotLocks();
 initQuests();
 if (restoredQuests) {
   const allowedTypes = new Set(['throws', 'stage', 'collection']);
@@ -3803,6 +3948,7 @@ function setAdPaused(paused) {
 
 function resetCharacter() {
   player.position.set(0, 0, -2);
+  groundY = 0;
   player.rotation.y = 0;
   player.rotation.x = 0;
   playerVelY = 0;
@@ -3879,7 +4025,7 @@ function animate() {
       player.rotation.y += diff * Math.min(1, dt * 16);
     }
     // Animación de balanceo fluido de brazos y piernas al caminar (solo en tierra)
-    if (player.position.y <= 0) {
+    if (player.position.y <= groundY + 0.05 && playerVelY <= 0) {
       const swing = Math.sin(performance.now() * 0.05);
       leftArm.rotation.y = swing * 0.15;
       legs.forEach(leg => leg.rotation.y = swing * 0.15);
@@ -3887,19 +4033,33 @@ function animate() {
   }
 
   // Limites del mapa central (plaza ampliada): el jugador se mantiene dentro del area jugable
-  const MAP_MIN_X = -62.5;
-  const MAP_MAX_X = 62.5;
+  const MAP_MIN_X = -76.5;
+  const MAP_MAX_X = 76.5;
   const MAP_MIN_Z = -378;
   const MAP_MAX_Z = 49;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 
-  if (player.position.y > 0 || playerVelY > 0) {
+  const wasGrounded = player.position.y <= groundY + 0.05 && playerVelY <= 0;
+  const groundSurface = getGroundSurface(player.position.x, player.position.z, groundY);
+  const canFollowSurface = wasGrounded && (
+    groundSurface.type === 'ramp' ||
+    (groundSurface.type === 'stairs' && Math.abs(groundSurface.height - groundY) <= 0.61) ||
+    (groundSurface.type === 'platform' && groundY >= BASE_SECOND_FLOOR_Y - 0.4)
+  );
+  if (canFollowSurface) {
+    player.position.y = groundSurface.height;
+    playerVelY = 0;
+  } else if (player.position.y > groundSurface.height || playerVelY > 0) {
     playerVelY -= 34 * (adminLunarGravity ? 0.35 : 1) * dt;
-    player.position.y = Math.max(0, player.position.y + playerVelY * dt);
-    if (player.position.y === 0) playerVelY = 0;
+    player.position.y = Math.max(groundSurface.height, player.position.y + playerVelY * dt);
+    if (player.position.y <= groundSurface.height) playerVelY = 0;
+  } else {
+    player.position.y = groundSurface.height;
+    playerVelY = 0;
   }
-  const airborne = player.position.y > 0;
+  groundY = groundSurface.height;
+  const airborne = player.position.y > groundY + 0.05;
   isMoving ||= airborne;
   bodyMesh.rotation.x = charging ? -0.12 : airborne ? -0.08 : 0;
   leftArm.rotation.x = airborne ? -0.9 : 0;
@@ -4167,7 +4327,7 @@ function updateGymZones(dt) {
   dumbbell.visible = insideAnyGym;
 
   if (insideAnyGym) {
-    if (!charging && player.position.y <= 0) {
+    if (!charging && player.position.y <= groundY + 0.05 && playerVelY <= 0) {
       throwArm.rotation.x = -0.85 + Math.sin(performance.now() * 0.012) * 0.55;
     }
     gymTrainTimer += dt;

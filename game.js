@@ -284,6 +284,9 @@ const myBaseSlots = [];
 const STAGE_COUNT = 20;
 const STAGE_LENGTH = 9.5;
 const LANE_START_Z = -4;
+const LAUNCH_ZONE_CENTER_Z = -2;
+const LAUNCH_BARRIER_LOCAL_Z = -4.5;
+const LAUNCH_WALK_LIMIT_Z = LAUNCH_ZONE_CENTER_Z + LAUNCH_BARRIER_LOCAL_Z + 0.55;
 const stageTiles = [];
 const stageFlashTimers = new Map();
 const STAGE_BIOMES = [
@@ -607,7 +610,7 @@ function buildWorld() {
 
   // ---------- ZONA DE LANZAMIENTO ----------
   launchZoneGroup = new THREE.Group();
-  launchZoneGroup.position.set(0, 0, -2);
+  launchZoneGroup.position.set(0, 0, LAUNCH_ZONE_CENTER_Z);
 
   const zoneMat = new THREE.MeshStandardMaterial({
     color: 0x1e3a5f,
@@ -638,6 +641,27 @@ function buildWorld() {
       color: 0xffd700, emissive: 0xffb800, emissiveIntensity: 1.4
     }));
     p.position.set(cx, 0.53, cz); zoneBorder.add(p);
+  }
+  const forceField = new THREE.Mesh(
+    new THREE.BoxGeometry(25.8, 2.45, 0.18),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x38bdf8,
+      emissive: 0x06b6d4,
+      emissiveIntensity: 1.65,
+      transparent: true,
+      opacity: 0.3,
+      metalness: 0.28,
+      roughness: 0.16,
+      depthWrite: false
+    })
+  );
+  forceField.position.set(0, 1.28, LAUNCH_BARRIER_LOCAL_Z);
+  launchZoneGroup.add(forceField);
+  const barrierGlowMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.9 });
+  for (const y of [0.12, 2.47]) {
+    const glowRail = new THREE.Mesh(new THREE.BoxGeometry(26, 0.1, 0.28), barrierGlowMaterial);
+    glowRail.position.set(0, y, LAUNCH_BARRIER_LOCAL_Z);
+    launchZoneGroup.add(glowRail);
   }
   launchZoneGroup.add(zoneBorder);
   world.add(launchZoneGroup);
@@ -1858,7 +1882,7 @@ function blockThrowIfStorageFull() {
 // ============================================================
 // LANZAMIENTO
 // ============================================================
-function throwOrbs(charge, { adminFree = false } = {}) {
+function throwOrbs(charge, { adminFree = false, targetStageOverride = null } = {}) {
   if (!adminFree && !isInLaunchZone()) {
     showLaunchZoneWarning();
     return;
@@ -1873,11 +1897,18 @@ function throwOrbs(charge, { adminFree = false } = {}) {
   const exactStage = getExactStageForStrength();
   const stageDistance = (exactStage - 1) * STAGE_LENGTH * profile.rangeFactor;
   const finalStageExtension = exactStage >= STAGE_COUNT ? STAGE_LENGTH * profile.rangeFactor : 0;
-  const targetDistance = adminFree ? STAGE_COUNT * STAGE_LENGTH : Math.min(STAGE_COUNT * STAGE_LENGTH, stageDistance + finalStageExtension);
+  const selectedStageDistance = targetStageOverride === null ? 0 : targetStageOverride === STAGE_COUNT
+    ? STAGE_COUNT * STAGE_LENGTH
+    : (targetStageOverride - 0.5) * STAGE_LENGTH;
+  const targetDistance = targetStageOverride !== null
+    ? selectedStageDistance
+    : adminFree ? STAGE_COUNT * STAGE_LENGTH : Math.min(STAGE_COUNT * STAGE_LENGTH, stageDistance + finalStageExtension);
   const start = player.position.clone().add(new THREE.Vector3(0, 1.5, -0.8));
-  const targetZ = Math.min(start.z - 1, LANE_START_Z - targetDistance);
+  const targetZ = targetStageOverride !== null
+    ? LANE_START_Z - targetDistance
+    : Math.min(start.z - 1, LANE_START_Z - targetDistance);
   const distance = start.z - targetZ;
-  const flightTime = adminFree ? 0.25 : Math.max(1.5, Math.sqrt(distance / 25));
+  const flightTime = adminFree && targetStageOverride === null ? 0.25 : Math.max(1.5, Math.sqrt(Math.abs(distance) / 25));
   const initialVelocityY = (0.45 - start.y + 14 * flightTime * flightTime) / flightTime;
   const critical = profile.luckMultiplier > 1;
 
@@ -2741,6 +2772,29 @@ function equipBestBrainrots() {
 // ============================================================
 // HUD
 // ============================================================
+function updateDevStatus() {
+  const status = document.getElementById('dev-active-status');
+  if (!status) return;
+  const now = performance.now();
+  const active = [];
+  if (adminEventUntil > now) {
+    const remaining = Math.ceil((adminEventUntil - now) / 1000);
+    if (adminEventLuckMultiplier > 1) active.push(`Suerte x${adminEventLuckMultiplier} (${remaining}s)`);
+    if (adminIncomeMultiplier > 1) active.push(`Hora Millonaria x${adminIncomeMultiplier} (${remaining}s)`);
+    if (adminStrengthMultiplier > 1) active.push(`Fuerza x${adminStrengthMultiplier} (${remaining}s)`);
+  }
+  if (adminOrbRainUntil > now) active.push(`Lluvia de Orbes (${Math.ceil((adminOrbRainUntil - now) / 1000)}s)`);
+  if (developerLuckUntil > now) active.push(`Suerte x${developerLuckMultiplier} (${Math.ceil((developerLuckUntil - now) / 1000)}s)`);
+  if (state.luckBoostUntil > now) active.push(`Suerte x2 (${Math.ceil((state.luckBoostUntil - now) / 1000)}s)`);
+  if (state.climateRemaining > 0) active.push(state.climate === 'cosmic' ? 'Lluvia de Estrellas' : state.climate === 'solar' ? 'Hora Dorada' : 'Evento climático');
+  const speed = adminSpeedMultiplier * (state.movementSpeedBoost ? 2 : 1);
+  if (speed > 1) active.push(`Velocidad x${speed}`);
+  if (adminLunarGravity) active.push('Gravedad Lunar');
+  if (creatorAuraActive) active.push('Aura Arcoíris');
+  if (adminAerialCamera) active.push('Cámara Aérea');
+  status.textContent = active.length ? active.join(' · ') : 'Sin eventos ni poderes activos.';
+}
+
 function updateHUD() {
   document.getElementById('coins').textContent = Math.floor(state.coins).toLocaleString();
 
@@ -2775,6 +2829,7 @@ function updateHUD() {
   updateStatsHUD();
   updateLuckBoostPill();
   renderAchievements();
+  updateDevStatus();
 }
 
 function updateStatsHUD() {
@@ -3097,6 +3152,8 @@ let adminOrbRainUntil = 0;
 let adminOrbRainTimer = 0;
 let adminSpeedMultiplier = 1;
 let adminLunarGravity = false;
+let adminTeleportOverride = false;
+let adminAerialCamera = false;
 let creatorAuraActive = false;
 let creatorAuraMesh = null;
 let broadcastTimer = null;
@@ -3348,6 +3405,33 @@ function updateAdminEvents(dt) {
   }
 }
 
+document.getElementById('dev-stop-buffs').addEventListener('click', () => {
+  adminEventUntil = 0;
+  adminEventLuckMultiplier = 1;
+  adminIncomeMultiplier = 1;
+  adminStrengthMultiplier = 1;
+  adminOrbRainUntil = 0;
+  adminOrbRainTimer = 0;
+  developerLuckUntil = 0;
+  developerLuckMultiplier = 1;
+  state.luckBoostUntil = 0;
+  state.movementSpeedBoost = false;
+  adminSpeedMultiplier = 1;
+  adminLunarGravity = false;
+  const gravityToggle = document.querySelector('[data-admin-gravity]');
+  if (gravityToggle) gravityToggle.textContent = '🌙 Gravedad Lunar (Súper Salto)';
+  creatorAuraActive = false;
+  if (creatorAuraMesh) creatorAuraMesh.visible = false;
+  state.climate = 'clear';
+  state.climateRemaining = 0;
+  climateCycleTimer = 0;
+  applyClimateVisual();
+  updatePassiveIncome();
+  updateHUD();
+  saveProgress();
+  showAnnouncement('⏹️ Todos los buffs y eventos fueron apagados.');
+});
+
 function grantSelectedBrainrots() {
   const brainrot = brainrotById[document.getElementById('dev-brainrot-select')?.value];
   if (!brainrot) return false;
@@ -3377,11 +3461,44 @@ function grantSelectedBrainrots() {
 }
 
 document.querySelectorAll('[data-admin-event]').forEach(button => button.addEventListener('click', () => activateAdminEvent(button.dataset.adminEvent)));
-document.querySelectorAll('[data-admin-coins]').forEach(button => button.addEventListener('click', () => {
-  const amount = Number(button.dataset.adminCoins);
-  state.coins = amount >= 999000000000 ? 999000000000 : state.coins + amount;
+const testStageSelect = document.getElementById('dev-test-stage');
+for (let stage = 1; stage <= STAGE_COUNT; stage++) {
+  const option = document.createElement('option');
+  option.value = String(stage);
+  option.textContent = stage === STAGE_COUNT ? `Etapa ${stage} - 190m` : `Etapa ${stage}`;
+  testStageSelect.appendChild(option);
+}
+document.getElementById('dev-test-stage-launch').addEventListener('click', () => {
+  const stage = Number(testStageSelect.value);
+  if (!Number.isInteger(stage) || stage < 1 || stage > STAGE_COUNT) {
+    showAnnouncement('🎯 Selecciona una etapa antes de lanzar.');
+    return;
+  }
+  if (isStorageCompletelyFull()) {
+    showAnnouncement('🎒 Libera un espacio para probar recompensas de etapa.');
+    return;
+  }
+  throwOrbs(1, { adminFree: true, targetStageOverride: stage });
+});
+document.getElementById('dev-add-custom-coins').addEventListener('click', () => {
+  const amount = Math.floor(Number(document.getElementById('dev-custom-coins').value));
+  if (!Number.isSafeInteger(amount) || amount < 0) {
+    showAnnouncement('💰 Introduce una cantidad válida de monedas.');
+    return;
+  }
+  state.coins += amount;
   updateHUD(); saveProgress();
-}));
+});
+document.getElementById('dev-reset-coins').addEventListener('click', () => {
+  state.coins = 50;
+  updateHUD(); saveProgress();
+  showAnnouncement('🔄 Monedas reiniciadas a 50.');
+});
+document.getElementById('dev-coin-rain').addEventListener('click', () => {
+  state.coins += 1000000;
+  updateHUD(); saveProgress();
+  showAdminBroadcast('🎉 LLUVIA DE MONEDAS · +1,000,000 💰');
+});
 document.querySelectorAll('[data-admin-strength]').forEach(button => button.addEventListener('click', () => {
   state.strength += Number(button.dataset.adminStrength);
   updateHUD(); saveProgress();
@@ -3398,12 +3515,6 @@ document.getElementById('dev-spawn-brainrot').addEventListener('click', () => {
     showBrainrotPreview(new THREE.Vector3(player.position.x + 2.2, 0, player.position.z - 1.5), brainrot, variant === 'cosmic' || variant === 'solar' ? variant : null, variant === 'golden');
     showAnnouncement(`🛠️ Invocado: ${itemLabel({ id: brainrot.id, golden: variant === 'golden', mutation: variant === 'cosmic' || variant === 'solar' ? variant : null })}`);
   }
-});
-document.getElementById('admin-spawn-server').addEventListener('click', () => {
-  if (grantSelectedBrainrots()) showAnnouncement('🎁 Regalo aplicado a esta instancia local.');
-});
-document.getElementById('admin-spawn-global').addEventListener('click', () => {
-  if (grantSelectedBrainrots()) showAnnouncement('🌐 Simulación global aplicada solo en esta instancia.');
 });
 document.getElementById('admin-fill-base').addEventListener('click', () => {
   const secrets = BRAINROTS.filter(brainrot => brainrot.tier === 'Secreto');
@@ -3450,6 +3561,26 @@ document.querySelector('[data-admin-aura]')?.addEventListener('click', () => {
   }
   if (creatorAuraMesh) creatorAuraMesh.visible = creatorAuraActive;
 });
+document.getElementById('dev-apply-pedestal-mutation').addEventListener('click', () => {
+  const slot = myBaseSlots[Number(document.getElementById('dev-base-slot').value)];
+  if (!slot?.occupiedBy) {
+    showAnnouncement('🧬 Ese pedestal está vacío. Coloca un Brainrot primero.');
+    return;
+  }
+  const variant = document.getElementById('dev-base-mutation').value;
+  setSlotItem(slot, {
+    ...slot.occupiedBy,
+    golden: variant === 'golden',
+    mutation: variant === 'cosmic' || variant === 'solar' ? variant : null
+  });
+  updatePassiveIncome(); updateHUD(); saveProgress();
+  showAnnouncement(`✨ Mutación aplicada al Pedestal ${Number(document.getElementById('dev-base-slot').value) + 1}.`);
+});
+document.getElementById('dev-aerial-camera').addEventListener('click', event => {
+  adminAerialCamera = !adminAerialCamera;
+  event.currentTarget.textContent = `🎥 Cámara Aérea: ${adminAerialCamera ? 'ON' : 'OFF'}`;
+  updateDevStatus();
+});
 document.querySelectorAll('[data-admin-teleport]').forEach(button => button.addEventListener('click', () => {
   const destinations = { plaza: [0, 0, 9], launch: [0, 0, -2], stage11: [0, 0, -99], stage20: [0, 0, -194] };
   const destination = destinations[button.dataset.adminTeleport];
@@ -3470,23 +3601,6 @@ document.getElementById('admin-complete-achievements').addEventListener('click',
   state.achievements = new Set(ACHIEVEMENTS.map(achievement => achievement.id));
   renderAchievements(); updatePassiveIncome(); updateHUD(); saveProgress();
 });
-document.querySelectorAll('[data-admin-local]').forEach(button => button.addEventListener('click', () => {
-  const action = button.dataset.adminLocal;
-  if (action === 'jump') { playerVelY = 26; playTone(420, 'sine', 0.2); }
-  else if (action === 'coins') state.coins += 500000;
-  else if (action === 'brainrot') grantSelectedBrainrots();
-  showAnnouncement(action === 'bring' ? 'ℹ️ No hay lista de jugadores de sala conectada; solo está disponible tu avatar.' : '🏠 Acción aplicada únicamente al jugador local.');
-  updateHUD(); saveProgress();
-}));
-document.querySelectorAll('[data-admin-global]').forEach(button => button.addEventListener('click', () => {
-  const action = button.dataset.adminGlobal;
-  if (action === 'message') showAdminBroadcast(document.getElementById('admin-global-msg').value.trim() || '📢 Mensaje global simulado');
-  else if (action === 'event') activateAdminEvent('global');
-  else if (action === 'coins') { state.coins += 1000000; updateHUD(); saveProgress(); }
-  else if (action === 'brainrot') grantSelectedBrainrots();
-  showAnnouncement('🌐 Simulación local: ningún otro servidor recibe esta acción.');
-}));
-
 document.querySelectorAll('.close-btn').forEach(btn => {
   btn.onclick = () => {
     const modal = document.getElementById(btn.dataset.close);
@@ -3941,9 +4055,12 @@ function animate() {
      player.position.y + 9.5,
      player.position.z + 16
    );
-   const camTarget = camFollowTarget
-     ? new THREE.Vector3(camFollowTarget.x, camFollowTarget.y + 6, camFollowTarget.z + 12)
-     : baseCamTarget;
+   const aerialCamTarget = new THREE.Vector3(0, 155, -99);
+   const camTarget = adminAerialCamera
+     ? aerialCamTarget
+     : camFollowTarget
+       ? new THREE.Vector3(camFollowTarget.x, camFollowTarget.y + 6, camFollowTarget.z + 12)
+       : baseCamTarget;
   if (shakeTime > 0) {
     shakeTime -= dt;
     const shakeStrength = Math.min(1, shakeTime / 0.5);
@@ -3951,9 +4068,11 @@ function animate() {
     camTarget.y += Math.cos(performance.now() * 0.038) * 0.1 * shakeStrength;
   }
   camera.position.lerp(camTarget, Math.min(1, dt * 3 * cameraSensitivity));
-  const desiredLookTarget = camFollowTarget
-    ? camFollowTarget.clone()
-    : new THREE.Vector3(player.position.x, player.position.y + 1.5, player.position.z - 4);
+  const desiredLookTarget = adminAerialCamera
+    ? new THREE.Vector3(0, 0, -99)
+    : camFollowTarget
+      ? camFollowTarget.clone()
+      : new THREE.Vector3(player.position.x, player.position.y + 1.5, player.position.z - 4);
   cameraLookTarget ??= desiredLookTarget.clone();
   cameraLookTarget.lerp(desiredLookTarget, Math.min(1, dt * 5));
   camera.lookAt(cameraLookTarget);

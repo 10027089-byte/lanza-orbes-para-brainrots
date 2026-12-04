@@ -2640,10 +2640,12 @@ function runRareReveal(brainrot, badge) {
     const nameEl = document.getElementById('rare-name');
     const chanceEl = document.getElementById('rare-chance');
     const incomeEl = document.getElementById('rare-income');
+    const brainrotIcon = document.getElementById('rare-brainrot-icon');
     const particles = document.getElementById('rare-particles');
     overlay.style.setProperty('--rare-color', brainrot.color);
     overlay.classList.remove('hidden', 'revealed');
     if (particles) particles.innerHTML = '';
+    if (brainrotIcon) brainrotIcon.textContent = brainrot.emoji ?? '❔';
     if (tierEl) tierEl.textContent = badge;
     if (nameEl) nameEl.textContent = '';
     if (chanceEl) chanceEl.textContent = '';
@@ -2662,7 +2664,7 @@ function runRareReveal(brainrot, badge) {
         overlay.classList.add('hidden');
         resolve();
       }, 2200);
-    }, 1300);
+    }, 1200);
   });
 }
 

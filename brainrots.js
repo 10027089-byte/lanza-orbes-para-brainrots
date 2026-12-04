@@ -13,8 +13,12 @@ export const BRAINROTS = [
   { id: "papaya", name: "Papa Frita Rebelde", emoji: "🍟", chance: 10, tier: "Común", color: "#fbbf24", reward: 7, income: 3 },
   { id: "cactusboy", name: "Cactus con Sombrero", emoji: "🌵", chance: 18, tier: "Común", color: "#16a34a", reward: 14, income: 7 },
   { id: "snail", name: "Caracol Turbo", emoji: "🐌", chance: 30, tier: "Común", color: "#f97316", reward: 26, income: 13 },
+  { id: "oldshoe", name: "Zapato Viejo", emoji: "👟", chance: 12, tier: "Común", color: "#a16207", reward: 9, income: 4 },
+  { id: "crushedcan", name: "Lata Aplastada", emoji: "🥫", chance: 22, tier: "Común", color: "#9ca3af", reward: 18, income: 9 },
+  { id: "dirtySock", name: "Calcetín Perdido", emoji: "🧦", chance: 35, tier: "Común", color: "#e5e7eb", reward: 30, income: 15 },
+  { id: "boringrock", name: "Piedra Aburrida", emoji: "🪨", chance: 45, tier: "Común", color: "#6b7280", reward: 42, income: 21 },
 
-  // 11 No Comunes
+  // 15 No Comunes
   { id: "mewing", name: "Gato Mewing", emoji: "😼", chance: 50, tier: "No Común", color: "#38bdf8", reward: 32, income: 16 },
   { id: "duck", name: "Pato Sigma", emoji: "🦆", chance: 90, tier: "No Común", color: "#facc15", reward: 48, income: 24 },
   { id: "ninja_raccoon", name: "Mapache Ninja", emoji: "🦝", chance: 120, tier: "No Común", color: "#64748b", reward: 68, income: 34 },
@@ -26,8 +30,12 @@ export const BRAINROTS = [
   { id: "astrocapy", name: "Capibara Astronauta", emoji: "🧑‍🚀", chance: 70, tier: "No Común", color: "#e2e8f0", reward: 40, income: 20 },
   { id: "samuraicat", name: "Gato Samurai", emoji: "⚔️", chance: 180, tier: "No Común", color: "#ef4444", reward: 112, income: 56 },
   { id: "gamerfrog", name: "Rana Gamer RGB", emoji: "🎧", chance: 480, tier: "No Común", color: "#10b981", reward: 360, income: 180 },
+  { id: "brokenumbrella", name: "Paraguas Roto", emoji: "☂️", chance: 95, tier: "No Común", color: "#0ea5e9", reward: 65, income: 32 },
+  { id: "burnttoast", name: "Tostada Quemada", emoji: "🍞", chance: 210, tier: "No Común", color: "#78350f", reward: 140, income: 70 },
+  { id: "flatball", name: "Pelota Ponchada", emoji: "⚽", chance: 360, tier: "No Común", color: "#cbd5e1", reward: 270, income: 135 },
+  { id: "emptymug", name: "Taza Vacía", emoji: "☕", chance: 520, tier: "No Común", color: "#f1f5f9", reward: 410, income: 205 },
 
-  // 11 Raros
+  // 15 Raros
   { id: "rizz", name: "Mago del Rizz", emoji: "🧙", chance: 650, tier: "Raro", color: "#a855f7", reward: 440, income: 220 },
   { id: "banana", name: "Banana Glitch", emoji: "🍌", chance: 1000, tier: "Raro", color: "#fde047", reward: 640, income: 320 },
   { id: "djoctopus", name: "Pulpo DJ", emoji: "🐙", chance: 1200, tier: "Raro", color: "#d946ef", reward: 900, income: 450 },
@@ -39,8 +47,12 @@ export const BRAINROTS = [
   { id: "cybershark", name: "Tiburón Cibernético", emoji: "🦾", chance: 800, tier: "Raro", color: "#06b6d4", reward: 540, income: 270 },
   { id: "goldenchicken", name: "Pollo Dorado Supremo", emoji: "🐓", chance: 1750, tier: "Raro", color: "#facc15", reward: 1460, income: 730 },
   { id: "phantomfox", name: "Zorro Fantasma", emoji: "🦊", chance: 3400, tier: "Raro", color: "#818cf8", reward: 4900, income: 2450 },
+  { id: "rustybucket", name: "Cubeta Oxidada", emoji: "🪣", chance: 950, tier: "Raro", color: "#b45309", reward: 680, income: 340 },
+  { id: "meltedcone", name: "Helado Derretido", emoji: "🍦", chance: 1950, tier: "Raro", color: "#fbcfe8", reward: 1750, income: 875 },
+  { id: "squarewheel", name: "Rueda Cuadrada", emoji: "⬛", chance: 3800, tier: "Raro", color: "#1f2937", reward: 5400, income: 2700 },
+  { id: "brokentv", name: "Tele Sin Señal", emoji: "📺", chance: 4900, tier: "Raro", color: "#475569", reward: 7900, income: 3950 },
 
-  // 9 Épicos
+  // 12 Épicos
   { id: "neondragon", name: "Dragón de Neón", emoji: "🐉", chance: 4500, tier: "Épico", color: "#fb7185", reward: 6000, income: 3000 },
   { id: "lavaphoenix", name: "Fénix de Lava", emoji: "🔥", chance: 5500, tier: "Épico", color: "#f97316", reward: 8600, income: 4300 },
   { id: "celestialcapy", name: "Capybara Celestial", emoji: "✨", chance: 7000, tier: "Épico", color: "#fde047", reward: 12000, income: 6000 },
@@ -50,20 +62,28 @@ export const BRAINROTS = [
   { id: "stellardragon", name: "Dragón Estelar", emoji: "🌠", chance: 6200, tier: "Épico", color: "#c084fc", reward: 10200, income: 5100 },
   { id: "mechagolem", name: "Golem Mecha", emoji: "🤖", chance: 9000, tier: "Épico", color: "#38bdf8", reward: 20500, income: 10250 },
   { id: "shadowemperor", name: "Emperador Sombrío", emoji: "🌑", chance: 18000, tier: "Épico", color: "#a855f7", reward: 39000, income: 19500 },
+  { id: "neonphoenix", name: "Fénix Neón", emoji: "🐦‍🔥", chance: 7500, tier: "Épico", color: "#22d3ee", reward: 13500, income: 6750 },
+  { id: "crystalhydra", name: "Hidra de Cristal", emoji: "🐲", chance: 13500, tier: "Épico", color: "#67e8f9", reward: 28000, income: 14000 },
+  { id: "thunderknight", name: "Caballero Relámpago", emoji: "⚡", chance: 24000, tier: "Épico", color: "#fde047", reward: 52000, income: 26000 },
 
-  // 6 Míticos
+  // 9 Míticos
   { id: "abyssalkraken", name: "Kraken Abisal", emoji: "🦑", chance: 25000, tier: "Mítico", color: "#f43f5e", reward: 48000, income: 24000 },
   { id: "timetitan", name: "Titán del Tiempo", emoji: "⏳", chance: 50000, tier: "Mítico", color: "#f43f5e", reward: 72000, income: 36000 },
   { id: "cosmicphoenix", name: "Fénix Cósmico", emoji: "🌌", chance: 90000, tier: "Mítico", color: "#f43f5e", reward: 108000, income: 54000 },
   { id: "voiddragon", name: "Dragón del Vacío", emoji: "🐲", chance: 150000, tier: "Mítico", color: "#f43f5e", reward: 160000, income: 80000 },
   { id: "chronoleviathan", name: "Leviatán Cronos", emoji: "🐋", chance: 70000, tier: "Mítico", color: "#f43f5e", reward: 90000, income: 45000 },
   { id: "solarseraph", name: "Serafín Solar", emoji: "☀️", chance: 185000, tier: "Mítico", color: "#fb923c", reward: 195000, income: 97500 },
+  { id: "galaxytitan", name: "Titán Galáctico", emoji: "🌌", chance: 95000, tier: "Mítico", color: "#f43f5e", reward: 125000, income: 62500 },
+  { id: "infernooverlord", name: "Señor del Inframundo", emoji: "🔥", chance: 210000, tier: "Mítico", color: "#f43f5e", reward: 240000, income: 120000 },
+  { id: "celestialdragon", name: "Dragón Celestial Supremo", emoji: "🐉", chance: 390000, tier: "Mítico", color: "#fb923c", reward: 360000, income: 180000 },
 
-  // 4 Secretos
+  // 6 Secretos
   { id: "matrixcat", name: "Gato Matrix Glitch", emoji: "🐈‍⬛", chance: 250000, tier: "Secreto", color: "#00f0ff", reward: 250000, income: 125000 },
   { id: "omnicapy", name: "Rey Capibara Omnipotente", emoji: "🔱", chance: 400000, tier: "Secreto", color: "#00f0ff", reward: 390000, income: 195000 },
   { id: "orbcreator", name: "El Creador de Orbes", emoji: "👁️", chance: 600000, tier: "Secreto", color: "#00f0ff", reward: 600000, income: 300000 },
-  { id: "chaosking", name: "Rey del Caos Absoluto", emoji: "👁️‍🗨️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 850000, income: 425000 }
+  { id: "chaosking", name: "Rey del Caos Absoluto", emoji: "👁️‍🗨️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 850000, income: 425000 },
+  { id: "omegavortex", name: "Vórtice Omega", emoji: "🌀", chance: 620000, tier: "Secreto", color: "#00f0ff", reward: 690000, income: 345000 },
+  { id: "eternalarchitect", name: "Arquitecto Eterno", emoji: "👁️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 920000, income: 460000 }
 ];
 
 export function rollBrainrot(luckMultiplier = 1) {
@@ -732,6 +752,213 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       horns(0.82, 0x00f0ff); wings(0.12, 0xa855f7, 0.9); crown(1.02);
       [0, 1, 2].forEach(i => add(new THREE.TorusGeometry(0.92 + i * 0.16, 0.035, 8, 28), new THREE.MeshBasicMaterial({ color: [0x00f0ff, 0xf43f5e, 0xa855f7][i] }), [0, 0, 0], [Math.PI / 2, i * 0.6, 0]));
       halo(1.32, 0xfef08a);
+    },
+
+    // ========== NUEVOS COMUNES ==========
+    oldshoe: () => {
+      // Zapato Viejo: zapato marrón gastado con suela desgastada, cordones sueltos y un agujero
+      add(new THREE.BoxGeometry(1.0, 0.34, 0.6), mat(0x92400e), [0, -0.26, 0.05]);
+      add(new THREE.SphereGeometry(0.34, 12, 10), mat(0xa16207), [0.32, -0.18, 0.05], [0, 0, 0], [1, 0.7, 1]);
+      add(new THREE.BoxGeometry(1.04, 0.12, 0.64), mat(0x57534e), [0, -0.44, 0.05]);
+      for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.3, 0.05, 0.05), mat(0xe5e7eb), [-0.1 + i * 0.12, -0.04 + i * 0.06, 0.32]);
+      add(new THREE.SphereGeometry(0.1, 8, 8), mat(0x1c1917), [0.2, -0.16, 0.3]);
+      eyes(0.12, 0.3, 0.18, 0.7);
+      feet(0x44403c, -0.5);
+    },
+    crushedcan: () => {
+      // Lata Aplastada: cilindro metálico aplastado con abolladuras y tapa desprendida
+      add(new THREE.CylinderGeometry(0.4, 0.44, 0.9, 14), mat(0x9ca3af), [0, 0, 0], [0, 0, 0.12], [1, 0.82, 1]);
+      add(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14), mat(0x6b7280), [0, 0.42, 0]);
+      add(new THREE.SphereGeometry(0.12, 8, 8), mat(0x4b5563), [-0.2, 0.1, 0.36]);
+      add(new THREE.SphereGeometry(0.1, 8, 8), mat(0x4b5563), [0.24, -0.12, 0.34]);
+      add(new THREE.BoxGeometry(0.5, 0.16, 0.06), mat(0xef4444), [0, 0.06, 0.42]);
+      eyes(0.16, 0.4, 0.2, 0.9);
+      feet(0x374151, -0.5);
+    },
+    dirtySock: () => {
+      // Calcetín Perdido: calcetín blanco roto con manchas, doblado en L y agujero en el talón
+      add(new THREE.CylinderGeometry(0.26, 0.28, 0.9, 12), mat(0xe5e7eb), [0, 0.18, 0]);
+      add(new THREE.SphereGeometry(0.3, 12, 10), mat(0xe5e7eb), [0, -0.28, 0.14], [0, 0, 0], [1, 0.8, 1.2]);
+      add(new THREE.CylinderGeometry(0.28, 0.26, 0.2, 12), mat(0xd1d5db), [0, 0.6, 0]);
+      add(new THREE.SphereGeometry(0.08, 8, 8), mat(0x9ca3af), [0.1, -0.05, 0.3]);
+      add(new THREE.SphereGeometry(0.06, 8, 8), mat(0x9ca3af), [-0.14, 0.2, 0.26]);
+      eyes(0.24, 0.26, 0.14, 0.7);
+      feet(0xd1d5db, -0.5);
+    },
+    boringrock: () => {
+      // Piedra Aburrida: roca gris lisa con cara de aburrimiento (ojos entrecerrados) y una mosca
+      add(new THREE.DodecahedronGeometry(0.66, 0), mat(0x6b7280), [0, 0, 0], [0.3, 0.5, 0.1], [1.1, 0.9, 1]);
+      const bored = new THREE.MeshBasicMaterial({ color: 0x1f2937 });
+      [-0.2, 0.2].forEach(x => add(new THREE.BoxGeometry(0.16, 0.03, 0.02), bored, [x, 0.1, 0.56]));
+      add(new THREE.BoxGeometry(0.24, 0.03, 0.02), bored, [0, -0.14, 0.58]);
+      add(new THREE.SphereGeometry(0.05, 6, 6), mat(0x111827), [0.5, 0.5, 0.2]);
+      feet(0x4b5563, -0.5);
+    },
+
+    // ========== NUEVOS NO COMUNES ==========
+    brokenumbrella: () => {
+      // Paraguas Roto: cúpula deformada con varillas salientes y mango torcido
+      add(new THREE.SphereGeometry(0.72, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x0ea5e9), [0, 0.3, 0]);
+      add(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), mat(0x475569), [0, -0.2, 0]);
+      add(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 8), mat(0x475569), [0.12, -0.75, 0], [0, 0, 0.6]);
+      for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), mat(0x94a3b8), [(i - 1) * 0.3, 0.5, 0.2], [0.4, 0, (i - 1) * 0.4]);
+      eyes(0.12, 0.4, 0.2, 0.85);
+      feet(0x334155, -0.55);
+    },
+    burnttoast: () => {
+      // Tostada Quemada: rebanada carbonizada negra con humo gris y ojos tristes
+      add(new THREE.BoxGeometry(0.96, 1.0, 0.34), mat(0x1c1917), [0, 0, 0]);
+      add(new THREE.BoxGeometry(1.0, 1.04, 0.05), mat(0x0a0a0a), [0, 0, 0.19]);
+      for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.1 + i * 0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0x9ca3af, transparent: true, opacity: 0.5 - i * 0.12 }), [0.1 * (i - 1), 0.7 + i * 0.2, 0]);
+      eyes(0.18, 0.24, 0.24, 0.9, 0xef4444);
+      add(new THREE.BoxGeometry(0.24, 0.04, 0.02), new THREE.MeshBasicMaterial({ color: 0xef4444 }), [0, -0.14, 0.22]);
+      feet(0x0a0a0a, -0.5);
+    },
+    flatball: () => {
+      // Pelota Ponchada: balón desinflado y aplastado con parche y cara decaída
+      add(new THREE.SphereGeometry(0.7, 16, 12), mat(0xcbd5e1), [0, -0.1, 0], [0, 0, 0], [1.15, 0.5, 1.05]);
+      add(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 8), mat(0x475569), [0.2, 0.12, 0.3], [Math.PI / 2, 0, 0]);
+      add(new THREE.TorusGeometry(0.2, 0.03, 6, 16), mat(0x1f2937), [-0.1, 0.05, 0.42]);
+      eyes(0.06, 0.5, 0.22, 0.9, 0x1f2937);
+      feet(0x64748b, -0.36);
+    },
+    emptymug: () => {
+      // Taza Vacía: taza blanca con asa, interior oscuro vacío y una mosca
+      add(new THREE.CylinderGeometry(0.4, 0.34, 0.7, 16), mat(0xf1f5f9), [0, 0, 0]);
+      add(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 16), mat(0x1e293b), [0, 0.34, 0]);
+      add(new THREE.TorusGeometry(0.2, 0.07, 8, 16), mat(0xf1f5f9), [0.42, 0.02, 0], [0, Math.PI / 2, 0]);
+      add(new THREE.SphereGeometry(0.05, 6, 6), mat(0x111827), [0.5, 0.6, 0.2]);
+      eyes(0.16, 0.36, 0.2, 0.85);
+      feet(0xcbd5e1, -0.4);
+    },
+
+    // ========== NUEVOS RAROS ==========
+    rustybucket: () => {
+      // Cubeta Oxidada: cubeta metálica oxidada con asa oxidada y óxido desprendiéndose
+      add(new THREE.CylinderGeometry(0.44, 0.34, 0.8, 14), mat(0xb45309), [0, 0, 0]);
+      add(new THREE.TorusGeometry(0.42, 0.05, 6, 18, Math.PI), mat(0x57534e), [0, 0.42, 0]);
+      add(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 14), mat(0x92400e), [0, 0.42, 0]);
+      for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.07, 6, 6), mat(0x78350f), [(i - 1.5) * 0.16, -0.1 + (i % 2) * 0.3, 0.34]);
+      eyes(0.1, 0.4, 0.2, 0.9);
+      feet(0x44403c, -0.44);
+    },
+    meltedcone: () => {
+      // Helado Derretido: cono de barquillo con bola rosada derritiéndose en gotas
+      add(new THREE.ConeGeometry(0.34, 0.8, 12), mat(0xd97706), [0, -0.2, 0], [Math.PI, 0, 0]);
+      add(new THREE.SphereGeometry(0.4, 14, 12), mat(0xfbcfe8), [0, 0.28, 0]);
+      for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.1, 8, 8), mat(0xf9a8d4), [(i - 1.5) * 0.16, -0.05 - (i % 2) * 0.1, 0.3]);
+      add(new THREE.SphereGeometry(0.06, 6, 6), mat(0xef4444), [0.1, 0.62, 0.1]);
+      eyes(0.24, 0.34, 0.2, 0.85);
+      feet(0xb45309, -0.55);
+    },
+    squarewheel: () => {
+      // Rueda Cuadrada: rueda cuadrada negra con eje y cara mareada
+      add(new THREE.BoxGeometry(0.9, 0.9, 0.24), mat(0x1f2937), [0, 0, 0], [0, 0, 0.2]);
+      add(new THREE.CylinderGeometry(0.12, 0.12, 0.4, 12), mat(0x6b7280), [0, 0, 0], [Math.PI / 2, 0, 0]);
+      add(new THREE.TorusGeometry(0.16, 0.04, 6, 14), mat(0x9ca3af), [0, 0, 0.2]);
+      eyes(0.1, 0.16, 0.22, 0.85, 0x111827);
+      feet(0x111827, -0.5);
+    },
+    brokentv: () => {
+      // Tele Sin Señal: televisor viejo con pantalla de estática y antena torcida
+      add(new THREE.BoxGeometry(1.0, 0.82, 0.7), mat(0x475569), [0, 0, 0]);
+      add(new THREE.BoxGeometry(0.8, 0.6, 0.06), new THREE.MeshBasicMaterial({ color: 0x0f172a }), [0, 0.04, 0.38]);
+      for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(0.7, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xe2e8f0 : 0x94a3b8 }), [0, -0.2 + i * 0.1, 0.42]);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), mat(0x9ca3af), [0.2, 0.6, 0], [0, 0, 0.5]);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), mat(0x9ca3af), [-0.2, 0.6, 0], [0, 0, -0.5]);
+      feet(0x334155, -0.45);
+    },
+
+    // ========== NUEVOS ÉPICOS ==========
+    neonphoenix: () => {
+      // Fénix Neón: ave neón cian con alas desplegadas, cresta de fuego y aureola
+      add(new THREE.OctahedronGeometry(0.76), mat(0x22d3ee, { emissive: 0x22d3ee, ei: 1 }));
+      wings(0.18, 0x22d3ee, 0.85);
+      horns(0.84, 0xfef08a);
+      for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.1, 0.32, 6), mat(0x67e8f9, { ei: 1 }), [(i - 2) * 0.16, 0.5 + (i % 2) * 0.12, -0.1]);
+      halo(1.1, 0x22d3ee);
+      eyes(0.18, 0.6, 0.22, 1.05, 0xfef08a);
+      feet(0x0e7490, -0.5);
+    },
+    crystalhydra: () => {
+      // Hidra de Cristal: cuerpo cristalino con 3 cabezas de dragón facetadas y cristales
+      add(new THREE.DodecahedronGeometry(0.7), mat(0x67e8f9, { emissive: 0x22d3ee, ei: 0.9 }));
+      for (let h = -1; h <= 1; h++) {
+        add(new THREE.ConeGeometry(0.2, 0.5, 6), mat(0x22d3ee, { ei: 1 }), [h * 0.44, 0.5, 0.1], [0, 0, h * -0.4]);
+        add(new THREE.OctahedronGeometry(0.16), mat(0xffffff, { ei: 1.2 }), [h * 0.6, 0.78, 0.12]);
+      }
+      for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.08, 0.3, 5), mat(0xa5f3fc, { ei: 1 }), [(i - 1.5) * 0.2, 0.2, -0.4], [0.3, 0, 0]);
+      wings(0.1, 0x22d3ee, 0.6);
+      halo(1.15, 0x67e8f9);
+      feet(0x0e7490, -0.5);
+    },
+    thunderknight: () => {
+      // Caballero Relámpago: armadura dorada con yelmo, rayos y aureola eléctrica
+      add(new THREE.BoxGeometry(0.86, 1.0, 0.6), mat(0xfde047, { emissive: 0xfacc15, ei: 0.8 }));
+      add(new THREE.SphereGeometry(0.34, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xfacc15), [0, 0.5, 0]);
+      visor(0.16, 0.34, 0xffffff);
+      add(new THREE.ConeGeometry(0.1, 0.4, 5), mat(0x38bdf8, { ei: 1.2 }), [0, 0.86, 0]);
+      for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.06, 0.3, 0.06), mat(0x38bdf8, { ei: 1.2 }), [(i - 1) * 0.5, 0.1, -0.2], [0, 0, (i - 1) * 0.5]);
+      wings(0.2, 0xfde047, 0.7);
+      halo(1.18, 0xfef08a);
+      feet(0x92400e, -0.5);
+    },
+
+    // ========== NUEVOS MÍTICOS ==========
+    galaxytitan: () => {
+      // Titán Galáctico: cuerpo cósmico con anillos galácticos, estrellas y aura
+      add(new THREE.DodecahedronGeometry(0.82), mat(0x1e1b4b, { emissive: 0xf43f5e, ei: 1 }));
+      for (let i = 0; i < 10; i++) add(new THREE.SphereGeometry(0.06, 6, 6), mat(0xffffff, { ei: 1.2 }), [(Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4]);
+      add(new THREE.TorusGeometry(1.0, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: 0xf43f5e }), [0, 0, 0], [Math.PI / 2.4, 0, 0]);
+      add(new THREE.TorusGeometry(1.0, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), [0, 0, 0], [-Math.PI / 2.4, 0, 0]);
+      horns(0.9, 0xf43f5e);
+      wings(0.2, 0x4c1d95, 0.9);
+      halo(1.25, 0xf43f5e);
+      eyes(0.2, 0.66, 0.24, 1.15, 0xfef08a);
+    },
+    infernooverlord: () => {
+      // Señor del Inframundo: ente de fuego con cuernos, llamas y aura carmesí
+      add(new THREE.ConeGeometry(0.8, 1.4, 8), mat(0x7f1d1d, { emissive: 0xf43f5e, ei: 1 }), [0, -0.05, 0]);
+      horns(0.9, 0xf97316);
+      for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.12, 0.4, 6), mat(0xf97316, { ei: 1.1 }), [Math.cos(i * Math.PI / 3) * 0.5, 0.2 + (i % 2) * 0.2, Math.sin(i * Math.PI / 3) * 0.5]);
+      wings(0.2, 0xdc2626, 0.92);
+      halo(1.2, 0xf97316);
+      visor(0.2, 0.56, 0xfef08a);
+      crown(1.0);
+    },
+    celestialdragon: () => {
+      // Dragón Celestial Supremo: dragón dorado/celeste con 4 alas, dobles aureolas y cristales
+      add(new THREE.TorusKnotGeometry(0.54, 0.19, 64, 12), mat(0xfbbf24, { emissive: 0xf43f5e, ei: 1 }));
+      horns(0.9, 0xfef08a);
+      wings(0.2, 0xfbbf24, 0.95);
+      wings(0.12, 0x38bdf8, 0.7);
+      halo(1.22, 0xfef08a);
+      halo(1.4, 0x38bdf8);
+      for (let i = 0; i < 5; i++) add(new THREE.OctahedronGeometry(0.1), mat(0xffffff, { ei: 1.2 }), [(i - 2) * 0.34, 0.7 + (i % 2) * 0.16, -0.1]);
+      visor(0.18, 0.6, 0xfef08a);
+      crown(1.02);
+    },
+
+    // ========== NUEVOS SECRETOS ==========
+    omegavortex: () => {
+      // Vórtice Omega: remolino cósmico con anillos concéntricos y ojo central
+      add(new THREE.SphereGeometry(0.4, 16, 14), new THREE.MeshBasicMaterial({ color: 0x020617 }), [0, 0, 0]);
+      add(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshBasicMaterial({ color: 0x00f0ff }), [0, 0, 0.34]);
+      for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.6 + i * 0.18, 0.04, 8, 32), new THREE.MeshBasicMaterial({ color: [0x00f0ff, 0xf43f5e, 0xa855f7, 0xfef08a][i] }), [0, 0, 0], [i * 0.5, i * 0.6, 0]);
+      wings(0.2, 0x00f0ff, 1.0);
+      halo(1.3, 0xffffff);
+      crown(1.0);
+    },
+    eternalarchitect: () => {
+      // Arquitecto Eterno: entidad cósmica con gran ojo, anillos orbitales, alas y corona suprema
+      add(new THREE.DodecahedronGeometry(0.82), mat(0x0f172a, { emissive: 0x00f0ff, ei: 1.3 }));
+      add(new THREE.SphereGeometry(0.3, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff }), [0, 0.12, 0.66]);
+      add(new THREE.SphereGeometry(0.15, 12, 12), new THREE.MeshBasicMaterial({ color: 0x00f0ff }), [0, 0.12, 0.92]);
+      for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(1.05, 0.04, 8, 32), new THREE.MeshBasicMaterial({ color: [0x00f0ff, 0xfef08a, 0xf472b6][i] }), [0, 0, 0], [Math.PI / 2.4, i * 0.8, 0]);
+      crown(0.98);
+      wings(0.22, 0x00f0ff, 1.05);
+      halo(1.3, 0xffffff);
+      horns(0.84, 0x00f0ff);
     }
   };
 

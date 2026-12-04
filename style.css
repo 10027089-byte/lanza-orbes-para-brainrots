@@ -163,6 +163,90 @@ canvas { display: block; width: 100vw; height: 100vh; }
 @keyframes cinematicSpin { to { transform: rotate(360deg); } }
 @keyframes cinematicPop { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: scale(1); } }
 
+/* --- Revelación Silueta + Explosión (Épico/Mítico/Secreto) --- */
+#rare-reveal-overlay {
+  --rare-color: #f43f5e;
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--rare-color) 32%, transparent), rgba(2, 6, 23, 0.96) 70%);
+}
+.rare-rays {
+  position: absolute;
+  width: min(120vmax, 1500px);
+  aspect-ratio: 1;
+  opacity: 0.36;
+  background: repeating-conic-gradient(from 0deg, transparent 0deg 8deg, var(--rare-color) 9deg 12deg, transparent 13deg 20deg);
+  mask-image: radial-gradient(circle, #000 0 20%, transparent 66%);
+  animation: cinematicSpin 9s linear infinite;
+}
+.rare-silhouette {
+  position: relative;
+  z-index: 2;
+  width: clamp(180px, 34vmin, 340px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+  animation: rareSilhouetteIn 0.6s ease-out both;
+}
+.rare-orb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #1e293b 0%, #020617 62%, #000 100%);
+  border: 3px solid color-mix(in srgb, var(--rare-color) 70%, white);
+  box-shadow: 0 0 34px var(--rare-color), 0 0 90px color-mix(in srgb, var(--rare-color) 60%, transparent), inset 0 0 42px rgba(0, 0, 0, 0.9);
+  animation: rareOrbPulse 1.1s ease-in-out infinite alternate;
+}
+.rare-question {
+  position: relative;
+  z-index: 1;
+  font: 900 clamp(3rem, 12vmin, 7rem)/1 monospace;
+  color: #f8fafc;
+  text-shadow: 0 0 18px var(--rare-color), 0 0 44px var(--rare-color), 0 4px 12px #000;
+  animation: rareQuestionPulse 0.9s ease-in-out infinite alternate;
+}
+.rare-info {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  padding: 18px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.4s ease 0.1s, transform 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+#rare-tier { color: var(--rare-color); font-weight: 900; font-size: clamp(1rem, 3vw, 1.8rem); text-shadow: 0 0 18px var(--rare-color); }
+#rare-name { color: #fff; font-size: clamp(1.6rem, 6vw, 3.6rem); font-weight: 900; text-shadow: 0 0 24px var(--rare-color), 0 4px 14px #000; margin: 6px 0; }
+#rare-chance { color: #fde047; font: 900 clamp(1.1rem, 4vw, 2.4rem)/1.1 monospace; text-shadow: 0 0 16px var(--rare-color); }
+#rare-income { color: #4ade80; font-size: clamp(0.9rem, 3vw, 1.4rem); font-weight: 900; margin-top: 6px; }
+#rare-particles { position: absolute; inset: 0; z-index: 4; }
+.rare-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--pcolor, var(--rare-color));
+  box-shadow: 0 0 10px var(--pcolor, var(--rare-color));
+  transform: translate(-50%, -50%);
+  animation: rareParticleBurst 1.1s cubic-bezier(0.15, 0.7, 0.4, 1) forwards;
+}
+#rare-reveal-overlay.revealed .rare-silhouette { opacity: 0; transform: scale(1.6); }
+#rare-reveal-overlay.revealed .rare-info { opacity: 1; transform: scale(1); }
+@keyframes rareSilhouetteIn { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes rareOrbPulse { from { box-shadow: 0 0 24px var(--rare-color), 0 0 60px color-mix(in srgb, var(--rare-color) 55%, transparent), inset 0 0 42px rgba(0,0,0,0.9); } to { box-shadow: 0 0 46px var(--rare-color), 0 0 120px var(--rare-color), inset 0 0 42px rgba(0,0,0,0.9); } }
+@keyframes rareQuestionPulse { from { opacity: 0.7; transform: scale(0.96); } to { opacity: 1; transform: scale(1.04); } }
+@keyframes rareParticleBurst {
+  0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--pdx, 0px)), calc(-50% + var(--pdy, 0px))) scale(0.2) rotate(320deg); opacity: 0; }
+}
+
 /* --- Botones Cuadrados Estilo Simulator (Izquierda) --- */
 .bottom-controls {
   position: absolute;
@@ -526,3 +610,27 @@ canvas { display: block; width: 100vw; height: 100vh; }
   .dev-status-panel { align-items: stretch; flex-direction: column; }
   .dev-stop-btn { width: 100%; }
 }
+
+/* --- Botón Zona VIP --- */
+.vip-zone-btn {
+  position: fixed;
+  left: 50%;
+  bottom: calc(150px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 45;
+  padding: 12px 22px;
+  border: 3px solid #fef08a;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #fde047, #d97706);
+  color: #1c1000;
+  font-weight: 900;
+  font-size: 1rem;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 5px 0 #92400e, 0 0 26px rgba(250, 204, 21, 0.7);
+  animation: vipBtnPulse 1.4s ease-in-out infinite alternate;
+}
+.vip-zone-btn:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 2px 0 #92400e; }
+.vip-zone-btn:disabled { opacity: 0.6; cursor: default; }
+@keyframes vipBtnPulse { from { box-shadow: 0 5px 0 #92400e, 0 0 18px rgba(250, 204, 21, 0.55); } to { box-shadow: 0 5px 0 #92400e, 0 0 40px rgba(250, 204, 21, 0.95); } }

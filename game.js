@@ -399,6 +399,16 @@ function getExactStageForStrength(strength = state.strength) {
   return STAGE_COUNT;
 }
 
+// Etapa máxima alcanzada por la Fuerza actual del jugador (1 a 50 según STAGE_STRENGTH_REQ)
+function maxStageByStrength(strength = state.strength) {
+  let max = 1;
+  for (let i = 0; i < STAGE_STRENGTH_REQ.length; i++) {
+    if (strength >= STAGE_STRENGTH_REQ[i]) max = i + 1;
+    else break;
+  }
+  return Math.max(1, Math.min(STAGE_COUNT, max));
+}
+
 // ============================================================
 // WORLD
 // ============================================================
@@ -2292,20 +2302,44 @@ function updateLaunchZoneVisual() {
   }
 }
 
-function getChargeProfile(charge) {
-  if (charge < 0.36) return { rangeFactor: 0.55, luckMultiplier: 1, color: '#ef4444', label: '🔴 TIRO MALO (55% alcance)' };
-  if (charge < 0.8) return { rangeFactor: 0.85, luckMultiplier: 1, color: '#facc15', label: '🟡 TIRO NORMAL (85% alcance)' };
-  return { rangeFactor: 1, luckMultiplier: 1.5, color: '#22c55e', label: '🟢🔥 ¡TIRO CRÍTICO! (100% alcance + Suerte x1.5)' };
+function getChargeZone(charge) {
+  const p = THREE.MathUtils.clamp(charge, 0, 1);
+  if (p < 0.50) return { zone: 'bad', p, pct: Math.round(p * 100), label: '🔴 TIRO MALO', color: '#ef4444', luckMultiplier: 1 };
+  if (p < 0.95) return { zone: 'normal', p, pct: Math.round(p * 100), label: '🟡 TIRO NORMAL', color: '#facc15', luckMultiplier: 1 };
+  return { zone: 'critical', p, pct: Math.round(p * 100), label: '⚡ TIRO CRÍTICO', color: '#facc15', luckMultiplier: 1.5 };
+}
+
+function computeThrowTarget(charge, maxStage) {
+  const { p, zone, luckMultiplier } = getChargeZone(charge);
+  let targetStage;
+  if (zone === 'bad') {
+    // 🔴 TIRO MALO (0%–49%): el orbe llega al 45%–65% de maxStageByStrength
+    const fraction = 0.45 + (p / 0.49) * 0.20;
+    targetStage = Math.max(1, Math.floor(maxStage * fraction));
+  } else if (zone === 'normal') {
+    // 🟡 TIRO NORMAL (50%–94%): el orbe llega al 75%–95% de maxStageByStrength
+    const fraction = 0.75 + ((p - 0.50) / 0.45) * 0.20;
+    targetStage = Math.max(1, Math.floor(maxStage * fraction));
+  } else {
+    // ⚡ TIRO CRÍTICO (95%–100%): 100% de maxStageByStrength + 1 etapa extra de impulso
+    targetStage = Math.min(STAGE_COUNT, maxStage + 1);
+  }
+  return { zone, p, targetStage, luckMultiplier };
 }
 
 function updateChargeUI(charge) {
-  const profile = getChargeProfile(charge);
+  const zone = getChargeZone(charge);
   const fill = document.getElementById('power-fill');
   const label = document.getElementById('power-label');
-  fill.style.width = `${charge * 100}%`;
-  fill.style.backgroundColor = profile.color;
   const orbName = getOrbTier().name;
-  if (label) label.textContent = charging ? `${profile.label} · ${orbName}` : `Mantén clic o Lanzar · ${orbName}`;
+  fill.style.width = `${zone.pct}%`;
+  fill.style.backgroundColor = zone.color;
+  fill.style.transition = 'none';
+  if (label) {
+    label.textContent = charging
+      ? `${zone.label} ${zone.pct}% · ${orbName}`
+      : `Mantén clic o Lanzar · ${orbName}`;
+  }
 }
 
 function isStorageCompletelyFull() {
@@ -2335,31 +2369,41 @@ function throwOrbs(charge, { adminFree = false, targetStageOverride = null } = {
   }
 
   if (!adminFree) isRollBusy = true;
-  const profile = getChargeProfile(charge);
-  const exactStage = getExactStageForStrength();
-  const stageDistance = (exactStage - 1) * STAGE_LENGTH * profile.rangeFactor;
-  const finalStageExtension = exactStage >= STAGE_COUNT ? STAGE_LENGTH * profile.rangeFactor : 0;
-  const selectedStageDistance = targetStageOverride === null ? 0 : targetStageOverride === STAGE_COUNT
-    ? STAGE_COUNT * STAGE_LENGTH
-    : (targetStageOverride - 0.5) * STAGE_LENGTH;
-  const targetDistance = targetStageOverride !== null
-    ? selectedStageDistance
-    : adminFree ? STAGE_COUNT * STAGE_LENGTH : Math.min(STAGE_COUNT * STAGE_LENGTH, stageDistance + finalStageExtension);
+  let targetStage, luckMultiplier, zone, pct;
+  if (targetStageOverride !== null) {
+    targetStage = THREE.MathUtils.clamp(Math.floor(targetStageOverride), 1, STAGE_COUNT);
+    luckMultiplier = 1;
+    zone = 'admin';
+    pct = 100;
+  } else if (adminFree) {
+    const maxStage = maxStageByStrength();
+    const result = computeThrowTarget(1, maxStage);
+    targetStage = result.targetStage;
+    luckMultiplier = result.luckMultiplier;
+    zone = result.zone;
+    pct = 100;
+  } else {
+    const maxStage = maxStageByStrength();
+    const result = computeThrowTarget(charge, maxStage);
+    targetStage = result.targetStage;
+    luckMultiplier = result.luckMultiplier;
+    zone = result.zone;
+    pct = result.pct;
+  }
+
   const start = player.position.clone().add(new THREE.Vector3(0, 1.5, -0.8));
-  const targetZ = targetStageOverride !== null
-    ? LANE_START_Z - targetDistance
-    : Math.min(start.z - 1, LANE_START_Z - targetDistance);
+  const targetZ = LANE_START_Z - (targetStage - 0.5) * STAGE_LENGTH;
   const distance = start.z - targetZ;
-  const flightTime = adminFree && targetStageOverride === null ? 0.25 : Math.max(1.5, Math.sqrt(Math.abs(distance) / 25));
+  const flightTime = Math.max(1.5, Math.sqrt(Math.abs(distance) / 25));
   const initialVelocityY = (0.45 - start.y + 14 * flightTime * flightTime) / flightTime;
-  const critical = profile.luckMultiplier > 1;
+  const critical = zone === 'critical';
 
   playTone(critical ? 760 : 320 + charge * 300, 'triangle', critical ? 0.35 : 0.15);
   swingTime = 0.28;
   if (critical) {
     criticalSpinTimer = 0.35;
     criticalSpinStartY = player.rotation.y;
-    showAnnouncement('🔥 ¡TIRO CRÍTICO! Suerte x1.5');
+    showAnnouncement(`⚡ ¡TIRO CRÍTICO (${pct}%)!`);
   }
 
   const orbTier = getOrbTier();
@@ -2382,7 +2426,7 @@ function throwOrbs(charge, { adminFree = false, targetStageOverride = null } = {
     elapsed: 0,
     flightTime,
     velocity: new THREE.Vector3(0, initialVelocityY, -distance / flightTime),
-    luckMultiplier: profile.luckMultiplier,
+    luckMultiplier,
     adminFree,
     orbTrailColor: orbTier.trail,
     trailTimer: 0
@@ -4436,7 +4480,7 @@ function animate() {
 
   // Carga / auto-lanzamiento
   if (charging) {
-    chargePower += chargeDir * dt * 1.55;
+    chargePower += chargeDir * dt * 4;
     if (chargePower >= 1) { chargePower = 1; chargeDir = -1; }
     if (chargePower <= 0) { chargePower = 0; chargeDir = 1; }
     updateChargeUI(chargePower);

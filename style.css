@@ -478,6 +478,28 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .dev-status-panel p { margin-top: 4px; color: #bae6fd; font-size: 0.84rem; }
 .dev-stop-btn { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #fecaca; border-radius: 8px; background: #b91c1c; color: #fff; font-weight: 900; cursor: pointer; }
 .dev-stop-btn:hover { background: #dc2626; }
+
+.top-bar {
+  position: fixed !important;
+  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 12px) !important;
+  right: 12px !important;
+  bottom: auto !important;
+}
+
+#btn-dev-toggle {
+  position: fixed !important;
+  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 150px) !important;
+  right: 12px !important;
+  bottom: auto !important;
+}
+
+.bottom-controls {
+  position: fixed !important;
+  left: 12px !important;
+  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 64px) !important;
+  bottom: auto !important;
+  transform: none !important;
+}
 .dev-input-row input[type="number"] { flex: 0 1 190px; }
 .dev-filters { position: sticky; top: 48px; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 10px; background: #111c2f; }
 .dev-filter { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #475569; border-radius: 8px; background: #1e293b; color: #e2e8f0; font-weight: 800; cursor: pointer; }

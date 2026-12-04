@@ -8,9 +8,10 @@ canvas { display: block; width: 100vw; height: 100vh; }
 /* --- Panel de Economía y Clima (Arriba Derecha) --- */
 .top-bar {
   position: fixed;
-  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 12px);
-  right: 12px;
+  top: calc(var(--boxity-safe-top, 12px) + 10px);
+  right: 14px;
   bottom: auto;
+  transform: none;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -166,27 +167,27 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .bottom-controls {
   position: absolute;
   left: 12px;
-  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 64px);
+  top: calc(var(--boxity-safe-top, 12px) + 64px);
   transform: none;
   display: grid;
-  grid-template-columns: repeat(2, 66px);
-  gap: 9px;
+  grid-template-columns: repeat(2, 60px);
+  gap: 8px;
   pointer-events: auto;
   z-index: 12;
 }
 .action-btn {
-  width: 66px;
-  height: 66px;
+  width: 60px;
+  height: 60px;
   background: linear-gradient(180deg, #1e293b, #0f172a);
   color: #fff;
   border: 2px solid #38bdf8;
   border-radius: 15px;
-  padding: 6px 4px;
+  padding: 5px 3px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   font-weight: 800;
   cursor: pointer;
   position: relative;
@@ -196,17 +197,17 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .action-btn:hover { filter: brightness(1.15); transform: translateY(-2px); border-color: #7dd3fc; }
 .action-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0284c7; }
 .action-btn.active { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #86efac; box-shadow: 0 4px 0 #14532d; }
-.btn-icon { font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
-.btn-label { font-size: 0.66rem; font-weight: 900; color: #f1f5f9; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-icon { font-size: 1.3rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.btn-label { font-size: 0.6rem; font-weight: 900; color: #f1f5f9; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn-key {
   position: absolute;
-  top: 4px;
-  left: 5px;
+  top: 3px;
+  left: 4px;
   background: rgba(15, 23, 42, 0.85);
   color: #7dd3fc;
-  font-size: 0.6rem;
+  font-size: 0.55rem;
   font-weight: 900;
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 5px;
   border: 1px solid rgba(125, 211, 252, 0.45);
 }

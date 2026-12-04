@@ -598,7 +598,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .bottom-controls {
   position: fixed !important;
   left: 12px !important;
-  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 64px) !important;
+  top: calc(max(var(--boxity-ui-top, 0px), var(--boxity-safe-top, 0px), 10px) + 64px) !important;
   bottom: auto !important;
   transform: none !important;
 }

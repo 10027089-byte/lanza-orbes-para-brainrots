@@ -572,8 +572,8 @@ function buildWorld() {
   }
 
   // ---------- Pistas de etapas ----------
-  for (let i = 0; i < STAGE_COUNT; i++) {
-    const stageNum = i + 1;
+  function buildStage(stageNum) {
+    const i = stageNum - 1;
     const zCenter = LANE_START_Z - (i + 0.5) * STAGE_LENGTH;
     const biome = getStageBiome(stageNum);
     const hue = (i / STAGE_COUNT) * 0.85;
@@ -603,6 +603,21 @@ function buildWorld() {
     sign.scale.set(5.4, 1.6, 1);
     sign.position.set(18, 2.5, zCenter);
     world.add(sign);
+  }
+
+  const INITIAL_STAGE_COUNT = 12;
+  for (let stageNum = 1; stageNum <= INITIAL_STAGE_COUNT; stageNum++) {
+    buildStage(stageNum);
+  }
+  let nextStage = INITIAL_STAGE_COUNT + 1;
+  function buildRemainingStages() {
+    const stagesPerFrame = 2;
+    const batchEnd = Math.min(nextStage + stagesPerFrame - 1, STAGE_COUNT);
+    while (nextStage <= batchEnd) {
+      buildStage(nextStage);
+      nextStage++;
+    }
+    if (nextStage <= STAGE_COUNT) requestAnimationFrame(buildRemainingStages);
   }
 
   // ---------- Bases ----------
@@ -791,6 +806,7 @@ function buildWorld() {
   addLamp(-42, 32); addLamp(42, 32);
 
   scene.add(world);
+  requestAnimationFrame(buildRemainingStages);
 }
 
 let launchZoneGroup = null;

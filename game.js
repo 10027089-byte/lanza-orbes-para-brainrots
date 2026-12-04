@@ -4323,7 +4323,6 @@ applyAura();
 updatePassiveIncome();
 applyVipState();
 const clock = new THREE.Clock();
-let loadingReported = false;
 let reservedAreas = [];
 
 function applyPlatformSettings() {
@@ -4391,6 +4390,10 @@ applyPlatformSettings();
 applyInitialSettings();
 const boxityEnvironment = getBoxityEnvironment();
 if (boxityEnvironment) console.info(`[Boxity] Running in ${boxityEnvironment.env} environment.`);
+
+boxitySdk?.game.loadingEnd();
+startBoxityGameplay();
+showBoxityScreen('gameplay');
 
 function animate() {
   requestAnimationFrame(animate);
@@ -4674,12 +4677,6 @@ function animate() {
   camera.lookAt(cameraLookTarget);
 
   renderer.render(scene, camera);
-  if (!loadingReported) {
-    loadingReported = true;
-    boxitySdk?.game.loadingEnd();
-    startBoxityGameplay();
-    showBoxityScreen('gameplay');
-  }
 }
 // ============================================================
 // ZONAS AMARILLAS DE ENTRENAMIENTO CON PESA

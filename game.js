@@ -1138,24 +1138,22 @@ function handleReservedAreas(areas) {
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
   const reserved = areas ?? [];
-  const topEdge = (areas ?? [])
+  const topEdge = reserved
     .filter(area => area.top < viewportHeight * 0.4 && area.left < viewportWidth * 0.8)
     .reduce((bottom, area) => Math.max(bottom, area.top + area.height), 0);
   document.documentElement.style.setProperty('--boxity-safe-top', `${topEdge}px`);
 
-  const controls = document.querySelector('.bottom-controls');
-  if (!controls) return;
-  const controlsRect = controls.getBoundingClientRect();
-  const collidingTopEdge = reserved
-    .filter(area =>
-      area.top < viewportHeight * 0.4 &&
-      area.left < controlsRect.right &&
-      area.left + area.width > controlsRect.left
-    )
-    .reduce((bottom, area) => Math.max(bottom, area.top + area.height), 0);
-  const controlsTop = viewportHeight * 0.56 - controlsRect.height / 2;
-  const offset = Math.max(0, collidingTopEdge + 12 - controlsTop);
-  document.documentElement.style.setProperty('--boxity-controls-offset', `${offset}px`);
+  const fixedPositions = [
+    [document.querySelector('.top-bar'), { position: 'fixed', top: '68px', right: '12px', bottom: 'auto' }],
+    [document.querySelector('#btn-dev-toggle'), { position: 'fixed', top: '205px', right: '12px', bottom: 'auto' }],
+    [document.querySelector('.bottom-controls'), { position: 'fixed', top: '72px', left: '12px', bottom: 'auto', transform: 'none' }]
+  ];
+  for (const [element, styles] of fixedPositions) {
+    if (!element) continue;
+    for (const [property, value] of Object.entries(styles)) {
+      element.style.setProperty(property, value, 'important');
+    }
+  }
 }
 
 function beginEmote(clip) {
@@ -3819,6 +3817,7 @@ attachBoxityRuntime({
   setAdPaused,
   applySettings: applyPlatformSettings
 });
+handleReservedAreas(reservedAreas);
 applyPlatformSettings();
 applyInitialSettings();
 const boxityEnvironment = getBoxityEnvironment();

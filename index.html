@@ -15,6 +15,7 @@
       <div class="stat-pill"><span>💰 Monedas</span><strong><span id="coins">50</span></strong></div>
       <div class="stat-pill"><span>💸 Ganancias</span><strong>+<span id="passive-income">0</span>/s</strong></div>
       <div class="stat-pill hidden" id="luck-boost-pill"><span>🍀⚡ Suerte x2</span><strong><span id="luck-boost-time">0s</span></strong></div>
+      <button id="btn-buy-vip" class="vip-buy-btn buy-vip-btn" type="button">👑 Obtener VIP (200 💎)</button>
     </div>
     <button id="btn-dev-toggle" class="hidden">🛠️ Dev</button>
 
@@ -119,8 +120,6 @@
       <button id="touch-throw" aria-label="Mantén pulsado para lanzar un orbe">Lanzar</button>
     </div>
 
-    <!-- Botón de desbloqueo de la Zona VIP (aparece al acercarse) -->
-    <button id="vip-zone-btn" class="vip-zone-btn hidden">👑 Desbloquear VIP (200 💎)</button>
   </div>
 
   <!-- Admin Broadcast Banner -->
@@ -147,6 +146,13 @@
         <button class="close-btn" data-close="modal-shop">✖</button>
       </div>
       <div class="shop-list">
+        <div class="shop-item">
+          <div>
+            <strong>👑 Membresía VIP permanente</strong>
+            <p>+25% ganancia de fuerza y +25% Suerte permanente</p>
+          </div>
+          <button id="btn-buy-vip-shop" class="vip-buy-btn buy-vip-btn" type="button">👑 Obtener VIP (200 💎)</button>
+        </div>
         <div class="shop-item">
           <div>
             <strong>🍀 Mejorar Suerte (+0.5x)</strong>

@@ -611,26 +611,23 @@ canvas { display: block; width: 100vw; height: 100vh; }
   .dev-stop-btn { width: 100%; }
 }
 
-/* --- Botón Zona VIP --- */
-.vip-zone-btn {
-  position: fixed;
-  left: 50%;
-  bottom: calc(150px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  z-index: 45;
-  padding: 12px 22px;
-  border: 3px solid #fef08a;
-  border-radius: 16px;
+/* --- Compra VIP --- */
+.vip-buy-btn {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border: 1px solid #fef08a;
+  border-radius: 9px;
   background: linear-gradient(180deg, #fde047, #d97706);
   color: #1c1000;
+  font-size: 0.78rem;
   font-weight: 900;
-  font-size: 1rem;
-  letter-spacing: 0.4px;
+  line-height: 1.2;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 0 5px 0 #92400e, 0 0 26px rgba(250, 204, 21, 0.7);
-  animation: vipBtnPulse 1.4s ease-in-out infinite alternate;
+  box-shadow: 0 3px 0 #92400e, 0 5px 12px rgba(0, 0, 0, 0.35);
 }
-.vip-zone-btn:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 2px 0 #92400e; }
-.vip-zone-btn:disabled { opacity: 0.6; cursor: default; }
-@keyframes vipBtnPulse { from { box-shadow: 0 5px 0 #92400e, 0 0 18px rgba(250, 204, 21, 0.55); } to { box-shadow: 0 5px 0 #92400e, 0 0 40px rgba(250, 204, 21, 0.95); } }
+#btn-buy-vip { width: 100%; margin-top: 4px; }
+.vip-buy-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.vip-buy-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #92400e; }
+.vip-buy-btn:disabled { cursor: default; opacity: 0.82; }
+.vip-buy-btn.vip-active { border-color: #fff3ae; background: linear-gradient(180deg, #fef3c7, #eab308); }

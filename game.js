@@ -9,7 +9,6 @@ import {
   getBoxityEnvironment,
   getBoxitySDK,
   getBoxitySettings,
-  getVipGemBalance,
   getVipGemCost,
   grantVipFree,
   isVipUnlockedLocal,
@@ -328,24 +327,60 @@ const LAUNCH_WALK_LIMIT_Z = LAUNCH_ZONE_CENTER_Z + LAUNCH_BARRIER_LOCAL_Z + 0.55
 const stageTiles = [];
 const stageFlashTimers = new Map();
 const STAGE_BIOMES = [
-  { first: 1, last: 1, name: 'Prado', ground: 0x65a30d, accent: 0xfacc15 },
-  { first: 2, last: 3, name: 'Bosque', ground: 0x166534, accent: 0x4ade80 },
-  { first: 4, last: 5, name: 'Desierto', ground: 0xd97706, accent: 0xfde68a },
-  { first: 6, last: 7, name: 'Tundra', ground: 0x94a3b8, accent: 0x67e8f9 },
-  { first: 8, last: 10, name: 'Río de Lava', ground: 0x7f1d1d, accent: 0xf97316 },
-  { first: 11, last: 12, name: 'Casa del Abuelo', ground: 0x65a30d, accent: 0xfef08a },
-  { first: 13, last: 14, name: 'Reino Dulce', ground: 0xdb2777, accent: 0xf9a8d4 },
-  { first: 15, last: 16, name: 'Ciudad Cyber', ground: 0x164e63, accent: 0x22d3ee },
-  { first: 17, last: 19, name: 'Reino de las Nubes', ground: 0x64748b, accent: 0xe0f2fe },
-  { first: 20, last: 24, name: 'Fondo Marino', ground: 0x0c4a6e, accent: 0x38bdf8 },
-  { first: 25, last: 29, name: 'Cueva de Cristal', ground: 0x4c1d95, accent: 0xa78bfa },
-  { first: 30, last: 34, name: 'Templo Dorado', ground: 0x92400e, accent: 0xfde047 },
-  { first: 35, last: 44, name: 'Dimensión Cuántica', ground: 0x0f172a, accent: 0x22d3ee },
-  { first: 45, last: 50, name: 'Galaxia Final', ground: 0x1e1b4b, accent: 0xc084fc }
+  { name: 'Prado Inicial', ground: 0x4d8c37, accent: 0xffd24a, decor: 'meadow' },
+  { name: 'Colina Trébol', ground: 0x287a43, accent: 0x8bc34a, decor: 'clover' },
+  { name: 'Bosque Roble', ground: 0x5d452b, accent: 0x916b3d, decor: 'oak' },
+  { name: 'Arboleda Mística', ground: 0x315c56, accent: 0x61e6be, decor: 'mystic-tree' },
+  { name: 'Arroyo Cristalino', ground: 0x348b98, accent: 0x9af3f0, decor: 'stream' },
+  { name: 'Valle de Flores', ground: 0x8e5c72, accent: 0xff92bd, decor: 'flower-valley' },
+  { name: 'Cañón Arcilla', ground: 0xa84f35, accent: 0xe89b62, decor: 'canyon' },
+  { name: 'Dunas Doradas', ground: 0xc18a35, accent: 0xffe083, decor: 'dunes' },
+  { name: 'Oasis Esmeralda', ground: 0x23785e, accent: 0x55dfaa, decor: 'oasis' },
+  { name: 'Pirámide Antigua', ground: 0x9b713c, accent: 0xf5c969, decor: 'pyramid' },
+  { name: 'Casa del Abuelo', ground: 0x7e9850, accent: 0xffed9a, decor: 'grandpa-house' },
+  { name: 'Granja del Abuelo', ground: 0x6f8635, accent: 0xd8ae55, decor: 'farm' },
+  { name: 'Pantano Niebla', ground: 0x536d61, accent: 0xa5c7b9, decor: 'swamp' },
+  { name: 'Bosque de Hongos', ground: 0x8d3d62, accent: 0xff8ca8, decor: 'mushrooms' },
+  { name: 'Cueva Amatista', ground: 0x573a86, accent: 0xc29bff, decor: 'amethyst' },
+  { name: 'Mina de Rubíes', ground: 0x713342, accent: 0xff5268, decor: 'ruby-mine' },
+  { name: 'Lago Congelado', ground: 0x4d8198, accent: 0xb4f5ff, decor: 'frozen-lake' },
+  { name: 'Tundra Polar', ground: 0x71899a, accent: 0xd6f3f5, decor: 'polar-tundra' },
+  { name: 'Glaciar Zafiro', ground: 0x37639c, accent: 0x73baff, decor: 'sapphire-glacier' },
+  { name: 'Pico Nevado', ground: 0x9eafb5, accent: 0xffffff, decor: 'snowy-peak' },
+  { name: 'Cráter Magma', ground: 0x762e24, accent: 0xff7040, decor: 'magma-crater' },
+  { name: 'Río de Lava', ground: 0xb33e1e, accent: 0xffb52e, decor: 'lava-river' },
+  { name: 'Forja Volcánica', ground: 0x57332b, accent: 0xff8b27, decor: 'volcanic-forge' },
+  { name: 'Tierra Obsidiana', ground: 0x302b3d, accent: 0xb59be0, decor: 'obsidian' },
+  { name: 'Reino Caramelo', ground: 0xb14b83, accent: 0xffb5dc, decor: 'candy' },
+  { name: 'Cascada Chocolate', ground: 0x704638, accent: 0xd7a26e, decor: 'chocolate-falls' },
+  { name: 'Isla Pastel', ground: 0x75a7a1, accent: 0xffc4a8, decor: 'cake-island' },
+  { name: 'Arrecife Coral', ground: 0x287f82, accent: 0xff806d, decor: 'coral-reef' },
+  { name: 'Fosa Abisal', ground: 0x202c55, accent: 0x7e83d8, decor: 'abyss' },
+  { name: 'Ruinas Atlántida', ground: 0x326f78, accent: 0xe0c66c, decor: 'atlantis' },
+  { name: 'Templo Azteca', ground: 0x577243, accent: 0xc0ad58, decor: 'aztec-temple' },
+  { name: 'Jardín Zen', ground: 0x9c9278, accent: 0x658d67, decor: 'zen-garden' },
+  { name: 'Castillo Medieval', ground: 0x656c78, accent: 0xc3a7dc, decor: 'medieval-castle' },
+  { name: 'Torre Hechicero', ground: 0x464269, accent: 0xd39bff, decor: 'wizard-tower' },
+  { name: 'Bosque Embrujado', ground: 0x364737, accent: 0xb1cf69, decor: 'haunted-forest' },
+  { name: 'Fábrica Steampunk', ground: 0x795b3b, accent: 0xdca15c, decor: 'steampunk' },
+  { name: 'Ciudad Cyber', ground: 0x244d62, accent: 0x36e5df, decor: 'cyber-city' },
+  { name: 'Distrito Neón', ground: 0x6c336d, accent: 0xff57d7, decor: 'neon-district' },
+  { name: 'Bóveda Láser', ground: 0x3c4651, accent: 0xff4c83, decor: 'laser-vault' },
+  { name: 'Isla Flotante', ground: 0x688d70, accent: 0xd4e68b, decor: 'floating-island' },
+  { name: 'Reino de las Nubes', ground: 0x8a9eaf, accent: 0xf2fbff, decor: 'cloud-kingdom' },
+  { name: 'Olimpo Dorado', ground: 0xb89445, accent: 0xffef99, decor: 'olympus' },
+  { name: 'Órbita Terrestre', ground: 0x31566e, accent: 0x63d9a5, decor: 'earth-orbit' },
+  { name: 'Planeta Rojo', ground: 0xa34b3f, accent: 0xf58a65, decor: 'red-planet' },
+  { name: 'Anillos de Saturno', ground: 0x9b7952, accent: 0xf1d49a, decor: 'saturn' },
+  { name: 'Nebulosa Violeta', ground: 0x503b78, accent: 0xec8bff, decor: 'violet-nebula' },
+  { name: 'Agujero Negro', ground: 0x171b2e, accent: 0xff7cba, decor: 'black-hole' },
+  { name: 'Dimensión Cuántica', ground: 0x23575a, accent: 0x65f4e3, decor: 'quantum' },
+  { name: 'Núcleo Galáctico', ground: 0x6a3d48, accent: 0xffc154, decor: 'galactic-core' },
+  { name: 'Templo Supremo del Creador', ground: 0x554b39, accent: 0xfff0b3, decor: 'creator-temple' }
 ];
 
 function getStageBiome(stage) {
-  return STAGE_BIOMES.find(biome => stage >= biome.first && stage <= biome.last) ?? STAGE_BIOMES[0];
+  return STAGE_BIOMES[stage - 1] ?? STAGE_BIOMES[0];
 }
 
 function getStageAtZ(z) {
@@ -486,87 +521,225 @@ function buildWorld() {
     for (const side of [-1, 1]) {
       const shoulder = new THREE.Mesh(
         new THREE.BoxGeometry(17, 0.2, STAGE_LENGTH - 0.12),
-        new THREE.MeshStandardMaterial({ color: biome.ground, roughness: 0.85, emissive: biome.ground, emissiveIntensity: biome.name === 'Río de Lava' ? 0.22 : 0.04 })
+        new THREE.MeshStandardMaterial({ color: biome.ground, roughness: 0.85, emissive: biome.ground, emissiveIntensity: biome.decor === 'lava-river' ? 0.22 : 0.04 })
       );
       shoulder.position.set(side * 22.5, 0.03, zCenter); shoulder.receiveShadow = true; world.add(shoulder);
       const x = side * 22.5;
-      if (biome.name === 'Prado' || biome.name === 'Casa del Abuelo') {
-        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-        stem.position.set(x, 0.52, zCenter + side * 2.4); world.add(stem);
-        const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshStandardMaterial({ color: biome.accent, emissive: biome.accent, emissiveIntensity: 0.2 }));
-        bloom.position.set(x, 0.95, zCenter + side * 2.4); world.add(bloom);
-      } else if (biome.name === 'Bosque') {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x713f12 }));
-        trunk.position.set(x, 1.2, zCenter + side * 2.5); trunk.castShadow = true; world.add(trunk);
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(1.05, 2.2, 8), new THREE.MeshStandardMaterial({ color: 0x15803d }));
-        crown.position.set(x, 2.8, zCenter + side * 2.5); crown.castShadow = true; world.add(crown);
-      } else if (biome.name === 'Desierto') {
-        const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.32, 1.8, 8), new THREE.MeshStandardMaterial({ color: 0x16a34a }));
-        cactus.position.set(x, 1, zCenter + side * 2.5); world.add(cactus);
-        for (const armSide of [-1, 1]) {
-          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.75, 7), cactus.material);
-          arm.position.set(x + armSide * 0.38, 0.9, zCenter + side * 2.5); arm.rotation.z = armSide * 0.75; world.add(arm);
+      const z = zCenter + side * 2.5;
+      const material = new THREE.MeshStandardMaterial({
+        color: biome.accent,
+        emissive: biome.accent,
+        emissiveIntensity: biome.decor.includes('neon') || biome.decor.includes('laser') ? 0.65 : 0.16,
+        metalness: ['ruby-mine', 'sapphire-glacier', 'obsidian', 'steampunk', 'cyber-city', 'laser-vault'].includes(biome.decor) ? 0.55 : 0.12,
+        roughness: 0.42
+      });
+      const place = (geometry, px = x, py = 0.8, pz = z, rotY = 0) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(px, py, pz);
+        mesh.rotation.y = rotY;
+        mesh.castShadow = true;
+        world.add(mesh);
+        return mesh;
+      };
+      const tree = (height = 2.8) => {
+        place(new THREE.CylinderGeometry(0.2, 0.3, height * 0.55, 7), x, height * 0.28, z, 0);
+        place(new THREE.ConeGeometry(1.05, height * 0.72, 7), x, height * 0.72, z, 0);
+      };
+      const crystal = (size = 0.8) => {
+        const shard = place(new THREE.OctahedronGeometry(size), x, size, z);
+        shard.scale.set(0.7, 1.8, 0.7);
+      };
+      const column = (px, height = 2.4) => place(new THREE.CylinderGeometry(0.22, 0.3, height, 8), px, height / 2, z);
+
+      switch (biome.decor) {
+        case 'meadow':
+        case 'clover':
+        case 'flower-valley': {
+          const bloomCount = biome.decor === 'clover' ? 3 : biome.decor === 'flower-valley' ? 5 : 1;
+          place(new THREE.CylinderGeometry(0.04, 0.06, 0.7, 6), x, 0.45, z);
+          for (let petal = 0; petal < bloomCount; petal++) {
+            const offset = (petal - (bloomCount - 1) / 2) * 0.34;
+            place(new THREE.SphereGeometry(biome.decor === 'clover' ? 0.2 : 0.25, 8, 8), x + offset, 0.9, z, petal);
+          }
+          break;
         }
-      } else if (biome.name === 'Tundra') {
-        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.95), new THREE.MeshStandardMaterial({ color: biome.accent, emissive: biome.accent, emissiveIntensity: 0.4, metalness: 0.35 }));
-        crystal.position.set(x, 0.9, zCenter + side * 2.5); crystal.scale.set(0.7, 1.5, 0.7); world.add(crystal);
-      } else if (biome.name === 'Río de Lava') {
-        const flow = new THREE.Mesh(new THREE.BoxGeometry(12, 0.12, 1.1), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xef4444, emissiveIntensity: 1.2 }));
-        flow.position.set(side * 22.5, 0.2, zCenter); world.add(flow);
-      } else if (biome.name === 'Casa del Abuelo') {
-        addGrandpaHouse(side * 41, zCenter);
-      } else if (biome.name === 'Reino Dulce') {
-        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.5, 8), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
-        stick.position.set(x, 0.75, zCenter + side * 2.5); world.add(stick);
-        const candy = new THREE.Mesh(new THREE.SphereGeometry(0.72, 12, 12), new THREE.MeshStandardMaterial({ color: biome.accent, emissive: biome.accent, emissiveIntensity: 0.18 }));
-        candy.position.set(x, 1.65, zCenter + side * 2.5); world.add(candy);
-      } else if (biome.name === 'Ciudad Cyber') {
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.8, 1.15), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: biome.accent, emissiveIntensity: 0.7, metalness: 0.65 }));
-        tower.position.set(x, 1.9, zCenter + side * 2.5); world.add(tower);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.07, 8, 20), new THREE.MeshBasicMaterial({ color: biome.accent }));
-        ring.position.set(x, 2.8, zCenter + side * 2.5); world.add(ring);
-      } else if (biome.name === 'Reino de las Nubes') {
-        const cloud = new THREE.Group();
-        for (const [offset, scale] of [[-0.7, 0.72], [0, 1], [0.7, 0.72]]) {
-          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.8 * scale, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 1 }));
-          puff.position.set(offset, 2 + (offset === 0 ? 0.2 : 0), 0); cloud.add(puff);
-        }
-        cloud.position.set(x, 0, zCenter + side * 2.5); world.add(cloud);
-      } else if (biome.name === 'Fondo Marino') {
-        const coralMat = new THREE.MeshStandardMaterial({ color: biome.accent, emissive: biome.accent, emissiveIntensity: 0.3 });
-        for (let c = 0; c < 3; c++) {
-          const coral = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 1.1 + c * 0.3, 6), coralMat);
-          coral.position.set(x + (c - 1) * 0.5, 0.6 + c * 0.15, zCenter + side * 2.5); coral.rotation.z = (c - 1) * 0.3; world.add(coral);
-        }
-        const weed = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.8 }));
-        weed.position.set(x, 0.9, zCenter + side * 2.5 - 1.4); world.add(weed);
-      } else if (biome.name === 'Cueva de Cristal') {
-        const crystalMat = new THREE.MeshStandardMaterial({ color: biome.accent, emissive: biome.accent, emissiveIntensity: 0.6, metalness: 0.4, roughness: 0.2 });
-        for (let c = 0; c < 3; c++) {
-          const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.6 - c * 0.12), crystalMat);
-          shard.position.set(x + (c - 1) * 0.6, 0.7 + (c % 2) * 0.4, zCenter + side * 2.5); shard.scale.set(0.6, 1.8, 0.6); world.add(shard);
-        }
-      } else if (biome.name === 'Templo Dorado') {
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.5, metalness: 0.8, roughness: 0.2 });
-        for (const px of [-0.7, 0.7]) {
-          const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 2.6, 10), goldMat);
-          pillar.position.set(x + px, 1.3, zCenter + side * 2.5); pillar.castShadow = true; world.add(pillar);
-        }
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xfacc15, emissiveIntensity: 1 }));
-        orb.position.set(x, 2.9, zCenter + side * 2.5); world.add(orb);
-      } else if (biome.name === 'Dimensión Cuántica') {
-        const cubeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: biome.accent, emissiveIntensity: 0.85, metalness: 0.6, roughness: 0.2 });
-        for (let c = 0; c < 3; c++) {
-          const cube = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), cubeMat);
-          cube.position.set(x + (c - 1) * 0.7, 1.1 + (c % 2) * 0.6, zCenter + side * 2.5); cube.rotation.set(0.4 * c, 0.6 * c, 0.3); world.add(cube);
-        }
-      } else {
-        const asteroid = new THREE.Mesh(new THREE.DodecahedronGeometry(0.85), new THREE.MeshStandardMaterial({ color: 0x312e81, emissive: biome.accent, emissiveIntensity: 0.48 }));
-        asteroid.position.set(x, 0.9, zCenter + side * 2.5); asteroid.rotation.set(0.4, stage, 0.2); world.add(asteroid);
-        for (let starIndex = 0; starIndex < 3; starIndex++) {
-          const star = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-          star.position.set(x + (starIndex - 1) * 1.1, 1.8 + (starIndex % 2), zCenter + side * 2.5 - 0.5); world.add(star);
-        }
+        case 'oak':
+        case 'mystic-tree':
+        case 'haunted-forest':
+          tree(biome.decor === 'oak' ? 3.3 : 2.7);
+          if (biome.decor === 'mystic-tree' || biome.decor === 'haunted-forest') {
+            place(new THREE.TorusGeometry(0.75, 0.07, 8, 18), x, 2.1, z, Math.PI / 2);
+          }
+          break;
+        case 'stream':
+          place(new THREE.BoxGeometry(12, 0.12, 1.1), side * 22.5, 0.2, zCenter);
+          crystal(0.55);
+          break;
+        case 'canyon':
+          for (let rock = 0; rock < 3; rock++) place(new THREE.DodecahedronGeometry(0.75 + rock * 0.18), x + (rock - 1) * 0.9, 0.8, z);
+          break;
+        case 'dunes':
+          place(new THREE.ConeGeometry(1.5, 2.2, 5), x, 1.1, z);
+          place(new THREE.ConeGeometry(1.0, 1.5, 5), x + side * 1.3, 0.75, z + 0.7);
+          break;
+        case 'oasis':
+          place(new THREE.CylinderGeometry(0.16, 0.22, 2.2, 7), x, 1.1, z);
+          for (let leaf = 0; leaf < 5; leaf++) {
+            const palm = place(new THREE.ConeGeometry(0.35, 1.5, 5), x + Math.cos(leaf) * 0.6, 2.1, z + Math.sin(leaf) * 0.6, leaf);
+            palm.rotation.z = Math.PI / 2.6;
+          }
+          const pond = place(new THREE.CircleGeometry(1.25, 12), x + side * 2, 0.16, z);
+          pond.rotation.x = -Math.PI / 2;
+          break;
+        case 'pyramid':
+          place(new THREE.ConeGeometry(1.7, 2.7, 4), x, 1.35, z, Math.PI / 4);
+          break;
+        case 'grandpa-house':
+          addGrandpaHouse(side * 41, zCenter);
+          break;
+        case 'farm':
+          place(new THREE.BoxGeometry(2.4, 1.6, 1.8), x, 0.9, z);
+          place(new THREE.ConeGeometry(1.8, 1.1, 4), x, 2.15, z, Math.PI / 4);
+          for (let stalk = -1; stalk <= 1; stalk++) place(new THREE.CylinderGeometry(0.05, 0.08, 1.1, 5), x + stalk * 0.65, 0.6, z + side * 1.7);
+          break;
+        case 'swamp':
+          for (let puff = -1; puff <= 1; puff++) {
+            const mist = place(new THREE.SphereGeometry(0.75, 8, 6), x + puff * 0.65, 1.5 + (puff === 0 ? 0.25 : 0), z);
+            mist.scale.set(1.3, 0.55, 0.75);
+          }
+          break;
+        case 'mushrooms':
+          for (let mushroom = 0; mushroom < 3; mushroom++) {
+            const mx = x + (mushroom - 1) * 0.75;
+            place(new THREE.CylinderGeometry(0.14, 0.18, 0.85, 7), mx, 0.5, z);
+            place(new THREE.SphereGeometry(0.48, 8, 6), mx, 1.05, z);
+          }
+          break;
+        case 'amethyst':
+        case 'ruby-mine':
+        case 'polar-tundra':
+        case 'sapphire-glacier':
+          for (let shard = 0; shard < 3; shard++) crystal(0.45 + shard * 0.1);
+          break;
+        case 'frozen-lake':
+          place(new THREE.CylinderGeometry(1.35, 1.35, 0.08, 12), x, 0.2, z);
+          place(new THREE.OctahedronGeometry(0.45), x, 0.8, z);
+          break;
+        case 'snowy-peak':
+          place(new THREE.ConeGeometry(1.6, 3.1, 5), x, 1.55, z);
+          place(new THREE.ConeGeometry(0.7, 1.2, 5), x, 2.4, z);
+          break;
+        case 'magma-crater':
+          place(new THREE.TorusGeometry(1.2, 0.28, 8, 18), x, 0.35, z);
+          place(new THREE.SphereGeometry(0.7, 10, 8), x, 0.25, z);
+          break;
+        case 'lava-river':
+        case 'chocolate-falls':
+          place(new THREE.BoxGeometry(11, 0.16, 1.15), side * 22.5, 0.2, zCenter);
+          place(new THREE.BoxGeometry(0.8, 1.7, 0.8), x, 0.9, z);
+          break;
+        case 'volcanic-forge':
+          place(new THREE.BoxGeometry(1.8, 1.8, 1.5), x, 0.9, z);
+          place(new THREE.CylinderGeometry(0.35, 0.48, 2.2, 8), x, 2.4, z);
+          place(new THREE.TorusGeometry(0.55, 0.1, 8, 16), x, 1.8, z);
+          break;
+        case 'obsidian':
+          place(new THREE.BoxGeometry(0.8, 2.8, 0.8), x, 1.4, z, Math.PI / 4);
+          place(new THREE.OctahedronGeometry(0.45), x, 3, z);
+          break;
+        case 'candy':
+          place(new THREE.CylinderGeometry(0.1, 0.1, 1.7, 8), x, 0.85, z);
+          place(new THREE.SphereGeometry(0.72, 12, 12), x, 1.9, z);
+          break;
+        case 'cake-island':
+          place(new THREE.CylinderGeometry(1.35, 1.5, 0.7, 12), x, 0.45, z);
+          place(new THREE.CylinderGeometry(1.05, 1.05, 0.55, 12), x, 1.05, z);
+          place(new THREE.SphereGeometry(0.28, 8, 8), x, 1.5, z);
+          break;
+        case 'coral-reef':
+          for (let branch = 0; branch < 3; branch++) {
+            const coral = place(new THREE.CylinderGeometry(0.12, 0.2, 1.6 + branch * 0.3, 6), x + (branch - 1) * 0.55, 0.9, z);
+            coral.rotation.z = (branch - 1) * 0.3;
+          }
+          break;
+        case 'abyss':
+          for (let spike = 0; spike < 3; spike++) place(new THREE.ConeGeometry(0.55, 2.2 + spike * 0.4, 5), x + (spike - 1) * 0.8, 1.1, z);
+          break;
+        case 'atlantis':
+        case 'aztec-temple':
+          place(new THREE.BoxGeometry(2.8, 0.5, 2.2), x, 0.3, z);
+          for (let pillar = -1; pillar <= 1; pillar++) column(x + pillar * 0.8, 1.8);
+          place(new THREE.BoxGeometry(3.2, 0.35, 2.4), x, 2.05, z);
+          break;
+        case 'zen-garden':
+          place(new THREE.TorusGeometry(1.1, 0.05, 6, 18), x, 0.15, z);
+          place(new THREE.DodecahedronGeometry(0.6), x, 0.65, z);
+          for (const postX of [-0.9, 0.9]) place(new THREE.CylinderGeometry(0.09, 0.12, 1.6, 6), x + postX, 0.8, z);
+          place(new THREE.BoxGeometry(2.2, 0.16, 0.18), x, 1.55, z);
+          break;
+        case 'medieval-castle':
+          place(new THREE.BoxGeometry(2.8, 1.8, 1.2), x, 0.9, z);
+          for (const towerX of [-1.25, 1.25]) {
+            place(new THREE.CylinderGeometry(0.42, 0.52, 2.5, 8), x + towerX, 1.25, z);
+            place(new THREE.ConeGeometry(0.55, 0.8, 8), x + towerX, 2.9, z);
+          }
+          break;
+        case 'wizard-tower':
+          place(new THREE.CylinderGeometry(0.55, 0.85, 2.7, 8), x, 1.35, z);
+          place(new THREE.ConeGeometry(0.9, 1.6, 8), x, 3.5, z);
+          break;
+        case 'steampunk':
+          place(new THREE.BoxGeometry(2.1, 1.6, 1.4), x, 0.8, z);
+          place(new THREE.CylinderGeometry(0.36, 0.42, 2.4, 8), x, 2.5, z);
+          place(new THREE.TorusGeometry(0.55, 0.12, 8, 16), x + side * 0.9, 1.2, z);
+          break;
+        case 'cyber-city':
+        case 'neon-district':
+        case 'laser-vault':
+          for (let tower = -1; tower <= 1; tower++) place(new THREE.BoxGeometry(0.7, 2 + (tower + 1) * 0.7, 0.7), x + tower * 0.85, 1.2 + (tower + 1) * 0.35, z);
+          place(new THREE.TorusGeometry(1.05, 0.07, 8, 20), x, 2.8, z, Math.PI / 2);
+          break;
+        case 'floating-island':
+          for (let rock = 0; rock < 3; rock++) place(new THREE.DodecahedronGeometry(0.8), x + (rock - 1) * 0.7, 1.6 + (rock % 2) * 0.5, z);
+          break;
+        case 'cloud-kingdom':
+          for (let puff = -1; puff <= 1; puff++) {
+            const cloud = place(new THREE.SphereGeometry(0.78, 10, 8), x + puff * 0.7, 2 + (puff === 0 ? 0.2 : 0), z);
+            cloud.scale.x = 1.25;
+          }
+          break;
+        case 'olympus':
+        case 'creator-temple':
+          place(new THREE.BoxGeometry(3, 0.35, 2), x, 0.18, z);
+          for (const pillarX of [-1, 0, 1]) column(x + pillarX * 0.9, 2.5);
+          place(new THREE.BoxGeometry(3.4, 0.3, 2.2), x, 2.65, z);
+          if (biome.decor === 'creator-temple') place(new THREE.OctahedronGeometry(0.55), x, 3.5, z);
+          break;
+        case 'earth-orbit':
+        case 'red-planet':
+        case 'saturn':
+          place(new THREE.SphereGeometry(0.85, 14, 10), x, 1.1, z);
+          place(new THREE.TorusGeometry(biome.decor === 'saturn' ? 1.45 : 1.2, 0.12, 8, 24), x, 1.1, z, Math.PI / 3);
+          if (biome.decor === 'red-planet') place(new THREE.SphereGeometry(0.2, 8, 8), x + 1.15, 1.45, z);
+          break;
+        case 'violet-nebula':
+          for (let star = 0; star < 5; star++) place(new THREE.SphereGeometry(0.12 + (star % 2) * 0.08, 6, 6), x + (star - 2) * 0.55, 1.1 + (star % 2) * 0.7, z);
+          break;
+        case 'black-hole':
+          const voidCore = place(new THREE.SphereGeometry(0.85, 12, 10), x, 1.1, z);
+          voidCore.material = new THREE.MeshStandardMaterial({ color: 0x03030a, roughness: 0.15, metalness: 0.4 });
+          place(new THREE.TorusGeometry(1.15, 0.14, 8, 24), x, 1.1, z, Math.PI / 3);
+          break;
+        case 'quantum':
+          for (let cube = 0; cube < 3; cube++) {
+            const mesh = place(new THREE.BoxGeometry(0.65, 0.65, 0.65), x + (cube - 1) * 0.75, 1.15 + (cube % 2) * 0.7, z, cube * 0.6);
+            mesh.rotation.set(0.4 * cube, 0.6 * cube, 0.3);
+          }
+          break;
+        case 'galactic-core':
+          place(new THREE.IcosahedronGeometry(0.9, 1), x, 1.4, z);
+          place(new THREE.TorusGeometry(1.3, 0.08, 8, 24), x, 1.4, z, Math.PI / 3);
+          break;
       }
     }
   }
@@ -576,8 +749,7 @@ function buildWorld() {
     const i = stageNum - 1;
     const zCenter = LANE_START_Z - (i + 0.5) * STAGE_LENGTH;
     const biome = getStageBiome(stageNum);
-    const hue = (i / STAGE_COUNT) * 0.85;
-    const stageColor = new THREE.Color().setHSL(hue, 0.75, 0.35);
+    const stageColor = new THREE.Color(biome.ground);
 
     const tile = new THREE.Mesh(
       new THREE.BoxGeometry(28, 0.25, STAGE_LENGTH - 0.15),
@@ -611,13 +783,13 @@ function buildWorld() {
   }
   let nextStage = INITIAL_STAGE_COUNT + 1;
   function buildRemainingStages() {
-    const stagesPerFrame = 2;
-    const batchEnd = Math.min(nextStage + stagesPerFrame - 1, STAGE_COUNT);
+    const stagesPerBatch = 2;
+    const batchEnd = Math.min(nextStage + stagesPerBatch - 1, STAGE_COUNT);
     while (nextStage <= batchEnd) {
       buildStage(nextStage);
       nextStage++;
     }
-    if (nextStage <= STAGE_COUNT) requestAnimationFrame(buildRemainingStages);
+    if (nextStage <= STAGE_COUNT) setTimeout(buildRemainingStages, 0);
   }
 
   // ---------- Bases ----------
@@ -692,9 +864,6 @@ function buildWorld() {
     if (child.isMesh || child.isSprite) child.userData.codeZone = true;
   });
   world.add(codeZoneGroup);
-
-  // ---------- ZONA VIP (200 Gemas Boxity) ----------
-  buildVipZone(world);
 
   // ---------- ZONA DE LANZAMIENTO ----------
   launchZoneGroup = new THREE.Group();
@@ -806,92 +975,17 @@ function buildWorld() {
   addLamp(-42, 32); addLamp(42, 32);
 
   scene.add(world);
-  requestAnimationFrame(buildRemainingStages);
+  setTimeout(buildRemainingStages, 0);
 }
 
 let launchZoneGroup = null;
 let launchZoneActive = false;
 let fusionAltarGroup = null;
 let codeZoneGroup = null;
-let vipZoneGroup = null;
-let vipLaserDoor = null;
-let vipWeightMesh = null;
 let vipCrownMesh = null;
-let vipUnlocked = false;
-let wasInsideVipZone = false;
+let hasVIP = false;
 let wasInsideCodeZone = false;
 let suppressNextMouseThrow = false;
-
-const VIP_ZONE_CENTER = { x: -52, z: -2 };
-const VIP_ZONE_RADIUS = 6.2;
-
-function buildVipZone(world) {
-  const group = new THREE.Group();
-  group.position.set(VIP_ZONE_CENTER.x, 0, VIP_ZONE_CENTER.z);
-  group.userData.vipZone = true;
-
-  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffaa00, emissiveIntensity: 0.7, metalness: 0.85, roughness: 0.2 });
-
-  const pad = new THREE.Mesh(
-    new THREE.BoxGeometry(12, 0.3, 12),
-    new THREE.MeshStandardMaterial({ color: 0x4c1d95, emissive: 0x7c3aed, emissiveIntensity: 0.4, metalness: 0.4, roughness: 0.3 })
-  );
-  pad.position.y = 0.15;
-  pad.receiveShadow = true;
-  group.add(pad);
-
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.2, 12.6), goldMat);
-  frame.position.y = 0.05;
-  group.add(frame);
-
-  const half = 6;
-  const addFenceSeg = (x, z, w, d) => {
-    const seg = new THREE.Mesh(new THREE.BoxGeometry(w, 1.8, d), goldMat);
-    seg.position.set(x, 1.0, z);
-    seg.castShadow = true;
-    group.add(seg);
-  };
-  addFenceSeg(0, -half, 12, 0.3);
-  addFenceSeg(0, half, 12, 0.3);
-  addFenceSeg(-half, 0, 0.3, 12);
-  addFenceSeg(half, -3.75, 0.3, 4.5);
-  addFenceSeg(half, 3.75, 0.3, 4.5);
-  for (const [cx, cz] of [[-half, -half], [half, -half], [-half, half], [half, half]]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.4, 0.5), goldMat);
-    post.position.set(cx, 1.2, cz);
-    post.castShadow = true;
-    group.add(post);
-  }
-
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.6, transparent: true, opacity: 0.75 });
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2, 3), doorMat);
-  door.position.set(half, 1.1, 0);
-  group.add(door);
-  vipLaserDoor = door;
-
-  const sign = createBillboard('👑 ZONA VIP', '200 💎 GEMAS BOXITY', '#ffd700');
-  sign.scale.set(6.4, 2, 1);
-  sign.position.set(0, 4.6, 0);
-  group.add(sign);
-
-  const vipWeight = new THREE.Group();
-  vipWeight.position.set(0, 1.4, 0);
-  const wBar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.0, 12), goldMat);
-  wBar.rotation.z = Math.PI / 2;
-  const plateGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.3, 16);
-  const pL = new THREE.Mesh(plateGeo, goldMat);
-  pL.rotation.z = Math.PI / 2;
-  pL.position.x = -0.9;
-  const pR = pL.clone();
-  pR.position.x = 0.9;
-  vipWeight.add(wBar, pL, pR);
-  group.add(vipWeight);
-  vipWeightMesh = vipWeight;
-
-  group.traverse(child => { if (child.isMesh) child.userData.vipZone = true; });
-  world.add(group);
-  vipZoneGroup = group;
-}
 
 function buildFusionAltar(world) {
   const group = new THREE.Group();
@@ -1213,11 +1307,30 @@ identityTag.scale.set(3.2, 1, 1);
 player.add(identityTag);
 scene.add(player);
 
-vipCrownMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.5, 0.4, 0.3, 8),
-  new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffaa00, emissiveIntensity: 0.85, metalness: 0.9, roughness: 0.15 })
-);
-vipCrownMesh.position.set(0, 3.0, 0);
+const crownShape = new THREE.Shape();
+crownShape.moveTo(-0.48, 0);
+crownShape.lineTo(-0.55, 0.48);
+crownShape.lineTo(-0.24, 0.25);
+crownShape.lineTo(0, 0.62);
+crownShape.lineTo(0.24, 0.25);
+crownShape.lineTo(0.55, 0.48);
+crownShape.lineTo(0.48, 0);
+crownShape.closePath();
+const crownMaterial = new THREE.MeshStandardMaterial({
+  color: 0xffd700,
+  emissive: 0xffaa00,
+  emissiveIntensity: 0.65,
+  metalness: 0.9,
+  roughness: 0.18
+});
+vipCrownMesh = new THREE.Group();
+const crownFront = new THREE.Mesh(new THREE.ExtrudeGeometry(crownShape, { depth: 0.12, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.04, bevelSegments: 2 }), crownMaterial);
+crownFront.position.set(-0.02, 0.04, -0.06);
+vipCrownMesh.add(crownFront);
+const crownBand = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.14, 0.22), crownMaterial);
+crownBand.position.set(0, 0.05, 0.02);
+vipCrownMesh.add(crownBand);
+vipCrownMesh.position.set(0, 2.28, 0.14);
 vipCrownMesh.visible = false;
 player.add(vipCrownMesh);
 
@@ -1430,9 +1543,9 @@ function handleReservedAreas(areas) {
   document.documentElement.style.setProperty('--boxity-safe-top', `${topEdge}px`);
 
   const fixedPositions = [
-    [document.querySelector('.top-bar'), { position: 'fixed', top: '68px', right: '12px', bottom: 'auto' }],
-    [document.querySelector('#btn-dev-toggle'), { position: 'fixed', top: '205px', right: '12px', bottom: 'auto' }],
-    [document.querySelector('.bottom-controls'), { position: 'fixed', top: '72px', left: '12px', bottom: 'auto', transform: 'none' }]
+    [document.querySelector('.top-bar'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 12px) + 12px)', right: '12px', bottom: 'auto' }],
+    [document.querySelector('#btn-dev-toggle'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 55px) + 150px)', right: '12px', bottom: 'auto' }],
+    [document.querySelector('.bottom-controls'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 64px) + 64px)', left: '12px', bottom: 'auto', transform: 'none' }]
   ];
   for (const [element, styles] of fixedPositions) {
     if (!element) continue;
@@ -2143,64 +2256,43 @@ function showCodeZoneNotice() {
   openModal('modal-codes');
 }
 
-function isInVipZone() {
-  const dx = player.position.x - VIP_ZONE_CENTER.x;
-  const dz = player.position.z - VIP_ZONE_CENTER.z;
-  return dx * dx + dz * dz <= VIP_ZONE_RADIUS * VIP_ZONE_RADIUS;
-}
-
 function applyVipState() {
-  vipUnlocked = isVipUnlockedLocal();
-  if (vipLaserDoor) vipLaserDoor.visible = !vipUnlocked;
-  if (vipCrownMesh) vipCrownMesh.visible = vipUnlocked;
+  hasVIP = isVipUnlockedLocal();
+  if (vipCrownMesh) vipCrownMesh.visible = hasVIP;
   updateVIPUi();
 }
 
 function updateVIPUi() {
-  const btn = document.getElementById('vip-zone-btn');
-  if (btn) {
-    const near = isInVipZone();
-    btn.classList.toggle('hidden', vipUnlocked || !near);
-    btn.textContent = `👑 Desbloquear VIP (${getVipGemCost()} 💎)`;
+  for (const btn of document.querySelectorAll('.buy-vip-btn')) {
+    btn.textContent = hasVIP ? '👑 VIP ACTIVO' : `👑 Obtener VIP (${getVipGemCost()} 💎)`;
+    btn.classList.toggle('vip-active', hasVIP);
+    btn.disabled = hasVIP;
   }
   const devBtn = document.getElementById('dev-vip-free');
-  if (devBtn) devBtn.textContent = vipUnlocked ? '👑 VIP Activo ✓' : '👑 Activar/Probar VIP Gratis';
+  if (devBtn) devBtn.textContent = hasVIP ? '👑 VIP Activo ✓' : '👑 Activar/Probar VIP Gratis';
 }
 
 async function handleVipPurchase() {
-  const btn = document.getElementById('vip-zone-btn');
-  if (btn) btn.disabled = true;
+  const buttons = [...document.querySelectorAll('.buy-vip-btn')];
+  if (hasVIP) return;
+  buttons.forEach(btn => { btn.disabled = true; });
   try {
     const result = await purchaseVipZone();
     if (result.ok) {
       applyVipState();
-      showAnnouncement('👑 ¡ZONA VIP DESBLOQUEADA! +25% Fuerza al entrenar y +25% Suerte de Lanzamiento');
+      showAnnouncement('👑 ¡VIP ACTIVADO! +25% Fuerza y +25% Suerte permanente.');
       playCinematicFanfare();
       shakeTime = 0.6;
       updateHUD();
       saveProgress();
-    } else if (result.reason === 'insufficient_gems') {
-      showAnnouncement(`💎 Necesitas ${getVipGemCost()} Gemas Boxity (tienes ${result.balance ?? 0}).`);
-      playTone(170, 'sawtooth', 0.25);
     } else {
-      showAnnouncement('⚠️ No se pudo completar la compra de Gemas.');
+      showAnnouncement('⚠️ Compra VIP cancelada. No se realizó ningún cobro.');
     }
   } catch (error) {
     console.error('[VIP] Could not complete the VIP purchase:', error);
     showAnnouncement('⚠️ Error al procesar la compra VIP.');
   } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-function updateVipZonePresence() {
-  const inside = isInVipZone();
-  if (inside !== wasInsideVipZone) {
-    if (inside && !vipUnlocked) {
-      showAnnouncement('👑 Zona VIP: pulsa para desbloquear por 200 💎 Gemas Boxity');
-    }
-    wasInsideVipZone = inside;
-    updateVIPUi();
+    buttons.forEach(btn => { btn.disabled = hasVIP; });
   }
 }
 
@@ -2409,7 +2501,7 @@ function revealBrainrot(pos, luckMultiplier = 1, adminFree = false) {
   const stageLuck = 1 + (stageReached - 1) * 9 / (STAGE_COUNT - 1);
   const climateLuck = state.climate === 'cosmic' ? 2 : 1;
   const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * (vipUnlocked ? 1.25 : 1);
+  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * (hasVIP ? 1.25 : 1);
   const b = rollBrainrot(totalLuck);
   const isNew = !state.unlocked.has(b.id);
   flashStageTile(stageReached, ['Épico', 'Mítico', 'Secreto'].includes(b.tier) ? 0xffffff : 0xffd700);
@@ -3290,7 +3382,7 @@ function updateStatsHUD() {
     const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
     const climateLuck = state.climate === 'cosmic' ? 2 : 1;
     const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * (vipUnlocked ? 1.25 : 1)).toFixed(1)}x`;
+    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * (hasVIP ? 1.25 : 1)).toFixed(1)}x`;
   }
   const rebirth = document.getElementById('stats-rebirth');
   if (rebirth) rebirth.textContent = `${state.rebirth} / ${MAX_REBIRTH}`;
@@ -4040,11 +4132,11 @@ document.getElementById('admin-complete-achievements').addEventListener('click',
   state.achievements = new Set(ACHIEVEMENTS.map(achievement => achievement.id));
   renderAchievements(); updatePassiveIncome(); updateHUD(); saveProgress();
 });
-document.getElementById('vip-zone-btn')?.addEventListener('click', handleVipPurchase);
+document.querySelectorAll('.buy-vip-btn').forEach(button => button.addEventListener('click', handleVipPurchase));
 document.getElementById('dev-vip-free')?.addEventListener('click', () => {
   grantVipFree();
   applyVipState();
-  showAnnouncement('👑 VIP activado gratis (modo creador). +25% Fuerza al entrenar y +25% Suerte de Lanzamiento.');
+  showAnnouncement('👑 VIP activado gratis (modo creador). +25% Fuerza y +25% Suerte permanente.');
   playCinematicFanfare();
   updateHUD();
   saveProgress();
@@ -4413,7 +4505,6 @@ function animate() {
 
   updateGymZones(dt);
   updateCodeZonePresence();
-  updateVipZonePresence();
 
   // Aura
   if (auraMesh) auraMesh.rotation.z += dt * 2;
@@ -4519,7 +4610,6 @@ function animate() {
     const bowl = fusionAltarGroup.children[1];
     if (bowl) bowl.rotation.z += dt * 1.5;
   }
-  if (vipWeightMesh) vipWeightMesh.rotation.y += dt * 1.8;
 
   updateEmote(dt, isMoving);
   updateLaunchZoneVisual();
@@ -4647,7 +4737,7 @@ function updateGymZones(dt) {
     if (gymTrainTimer >= 1) {
       gymTrainTimer -= 1;
       const weight = WEIGHT_TIERS[state.weightTier - 1];
-      const vipMult = vipUnlocked ? 1.25 : 1;
+      const vipMult = hasVIP ? 1.25 : 1;
       state.strength += weight.gain * adminStrengthMultiplier * vipMult;
       createStrengthPopup(weight.gain * adminStrengthMultiplier * vipMult);
       playTone(540 + state.weightTier * 28, 'triangle', 0.1);

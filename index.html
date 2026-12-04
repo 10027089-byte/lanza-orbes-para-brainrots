@@ -99,6 +99,9 @@
     </div>
   </div>
 
+  <!-- Admin Broadcast Banner -->
+  <div id="admin-broadcast-banner" class="hidden" aria-live="assertive"></div>
+
   <!-- Modal Índice de Brainrots -->
   <div id="modal-index" class="modal hidden">
     <div class="modal-content">
@@ -272,6 +275,58 @@
             <option value="solar">🌅 Solar</option>
           </select>
           <button id="dev-spawn-brainrot" class="dev-action-btn">Invocar</button>
+        </div>
+      </section>
+      <!-- ADMIN ABUSE SECTION -->
+      <section class="dev-section admin-abuse-section" style="border-top: 2px solid #ef4444; padding-top: 16px; margin-top: 16px;">
+        <h3 style="color: #fef08a; text-shadow: 0 0 10px #ef4444;">🚨 ADMIN ABUSE (Servidor Global)</h3>
+        
+        <!-- A. Mensaje Global -->
+        <div style="margin-bottom: 14px; padding: 12px; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 10px;">
+          <div style="font-weight: 900; color: #fecaca; margin-bottom: 8px;">📢 Mensaje Global a Todos los Servidores</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+            <input type="text" id="admin-global-msg" placeholder="Escribe un anuncio épico para todos..." style="flex: 1; min-width: 200px; padding: 9px 12px; border-radius: 10px; border: 2px solid #38bdf8; background: #0f172a; color: #fff; font-weight: 700;" />
+            <button id="admin-send-global" class="dev-action-btn" style="background: linear-gradient(180deg, #ef4444, #b91c1c); box-shadow: 0 4px 0 #7f1d1d;">📢 Enviar Mensaje Global</button>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button id="admin-msg-secrets" class="dev-action-btn" style="background: linear-gradient(180deg, #a855f7, #7e22ce); box-shadow: 0 4px 0 #581c87;">🔥 ¡LLUVIA DE SECRETOS!</button>
+            <button id="admin-msg-active" class="dev-action-btn" style="background: linear-gradient(180deg, #f97316, #ea580c); box-shadow: 0 4px 0 #c2410c;">⚡ ¡ADMIN ABUSE ACTIVO!</button>
+            <button id="admin-msg-gift" class="dev-action-btn" style="background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 4px 0 #14532d;">🎁 ¡REGALO DEL CREADOR!</button>
+          </div>
+        </div>
+
+        <!-- B. Mutaciones Masivas -->
+        <div style="margin-bottom: 14px; padding: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid #a855f7; border-radius: 10px;">
+          <div style="font-weight: 900; color: #e9d5ff; margin-bottom: 8px;">✨ Mutaciones Masivas (Todos los jugadores / Base e Inventario)</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="admin-mutate-golden" class="dev-action-btn" style="background: linear-gradient(180deg, #facc15, #d97706); color: #1c1000; box-shadow: 0 4px 0 #92400e;">✨ Mutar Todo a DORADO (x3)</button>
+            <button id="admin-mutate-cosmic" class="dev-action-btn" style="background: linear-gradient(180deg, #a855f7, #7e22ce); box-shadow: 0 4px 0 #581c87;">🌠 Mutar Todo a CÓSMICO (x2.5)</button>
+            <button id="admin-mutate-solar" class="dev-action-btn" style="background: linear-gradient(180deg, #f97316, #ea580c); box-shadow: 0 4px 0 #c2410c;">🌅 Mutar Todo a SOLAR (x2.5)</button>
+            <button id="admin-mutate-random" class="dev-action-btn" style="background: linear-gradient(180deg, #00f0ff, #38bdf8); color: #001020; box-shadow: 0 4px 0 #0284c7;">🌈 Mutación Aleatoria a Todo</button>
+          </div>
+        </div>
+
+        <!-- C. Regenerar / Regalar Brainrots -->
+        <div style="padding: 12px; background: rgba(34, 197, 94, 0.15); border: 1px solid #22c55e; border-radius: 10px;">
+          <div style="font-weight: 900; color: #bbf7d0; margin-bottom: 10px;">🎁 Regenerar / Regalar Brainrots en Inventarios</div>
+          <div class="dev-spawn-row" style="margin-bottom: 10px;">
+            <select id="admin-brainrot-select" aria-label="Brainrot a regalar" style="flex: 1; min-width: 180px;"></select>
+            <select id="admin-variant-select" aria-label="Variante" style="min-width: 140px;">
+              <option value="normal">Normal</option>
+              <option value="golden">✨ Dorado</option>
+              <option value="cosmic">🌠 Cósmico</option>
+              <option value="solar">🌅 Solar</option>
+            </select>
+            <select id="admin-quantity-select" aria-label="Cantidad" style="min-width: 90px;">
+              <option value="1">1</option>
+              <option value="3">3</option>
+              <option value="6">6</option>
+            </select>
+            <button id="admin-gift-brainrot" class="dev-action-btn" style="background: linear-gradient(180deg, #22c55e, #16a34a); box-shadow: 0 4px 0 #14532d;">🎁 Enviar a Todos los Inventarios</button>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="admin-regen-inventory" class="dev-action-btn" style="background: linear-gradient(180deg, #f43f5e, #b91c1c); box-shadow: 0 4px 0 #9f1239;">♻️ Regenerar Inventario (Top Épicos/Secretos)</button>
+          </div>
         </div>
       </section>
     </div>

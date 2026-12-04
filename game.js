@@ -22,14 +22,21 @@ const REBIRTH_MULT = [1.0, 1.5, 2.0, 3.0, 4.5, 6.5];
 const MAX_REBIRTH = 5;
 const MAX_INVENTORY_CAP = 25;
 const WEIGHT_TIERS = [
-  { tier: 1, name: "Pesa de Plástico (Nv. 1)", gain: 1, cost: 0, color: 0x94a3b8, scale: 0.85 },
-  { tier: 2, name: "Pesa de Hierro (Nv. 2)", gain: 2, cost: 500, color: 0x64748b, scale: 0.95 },
-  { tier: 3, name: "Pesa de Bronce (Nv. 3)", gain: 6, cost: 2500, color: 0xd97706, scale: 1.05 },
-  { tier: 4, name: "Pesa de Plata (Nv. 4)", gain: 12, cost: 10000, color: 0xe2e8f0, scale: 1.15 },
-  { tier: 5, name: "Pesa de Oro (Nv. 5)", gain: 28, cost: 35000, color: 0xfacc15, scale: 1.25 },
-  { tier: 6, name: "Pesa de Rubí (Nv. 6)", gain: 40, cost: 110000, color: 0xf43f5e, scale: 1.38 },
-  { tier: 7, name: "Pesa de Diamante (Nv. 7)", gain: 90, cost: 320000, color: 0x38bdf8, scale: 1.52 },
-  { tier: 8, name: "Pesa Cósmica (Nv. 8 MÁX)", gain: 190, cost: 850000, color: 0xc084fc, scale: 1.7 }
+  { tier: 1, name: "Pesa de Cartón", gain: 2, cost: 0, color: 0xc89b62, scale: 0.82 },
+  { tier: 2, name: "Pesa de Madera", gain: 6, cost: 200, color: 0x8b5a2b, scale: 0.88 },
+  { tier: 3, name: "Pesa de Piedra", gain: 18, cost: 900, color: 0x737373, scale: 0.94 },
+  { tier: 4, name: "Pesa de Hierro", gain: 50, cost: 3500, color: 0x94a3b8, scale: 1.00 },
+  { tier: 5, name: "Pesa de Oro", gain: 140, cost: 12000, color: 0xfacc15, scale: 1.06 },
+  { tier: 6, name: "Pesa de Rubí", gain: 380, cost: 40000, color: 0xef4444, scale: 1.12 },
+  { tier: 7, name: "Pesa de Diamante", gain: 1000, cost: 120000, color: 0x38bdf8, scale: 1.18 },
+  { tier: 8, name: "Pesa de Obsidiana", gain: 2600, cost: 350000, color: 0x312e81, scale: 1.24 },
+  { tier: 9, name: "Pesa Eléctrica", gain: 6500, cost: 1000000, color: 0xfde047, scale: 1.30 },
+  { tier: 10, name: "Pesa de Plasma", gain: 16000, cost: 2800000, color: 0xec4899, scale: 1.36 },
+  { tier: 11, name: "Pesa Estelar", gain: 38000, cost: 7500000, color: 0xa78bfa, scale: 1.42 },
+  { tier: 12, name: "Pesa Agujero Negro", gain: 88000, cost: 19000000, color: 0x1f2937, scale: 1.48 },
+  { tier: 13, name: "Pesa Celestial", gain: 200000, cost: 48000000, color: 0xf8fafc, scale: 1.54 },
+  { tier: 14, name: "Pesa Divina del Caos", gain: 430000, cost: 115000000, color: 0xdc2626, scale: 1.60 },
+  { tier: 15, name: "Pesa Omnipotente (MÁX)", gain: 900000, cost: 250000000, color: 0x14b8a6, scale: 1.66 }
 ];
 const STAGE_STRENGTH_REQ = [1, 15, 50, 150, 450, 1200, 3000, 7500, 18000, 40000, 85000, 175000, 350000, 650000, 1100000, 1750000, 2500000, 3300000, 4150000, 5000000];
 const state = {
@@ -3501,9 +3508,12 @@ document.querySelectorAll('[data-admin-strength]').forEach(button => button.addE
   state.strength += Number(button.dataset.adminStrength);
   updateHUD(); saveProgress();
 }));
-document.getElementById('dev-max-weight').addEventListener('click', () => {
-  state.weightTier = WEIGHT_TIERS.length;
-  state.maxWeightTier = WEIGHT_TIERS.length;
+const devMaxWeightButton = document.getElementById('dev-max-weight');
+devMaxWeightButton.textContent = `🏋️ Equipar Pesa Nv. ${WEIGHT_TIERS.length} Máx`;
+devMaxWeightButton.addEventListener('click', () => {
+  const maxWeight = WEIGHT_TIERS[WEIGHT_TIERS.length - 1];
+  state.weightTier = maxWeight.tier;
+  state.maxWeightTier = maxWeight.tier;
   updateWeightAppearance(); updateHUD(); saveProgress();
 });
 document.getElementById('dev-spawn-brainrot').addEventListener('click', () => {

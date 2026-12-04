@@ -1543,7 +1543,7 @@ function handleReservedAreas(areas) {
   const fixedPositions = [
     [document.querySelector('.top-bar'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 12px) + 12px)', right: '12px', bottom: 'auto' }],
     [document.querySelector('#btn-dev-toggle'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 55px) + 150px)', right: '12px', bottom: 'auto' }],
-    [document.querySelector('.bottom-controls'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 64px) + 64px)', left: '12px', bottom: 'auto', transform: 'none' }]
+    [document.querySelector('.bottom-controls'), { position: 'fixed', top: '68px', left: '12px', bottom: 'auto', transform: 'none' }]
   ];
   for (const [element, styles] of fixedPositions) {
     if (!element) continue;

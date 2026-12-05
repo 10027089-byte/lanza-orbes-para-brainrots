@@ -1000,9 +1000,7 @@ let launchZoneGroup = null;
 let launchZoneActive = false;
 let fusionAltarGroup = null;
 let mutationMachineGroup = null;
-let leaderboardBoardCanvas = null;
-let leaderboardBoardContext = null;
-let leaderboardBoardTexture = null;
+const leaderboardBoards = [];
 let leaderboardRefreshTimer = 30;
 let leaderboardRefreshing = false;
 let codeZoneGroup = null;
@@ -1078,41 +1076,42 @@ function buildMutationMachine(world) {
   mutationMachineGroup = group;
 }
 
-function drawLeaderboardBoard(columns) {
-  if (!leaderboardBoardContext || !leaderboardBoardTexture) return;
-  const ctx = leaderboardBoardContext;
-  const width = leaderboardBoardCanvas.width;
-  const height = leaderboardBoardCanvas.height;
+function drawLeaderboardBoard(boardIndex, title, columns) {
+  const board = leaderboardBoards[boardIndex];
+  if (!board) return;
+  const { context: ctx, texture } = board;
+  const width = board.canvas.width;
+  const height = board.canvas.height;
   ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = '#07111f';
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = '#facc15';
-  ctx.font = 'bold 42px sans-serif';
+  ctx.font = 'bold 46px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('🏆 TOP 8 DEL SERVIDOR', width / 2, 54);
+  ctx.fillText(title, width / 2, 58);
   const colWidth = width / columns.length;
   for (const [columnIndex, column] of columns.entries()) {
     const x = columnIndex * colWidth;
     ctx.fillStyle = '#0f2740';
-    ctx.fillRect(x + 8, 78, colWidth - 16, height - 90);
+    ctx.fillRect(x + 8, 82, colWidth - 16, height - 94);
     ctx.fillStyle = '#7dd3fc';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.fillText(column.title, x + colWidth / 2, 116);
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText(column.title, x + colWidth / 2, 122);
     ctx.textAlign = 'left';
-    ctx.font = 'bold 18px sans-serif';
+    ctx.font = 'bold 22px sans-serif';
     for (let rank = 0; rank < 8; rank++) {
       const row = column.rows?.[rank];
-      const y = 158 + rank * 58;
+      const y = 174 + rank * 60;
       ctx.fillStyle = rank < 3 ? '#fde68a' : '#e2e8f0';
       const name = row ? String(row.displayName || row.username || 'Jugador').slice(0, 18) : '—';
       const score = row ? Math.floor(Number(row.score) || 0).toLocaleString() : '—';
       ctx.fillText(`${rank + 1}. ${name}`, x + 24, y);
       ctx.fillStyle = '#4ade80';
-      ctx.fillText(score, x + 24, y + 24);
+      ctx.fillText(score, x + 24, y + 27);
     }
     ctx.textAlign = 'center';
   }
-  leaderboardBoardTexture.needsUpdate = true;
+  texture.needsUpdate = true;
 }
 
 async function refreshLeaderboardBoard() {
@@ -1128,42 +1127,72 @@ async function refreshLeaderboardBoard() {
       ...board,
       rows: (await boxitySdk.leaderboard.getTop(board.id, { period: 'all', limit: 8 }))?.rows ?? []
     })));
-    drawLeaderboardBoard(columns);
+    drawLeaderboardBoard(0, '🏆 TOP MONEDAS Y FUERZA', columns.slice(0, 2));
+    drawLeaderboardBoard(1, '🏆 TOP ETAPA RÉCORD', columns.slice(2));
   } catch (error) {
     console.warn('[Boxity] Could not refresh the 3D leaderboard:', error);
-    drawLeaderboardBoard(boards.map(board => ({ ...board, rows: [] })));
+    const emptyBoards = boards.map(board => ({ ...board, rows: [] }));
+    drawLeaderboardBoard(0, '🏆 TOP MONEDAS Y FUERZA', emptyBoards.slice(0, 2));
+    drawLeaderboardBoard(1, '🏆 TOP ETAPA RÉCORD', emptyBoards.slice(2));
   } finally {
     leaderboardRefreshing = false;
   }
 }
 
 function buildLeaderboardBoard(world) {
-  const group = new THREE.Group();
-  group.position.set(0, 0, 19);
-  const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(13, 7.6, 0.45),
-    new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0xf59e0b, emissiveIntensity: 0.35, metalness: 0.55 })
-  );
-  frame.position.y = 4;
-  group.add(frame);
-  leaderboardBoardCanvas = document.createElement('canvas');
-  leaderboardBoardCanvas.width = 1200;
-  leaderboardBoardCanvas.height = 720;
-  leaderboardBoardContext = leaderboardBoardCanvas.getContext('2d');
-  leaderboardBoardTexture = new THREE.CanvasTexture(leaderboardBoardCanvas);
-  const panel = new THREE.Mesh(
-    new THREE.PlaneGeometry(12.5, 7.1),
-    new THREE.MeshBasicMaterial({ map: leaderboardBoardTexture })
-  );
-  panel.position.set(0, 4, -0.24);
-  group.add(panel);
-  group.rotation.y = Math.PI;
-  world.add(group);
-  drawLeaderboardBoard([
-    { title: '💰 Monedas', rows: [] },
-    { title: '💪 Fuerza', rows: [] },
-    { title: '🚀 Etapa récord', rows: [] }
-  ]);
+  const createBoard = ({ x, rotationY, title, columns }) => {
+    const group = new THREE.Group();
+    group.position.set(x, 0, LAUNCH_ZONE_CENTER_Z);
+    group.rotation.y = rotationY;
+
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.65, 4.2),
+      new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.55, roughness: 0.35 })
+    );
+    plinth.position.y = 0.325;
+    plinth.castShadow = true;
+    plinth.receiveShadow = true;
+    group.add(plinth);
+
+    const frame = new THREE.Mesh(
+      new THREE.BoxGeometry(13, 8.4, 0.55),
+      new THREE.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0xf59e0b, emissiveIntensity: 0.45, metalness: 0.55 })
+    );
+    frame.position.set(0, 5.0, 0);
+    frame.castShadow = true;
+    group.add(frame);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1400;
+    canvas.height = 900;
+    const context = canvas.getContext('2d');
+    const texture = new THREE.CanvasTexture(canvas);
+    const panel = new THREE.Mesh(
+      new THREE.PlaneGeometry(12.5, 7.9),
+      new THREE.MeshBasicMaterial({ map: texture })
+    );
+    panel.position.set(0, 5.0, -0.29);
+    group.add(panel);
+    world.add(group);
+    leaderboardBoards.push({ canvas, context, texture });
+    drawLeaderboardBoard(leaderboardBoards.length - 1, title, columns);
+  };
+
+  createBoard({
+    x: -23,
+    rotationY: Math.PI / 2,
+    title: '🏆 TOP MONEDAS Y FUERZA',
+    columns: [
+      { title: '💰 Monedas', rows: [] },
+      { title: '💪 Fuerza', rows: [] }
+    ]
+  });
+  createBoard({
+    x: 23,
+    rotationY: -Math.PI / 2,
+    title: '🏆 TOP ETAPA RÉCORD',
+    columns: [{ title: '🚀 Etapa récord', rows: [] }]
+  });
   void refreshLeaderboardBoard();
 }
 
@@ -1771,13 +1800,6 @@ function updateEmote(delta, isMoving) {
 // INPUT
 // ============================================================
 const keys = Object.create(null);
-let cameraOrbitYaw = Math.PI;
-let cameraOrbitPitch = 0.3;
-let cameraOrbitDistance = 18;
-let cameraPointerId = null;
-let cameraPointerLastX = 0;
-let cameraPointerLastY = 0;
-let cameraLastManualInput = 0;
 
 const activeOrbs = [];
 const spawnedBrainrots = [];
@@ -3824,39 +3846,6 @@ window.addEventListener('mouseup', e => {
 
 window.addEventListener('contextmenu', e => e.preventDefault());
 
-renderer.domElement.addEventListener('pointerdown', event => {
-  const isTouchOrbit = event.pointerType === 'touch' && event.clientX >= window.innerWidth / 2;
-  if (event.button !== 2 && !isTouchOrbit) return;
-  cameraPointerId = event.pointerId;
-  cameraPointerLastX = event.clientX;
-  cameraPointerLastY = event.clientY;
-  cameraLastManualInput = performance.now();
-  renderer.domElement.setPointerCapture(event.pointerId);
-  event.preventDefault();
-});
-renderer.domElement.addEventListener('pointermove', event => {
-  if (event.pointerId !== cameraPointerId) return;
-  const sensitivity = event.pointerType === 'touch' ? 0.006 : 0.008;
-  cameraOrbitYaw -= (event.clientX - cameraPointerLastX) * sensitivity * cameraSensitivity;
-  cameraOrbitPitch = THREE.MathUtils.clamp(
-    cameraOrbitPitch - (event.clientY - cameraPointerLastY) * sensitivity * cameraSensitivity,
-    -0.65,
-    1.05
-  );
-  cameraPointerLastX = event.clientX;
-  cameraPointerLastY = event.clientY;
-  cameraLastManualInput = performance.now();
-});
-const releaseCameraPointer = event => {
-  if (event.pointerId === cameraPointerId) cameraPointerId = null;
-};
-renderer.domElement.addEventListener('pointerup', releaseCameraPointer);
-renderer.domElement.addEventListener('pointercancel', releaseCameraPointer);
-renderer.domElement.addEventListener('lostpointercapture', releaseCameraPointer);
-renderer.domElement.addEventListener('wheel', event => {
-  cameraOrbitDistance = THREE.MathUtils.clamp(cameraOrbitDistance + event.deltaY * 0.012, 4, 26);
-}, { passive: true });
-
 const touchDirections = {
   up: 'KeyW',
   left: 'KeyA',
@@ -4724,20 +4713,18 @@ function animate() {
     saveProgress();
   }
     const moveSpeed = 14 * (state.movementSpeedBoost ? 2 : 1) * adminSpeedMultiplier * dt;
-  let forward = 0;
-  let strafe = 0;
-  if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
-  if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
-  if (keys['KeyA'] || keys['ArrowLeft']) strafe -= 1;
-  if (keys['KeyD'] || keys['ArrowRight']) strafe += 1;
+  let moveX = 0;
+  let moveZ = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
 
-  let isMoving = forward !== 0 || strafe !== 0;
+  let isMoving = moveX !== 0 || moveZ !== 0;
   if (isMoving) {
-    const len = Math.hypot(forward, strafe);
-    forward /= len;
-    strafe /= len;
-    const moveX = Math.cos(cameraOrbitYaw) * strafe + Math.sin(cameraOrbitYaw) * forward;
-    const moveZ = Math.sin(cameraOrbitYaw) * strafe - Math.cos(cameraOrbitYaw) * forward;
+    const len = Math.hypot(moveX, moveZ);
+    moveX /= len;
+    moveZ /= len;
     player.position.x += moveX * moveSpeed;
     player.position.z += moveZ * moveSpeed;
 
@@ -4754,16 +4741,6 @@ function animate() {
       leftArm.rotation.y = swing * 0.15;
       legs.forEach(leg => leg.rotation.y = swing * 0.15);
     }
-  }
-
-  if (keys['KeyQ']) cameraOrbitYaw += dt * 1.8;
-  if (keys['KeyE']) cameraOrbitYaw -= dt * 1.8;
-  if (keys['KeyQ'] || keys['KeyE']) cameraLastManualInput = performance.now();
-  if (isMoving && performance.now() - cameraLastManualInput > 1400) {
-    let yawDiff = player.rotation.y + Math.PI - cameraOrbitYaw;
-    while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
-    while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-    cameraOrbitYaw += yawDiff * Math.min(1, dt * 2.4);
   }
 
   // Limites del mapa central (plaza ampliada): el jugador se mantiene dentro del area jugable
@@ -4968,17 +4945,17 @@ function animate() {
      const o = activeOrbs[0];
      camFollowTarget = o.mesh.position.clone();
    }
-   const baseCamTarget = new THREE.Vector3(player.position.x, player.position.y + 1.5, player.position.z);
+   const baseCamTarget = new THREE.Vector3(
+     player.position.x,
+     player.position.y + 9.5,
+     player.position.z + 16
+   );
    const aerialCamTarget = new THREE.Vector3(0, 155, -99);
-   const cameraFocus = adminAerialCamera ? new THREE.Vector3(0, 0, -99) : camFollowTarget ?? baseCamTarget;
-   const horizontalDistance = cameraOrbitDistance * Math.cos(cameraOrbitPitch);
    const camTarget = adminAerialCamera
      ? aerialCamTarget
-     : new THREE.Vector3(
-       cameraFocus.x + Math.sin(cameraOrbitYaw) * horizontalDistance,
-       cameraFocus.y + Math.sin(cameraOrbitPitch) * cameraOrbitDistance,
-       cameraFocus.z + Math.cos(cameraOrbitYaw) * horizontalDistance
-     );
+     : camFollowTarget
+       ? new THREE.Vector3(camFollowTarget.x, camFollowTarget.y + 6, camFollowTarget.z + 12)
+       : baseCamTarget;
   if (shakeTime > 0) {
     shakeTime -= dt;
     const shakeStrength = Math.min(1, shakeTime / 0.5);
@@ -4988,7 +4965,9 @@ function animate() {
   camera.position.lerp(camTarget, Math.min(1, dt * 3 * cameraSensitivity));
   const desiredLookTarget = adminAerialCamera
     ? new THREE.Vector3(0, 0, -99)
-    : cameraFocus;
+    : camFollowTarget
+      ? camFollowTarget.clone()
+      : new THREE.Vector3(player.position.x, player.position.y + 1.5, player.position.z - 4);
   cameraLookTarget ??= desiredLookTarget.clone();
   cameraLookTarget.lerp(desiredLookTarget, Math.min(1, dt * 5));
   camera.lookAt(cameraLookTarget);

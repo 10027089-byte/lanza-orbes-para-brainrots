@@ -824,7 +824,6 @@ function buildWorld() {
 
   for (const cfg of baseConfigs) {
     world.add(createPlayerBase(cfg));
-    if (!cfg.isMine) createRoomNpc(world, cfg, roomNpcPlayers.length);
   }
 
   // ---------- Altar de Fusión 3D ----------
@@ -894,7 +893,7 @@ function buildWorld() {
     emissiveIntensity: 0.4,
     roughness: 0.5
   });
-  const zoneFloor = new THREE.Mesh(new THREE.BoxGeometry(26, 0.32, 6), zoneMat);
+  const zoneFloor = new THREE.Mesh(new THREE.BoxGeometry(36, 0.32, 6), zoneMat);
   zoneFloor.position.set(0, 0.08, -1);
   zoneFloor.receiveShadow = true;
   launchZoneGroup.add(zoneFloor);
@@ -908,18 +907,18 @@ function buildWorld() {
     if (rotY) m.rotation.y = rotY;
     zoneBorder.add(m);
   }
-  addZoneBar(0, -4, 26, 0.9);
-  addZoneBar(0, +2, 26, 0.9);
-  addZoneBar(-13, -1, 0.9, 6);
-  addZoneBar(+13, -1, 0.9, 6);
-  for (const [cx, cz] of [[-13,-4],[13,-4],[-13,2],[13,2]]) {
+  addZoneBar(0, -4, 36, 0.9);
+  addZoneBar(0, +2, 36, 0.9);
+  addZoneBar(-18, -1, 0.9, 6);
+  addZoneBar(+18, -1, 0.9, 6);
+  for (const [cx, cz] of [[-18,-4],[18,-4],[-18,2],[18,2]]) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0, 0.85, 0.42, 8), new THREE.MeshStandardMaterial({
       color: 0xffd700, emissive: 0xffb800, emissiveIntensity: 1.4
     }));
     p.position.set(cx, 0.53, cz); zoneBorder.add(p);
   }
   const forceField = new THREE.Mesh(
-    new THREE.BoxGeometry(25.8, 2.45, 0.18),
+    new THREE.BoxGeometry(35.8, 2.45, 0.18),
     new THREE.MeshPhysicalMaterial({
       color: 0x38bdf8,
       emissive: 0x06b6d4,
@@ -935,7 +934,7 @@ function buildWorld() {
   launchZoneGroup.add(forceField);
   const barrierGlowMaterial = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.9 });
   for (const y of [0.12, 2.47]) {
-    const glowRail = new THREE.Mesh(new THREE.BoxGeometry(26, 0.1, 0.28), barrierGlowMaterial);
+    const glowRail = new THREE.Mesh(new THREE.BoxGeometry(36, 0.1, 0.28), barrierGlowMaterial);
     glowRail.position.set(0, y, LAUNCH_BARRIER_LOCAL_Z);
     launchZoneGroup.add(glowRail);
   }
@@ -1001,7 +1000,6 @@ let launchZoneGroup = null;
 let launchZoneActive = false;
 let fusionAltarGroup = null;
 let mutationMachineGroup = null;
-const roomNpcPlayers = [];
 let leaderboardBoardCanvas = null;
 let leaderboardBoardContext = null;
 let leaderboardBoardTexture = null;
@@ -1169,61 +1167,6 @@ function buildLeaderboardBoard(world) {
   void refreshLeaderboardBoard();
 }
 
-function createRoomNpc(world, base, index) {
-  const group = new THREE.Group();
-  const skin = [0x38bdf8, 0xa78bfa, 0xf97316, 0x4ade80, 0xf472b6, 0xfacc15, 0x818cf8][index % 7];
-  const bodyMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.65 });
-  const limbGeo = new THREE.BoxGeometry(0.2, 0.72, 0.2);
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.78, 0.34), bodyMat);
-  torso.position.y = 1.15;
-  group.add(torso);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf1c27d }));
-  head.position.y = 1.72;
-  group.add(head);
-  const arms = [-1, 1].map(side => {
-    const arm = new THREE.Mesh(limbGeo, bodyMat);
-    arm.position.set(side * 0.39, 1.18, 0);
-    group.add(arm);
-    return arm;
-  });
-  const legs = [-1, 1].map(side => {
-    const leg = new THREE.Mesh(limbGeo, new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-    leg.position.set(side * 0.16, 0.48, 0);
-    group.add(leg);
-    return leg;
-  });
-  const dumbbell = new THREE.Group();
-  dumbbell.add(
-    new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 })),
-    new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.42, 0.2), new THREE.MeshStandardMaterial({ color: 0xfacc15 }))
-  );
-  dumbbell.children[1].position.x = -0.25;
-  const weight = dumbbell.children[1].clone();
-  weight.position.x = 0.25;
-  dumbbell.add(weight);
-  dumbbell.position.set(0.55, 1.35, 0.1);
-  group.add(dumbbell);
-  const orb = new THREE.Mesh(
-    new THREE.SphereGeometry(0.22, 12, 10),
-    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.2 })
-  );
-  group.add(orb);
-  const display = createBrainrotMesh(BRAINROTS[(index * 7) % BRAINROTS.length]);
-  display.scale.setScalar(0.38);
-  display.position.set(1.25, 0.9, 0.3);
-  group.add(display);
-  const tag = createBillboard(`Jugador ${index + 2}`, 'Sala de demostración', `#${skin.toString(16).padStart(6, '0')}`);
-  tag.scale.set(2.8, 0.9, 1);
-  tag.position.y = 2.35;
-  group.add(tag);
-  group.position.set(base.x, 0, base.z);
-  group.rotation.y = base.rotY;
-  group.userData = { origin: new THREE.Vector3(base.x, 0, base.z), arms, legs, dumbbell, orb, display, index, clock: index * 1.7 };
-  group.traverse(object => { object.userData.roomNpc = true; });
-  world.add(group);
-  roomNpcPlayers.push(group);
-}
-
 function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
@@ -1327,7 +1270,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   group.add(frame);
 
   const hexStr = '#' + color.toString(16).padStart(6, '0');
-  const sign = createBillboard(label, isMine ? 'Tus Brainrots' : 'Base · 12 pedestales', hexStr);
+  const sign = createBillboard(label, isMine ? 'Tus Brainrots' : 'Disponible · 12 pedestales', hexStr);
   sign.position.set(0, isMine ? 7.2 : 4.0, -5.0);
   group.add(sign);
 
@@ -1828,7 +1771,7 @@ function updateEmote(delta, isMoving) {
 // INPUT
 // ============================================================
 const keys = Object.create(null);
-let cameraOrbitYaw = 0;
+let cameraOrbitYaw = Math.PI;
 let cameraOrbitPitch = 0.3;
 let cameraOrbitDistance = 18;
 let cameraPointerId = null;
@@ -2258,6 +2201,12 @@ function saveProgress() {
 function itemBase(item) {
   return brainrotById[item.id] ?? null;
 }
+const roomPlayerCount = 1;
+const hasRealTradePartner = false;
+function roomBonusMultiplier() {
+  return 1 + roomPlayerCount * 0.15;
+}
+
 function itemIncome(item) {
   const b = itemBase(item);
   if (!b) return 0;
@@ -2265,7 +2214,7 @@ function itemIncome(item) {
   const mutationMultiplier = item.mutation ? 2.5 : 1;
   const climateMultiplier = state.climate === 'solar' ? 2 : 1;
   return b.income * (item.golden ? 3 : 1) * mutationMultiplier * permMult() *
-    achievementEarningsMultiplier() * climateMultiplier;
+    achievementEarningsMultiplier() * climateMultiplier * roomBonusMultiplier();
 }
 function itemLabel(item) {
   const b = itemBase(item);
@@ -2725,7 +2674,7 @@ function revealBrainrot(pos, luckMultiplier = 1, adminFree = false) {
   const stageLuck = 1 + (stageReached - 1) * 9 / (STAGE_COUNT - 1);
   const climateLuck = state.climate === 'cosmic' ? 2 : 1;
   const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * (hasVIP ? 1.25 : 1);
+  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * (hasVIP ? 1.25 : 1);
   const b = rollBrainrot(totalLuck);
   const isNew = !state.unlocked.has(b.id);
   flashStageTile(stageReached, ['Épico', 'Mítico', 'Secreto'].includes(b.tier) ? 0xffffff : 0xffd700);
@@ -3336,10 +3285,18 @@ function renderRebirth() {
 // ============================================================
 const fusionSelection = new Set();
 
+function getFusionCandidates() {
+  const inventoryItems = state.inventory.map((item, index) => ({ key: `inventory:${index}`, item, source: 'inventory', index }));
+  const baseItems = myBaseSlots
+    .map((slot, index) => slot.occupiedBy ? { key: `base:${index}`, item: slot.occupiedBy, source: 'base', index } : null)
+    .filter(Boolean);
+  return [...inventoryItems, ...baseItems];
+}
+
 function doFuseSelected() {
-  const indexes = [...fusionSelection].filter(index => Number.isInteger(index) && state.inventory[index]);
-  if (indexes.length !== 3) return;
-  const ingredients = indexes.map(index => state.inventory[index]);
+  const candidates = getFusionCandidates().filter(candidate => fusionSelection.has(candidate.key));
+  if (candidates.length !== 3) return;
+  const ingredients = candidates.map(candidate => candidate.item);
   const rarest = ingredients
     .map(item => itemBase(item))
     .filter(Boolean)
@@ -3347,8 +3304,13 @@ function doFuseSelected() {
   if (!rarest) return;
 
   const fusedIncome = Math.floor(ingredients.reduce((sum, item) => sum + itemIncome(item), 0) * 0.90);
-  for (const index of indexes.sort((a, b) => b - a)) state.inventory.splice(index, 1);
-  state.inventory.push({ id: rarest.id, fused: true, fusedIncome, golden: false, mutation: null });
+  const inventoryIndexes = candidates.filter(candidate => candidate.source === 'inventory').map(candidate => candidate.index);
+  const baseIndexes = candidates.filter(candidate => candidate.source === 'base').map(candidate => candidate.index);
+  for (const index of inventoryIndexes.sort((a, b) => b - a)) state.inventory.splice(index, 1);
+  for (const index of baseIndexes) setSlotItem(myBaseSlots[index], null);
+  const fusedItem = { id: rarest.id, fused: true, fusedIncome, golden: false, mutation: null };
+  if (baseIndexes.length) setSlotItem(myBaseSlots[baseIndexes[0]], fusedItem);
+  else state.inventory.push(fusedItem);
   fusionSelection.clear();
   updatePassiveIncome();
   playTone(760, 'sawtooth', 0.5);
@@ -3364,21 +3326,24 @@ function renderFusion() {
   const grid = document.getElementById('fusion-grid');
   if (!grid) return;
   grid.replaceChildren();
-  for (const index of [...fusionSelection]) {
-    if (!state.inventory[index]) fusionSelection.delete(index);
+  const candidates = getFusionCandidates();
+  for (const key of [...fusionSelection]) {
+    if (!candidates.some(candidate => candidate.key === key)) fusionSelection.delete(key);
   }
-  if (state.inventory.length === 0) {
-    grid.innerHTML = '<p class="modal-sub">Aún no tienes Brainrots en el inventario para fusionar.</p>';
+  if (candidates.length === 0) {
+    grid.innerHTML = '<p class="modal-sub">No tienes Brainrots disponibles en el inventario o la Base.</p>';
   }
-  state.inventory.forEach((item, index) => {
+  candidates.forEach(candidate => {
+    const { item } = candidate;
     const b = itemBase(item);
     if (!b) return;
     const card = document.createElement('label');
-    card.className = `fusion-card${fusionSelection.has(index) ? ' selected' : ''}`;
+    card.className = `fusion-card${fusionSelection.has(candidate.key) ? ' selected' : ''}`;
     card.innerHTML = `
-      <input type="checkbox" data-fusion-index="${index}" ${fusionSelection.has(index) ? 'checked' : ''} ${item.fused ? 'disabled' : ''}>
+      <input type="checkbox" data-fusion-key="${candidate.key}" ${fusionSelection.has(candidate.key) ? 'checked' : ''}>
       <span style="color:${b.color};font-weight:900;">${b.tier}</span>
       <span style="font-weight:900;">${itemLabel(item)}</span>
+      <span>${candidate.source === 'base' ? `Base · Pedestal ${candidate.index + 1}` : 'Inventario'}</span>
       <span>${itemTagSub(item)}</span>
     `;
     grid.appendChild(card);
@@ -3393,11 +3358,11 @@ function renderFusion() {
 }
 
 document.getElementById('fusion-grid').addEventListener('change', event => {
-  const input = event.target.closest('[data-fusion-index]');
+  const input = event.target.closest('[data-fusion-key]');
   if (!input) return;
-  const index = Number(input.dataset.fusionIndex);
-  if (input.checked && fusionSelection.size < 3) fusionSelection.add(index);
-  else fusionSelection.delete(index);
+  const key = input.dataset.fusionKey;
+  if (input.checked && fusionSelection.size < 3) fusionSelection.add(key);
+  else fusionSelection.delete(key);
   renderFusion();
 });
 document.getElementById('btn-fuse-selected').addEventListener('click', doFuseSelected);
@@ -3623,8 +3588,8 @@ function updateHUD() {
   document.getElementById('coins').textContent = Math.floor(state.coins).toLocaleString();
   const roomStatus = document.getElementById('room-status');
   if (roomStatus) {
-    roomStatus.textContent = `👥 Sala: 1/8 (+15% Suerte y $/s por jugador)`;
-    roomStatus.title = '1 jugador conectado. Los avatares de las otras bases son de demostración.';
+    roomStatus.textContent = '👥 Sala: 1/8 · solo jugador local';
+    roomStatus.title = 'No hay API de sala en tiempo real expuesta por Boxity en este proyecto.';
   }
 
   const shopCap = document.getElementById('shop-inv-cap');
@@ -3684,7 +3649,7 @@ function updateStatsHUD() {
     const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
     const climateLuck = state.climate === 'cosmic' ? 2 : 1;
     const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * (hasVIP ? 1.25 : 1)).toFixed(1)}x`;
+    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * (hasVIP ? 1.25 : 1)).toFixed(1)}x`;
   }
   const rebirth = document.getElementById('stats-rebirth');
   if (rebirth) rebirth.textContent = `${state.rebirth} / ${MAX_REBIRTH}`;
@@ -3748,6 +3713,7 @@ function closeModal(modal) {
 }
 
 function openModal(id) {
+  if (id === 'modal-trade' && !hasRealTradePartner) return;
   document.querySelectorAll('.modal').forEach(modal => modal.classList.add('hidden'));
   document.getElementById(id)?.classList.remove('hidden');
   showBoxityScreen('panel');
@@ -4573,15 +4539,6 @@ renderer.domElement.addEventListener('pointerdown', event => {
       return;
     }
   }
-  const npcHit = roomNpcPlayers.some(npc =>
-    plazaRaycaster.intersectObject(npc, true).some(hit => hit.object.userData.roomNpc)
-  );
-  if (npcHit) {
-    suppressNextMouseThrow = true;
-    setTimeout(() => { suppressNextMouseThrow = false; }, 120);
-    openModal('modal-trade');
-    return;
-  }
   if (codeZoneGroup) {
     codeZoneRaycaster.setFromCamera(plazaPointer, camera);
     const hits = codeZoneRaycaster.intersectObjects(codeZoneGroup.children, true);
@@ -4747,6 +4704,20 @@ function animate() {
     hudRefreshTimer = 0;
     updateHUD();
   }
+  const stageRecord = getMaxStageReach();
+  if (state.strength > submittedStrengthRecord) {
+    submittedStrengthRecord = state.strength;
+    submitBoxityScore('strength_record', state.strength);
+  }
+  if (stageRecord > submittedStageRecord) {
+    submittedStageRecord = stageRecord;
+    submitBoxityScore('stage_record', stageRecord);
+  }
+  leaderboardRefreshTimer += dt;
+  if (leaderboardRefreshTimer >= 30) {
+    leaderboardRefreshTimer = 0;
+    void refreshLeaderboardBoard();
+  }
   autosaveTimer += dt;
   if (autosaveTimer >= 10) {
     autosaveTimer = 0;
@@ -4798,7 +4769,7 @@ function animate() {
   // Limites del mapa central (plaza ampliada): el jugador se mantiene dentro del area jugable
   const MAP_MIN_X = -76.5;
   const MAP_MAX_X = 76.5;
-  const MAP_MIN_Z = -610;
+  const MAP_MIN_Z = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 0.5;
   const MAP_MAX_Z = 49;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
@@ -4984,6 +4955,7 @@ function animate() {
     const bowl = fusionAltarGroup.children[1];
     if (bowl) bowl.rotation.z += dt * 1.5;
   }
+  if (mutationMachineGroup?.children[2]) mutationMachineGroup.children[2].rotation.y += dt * 1.4;
 
   updateEmote(dt, isMoving);
   updateLaunchZoneVisual();

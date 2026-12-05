@@ -12,7 +12,7 @@
     <!-- Panel compacto de economía -->
     <div class="top-bar">
       <div id="climate-status" aria-live="polite">☀️ Día Despejado</div>
-      <div class="stat-pill" id="room-status" aria-live="polite">👥 Sala: 1/8 (+15% Suerte y $/s por jugador)</div>
+      <div class="stat-pill" id="room-status" aria-live="polite" title="Solo se muestra el jugador local mientras no haya API de sala en tiempo real.">👥 Sala: 1/8 · solo jugador local</div>
       <div class="stat-pill"><span>💰 Monedas</span><strong><span id="coins">50</span></strong></div>
       <div class="stat-pill"><span>💸 Ganancias</span><strong>+<span id="passive-income">0</span>/s</strong></div>
       <div class="stat-pill hidden" id="luck-boost-pill"><span>🍀⚡ Suerte x2</span><strong><span id="luck-boost-time">0s</span></strong></div>
@@ -93,7 +93,7 @@
         <span class="btn-icon">⚗️</span>
         <span class="btn-label">Fusionar</span>
       </button>
-      <button id="btn-trade" class="action-btn" type="button" title="Trading requiere una sala con servidor autoritativo">
+      <button id="btn-trade" class="action-btn hidden" type="button" title="Trade requiere jugadores reales conectados y servidor autoritativo." disabled aria-hidden="true">
         <span class="btn-icon">🤝</span>
         <span class="btn-label">Trade</span>
       </button>
@@ -137,7 +137,7 @@
         <h2>📖 Índice de Brainrots</h2>
         <button class="close-btn" data-close="modal-index">✖</button>
       </div>
-      <p class="modal-sub">Colección: <strong id="index-count">0 / 72</strong></p>
+      <p class="modal-sub">Colección: <strong id="index-count">0 / 92</strong></p>
       <div id="tier-bonus-list" class="tier-bonus-list"></div>
       <div id="index-grid" class="grid"></div>
     </div>
@@ -243,7 +243,7 @@
         <h2>🤝 Trade</h2>
         <button class="close-btn" data-close="modal-trade">✖</button>
       </div>
-      <p class="modal-sub">El intercambio está desactivado: esta versión no tiene un servidor autoritativo para validar propiedad, ofertas y confirmaciones de ambos jugadores.</p>
+      <p class="modal-sub">Trade no disponible: este proyecto no expone una sala en tiempo real ni un servidor autoritativo para validar a otros jugadores y sus ofertas.</p>
       <div class="trade-panels">
         <section><h3>Tu Oferta</h3><div>Brainrots: —</div><div>Monedas: —</div></section>
         <section><h3>Oferta del Otro Jugador</h3><div>Brainrots: —</div><div>Monedas: —</div></section>
@@ -287,7 +287,7 @@
         <article class="stats-card"><h3>🏆 Mejor Récord</h3><strong id="best-rarity">Ninguno</strong></article>
         <article class="stats-card"><h3>🔄 Renacimiento</h3><strong id="stats-rebirth">0 / 5</strong><small id="stats-rebirth-mult">Multiplicador Permanente x1.0</small></article>
         <article class="stats-card"><h3>💸 Producción Pasiva</h3><strong id="stats-passive-income">+0 💰/s</strong></article>
-          <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 72</strong></article>
+          <article class="stats-card"><h3>📖 Colección Desbloqueada</h3><strong id="stats-collection">0 / 92</strong></article>
       </div>
       <section class="achievement-panel">
         <h3>🏆 Logros permanentes</h3>
@@ -399,7 +399,7 @@
           <button id="admin-fill-base" class="dev-action-btn">👑 Llenar Base con 6 Secretos Mutados</button>
           <button id="admin-regen-inventory" class="dev-action-btn">♻️ Regenerar Inventario (Top Épicos/Secretos)</button>
           <button id="admin-clear-inventory" class="dev-action-btn">🧹 Vaciar Inventario</button>
-          <button id="admin-unlock-index" class="dev-action-btn">📖 Desbloquear Índice Completo (72/72)</button>
+          <button id="admin-unlock-index" class="dev-action-btn">📖 Desbloquear Índice Completo (92/92)</button>
         </div>
       </section>
 

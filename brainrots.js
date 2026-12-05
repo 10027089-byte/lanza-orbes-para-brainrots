@@ -83,7 +83,39 @@ export const BRAINROTS = [
   { id: "orbcreator", name: "El Creador de Orbes", emoji: "👁️", chance: 600000, tier: "Secreto", color: "#00f0ff", reward: 600000, income: 300000 },
   { id: "chaosking", name: "Rey del Caos Absoluto", emoji: "👁️‍🗨️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 850000, income: 425000 },
   { id: "omegavortex", name: "Vórtice Omega", emoji: "🌀", chance: 620000, tier: "Secreto", color: "#00f0ff", reward: 690000, income: 345000 },
-  { id: "eternalarchitect", name: "Arquitecto Eterno", emoji: "👁️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 920000, income: 460000 }
+  { id: "eternalarchitect", name: "Arquitecto Eterno", emoji: "👁️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 920000, income: 460000 },
+
+  // 4 Comunes nuevos
+  { id: "blueberryblob", name: "Blob de Arándano", emoji: "🫐", chance: 28, tier: "Común", color: "#6366f1", reward: 24, income: 12 },
+  { id: "cheesemouse", name: "Ratón Quesero", emoji: "🧀", chance: 38, tier: "Común", color: "#facc15", reward: 34, income: 17 },
+  { id: "sleepycloud", name: "Nube Dormilona", emoji: "☁️", chance: 42, tier: "Común", color: "#e0f2fe", reward: 38, income: 19 },
+  { id: "tinycoconut", name: "Coco Bailarín", emoji: "🥥", chance: 48, tier: "Común", color: "#a16207", reward: 46, income: 23 },
+
+  // 4 No Comunes nuevos
+  { id: "bubblejelly", name: "Medusa Burbujeante", emoji: "🪼", chance: 600, tier: "No Común", color: "#c084fc", reward: 480, income: 240 },
+  { id: "robobee", name: "Abeja Robótica", emoji: "🐝", chance: 700, tier: "No Común", color: "#facc15", reward: 600, income: 300 },
+  { id: "pancakepup", name: "Cachorro Panqueque", emoji: "🥞", chance: 850, tier: "No Común", color: "#fb923c", reward: 760, income: 380 },
+  { id: "moonmoth", name: "Polilla Lunar", emoji: "🦋", chance: 950, tier: "No Común", color: "#818cf8", reward: 920, income: 460 },
+
+  // 4 Raros nuevos
+  { id: "coralwyrm", name: "Dragón de Coral", emoji: "🪸", chance: 5200, tier: "Raro", color: "#fb7185", reward: 8500, income: 4250 },
+  { id: "clockworkowl", name: "Búho Mecánico", emoji: "🦉", chance: 5800, tier: "Raro", color: "#c084fc", reward: 9800, income: 4900 },
+  { id: "stormram", name: "Carnero de Tormenta", emoji: "🐏", chance: 6400, tier: "Raro", color: "#38bdf8", reward: 11200, income: 5600 },
+  { id: "crystalfox", name: "Zorro de Cristal", emoji: "🦊", chance: 6900, tier: "Raro", color: "#67e8f9", reward: 12800, income: 6400 },
+
+  // 3 Épicos nuevos
+  { id: "aurorastag", name: "Ciervo de Aurora", emoji: "🦌", chance: 30000, tier: "Épico", color: "#34d399", reward: 65000, income: 32500 },
+  { id: "tidecolossus", name: "Coloso de la Marea", emoji: "🌊", chance: 36000, tier: "Épico", color: "#0ea5e9", reward: 78000, income: 39000 },
+  { id: "starglassgolem", name: "Gólem de Vidrio Estelar", emoji: "🌠", chance: 42000, tier: "Épico", color: "#e879f9", reward: 92000, income: 46000 },
+
+  // 3 Míticos nuevos
+  { id: "eclipsehydra", name: "Hidra del Eclipse", emoji: "🐲", chance: 260000, tier: "Mítico", color: "#a855f7", reward: 480000, income: 240000 },
+  { id: "timelessphoenix", name: "Fénix Atemporal", emoji: "🔥", chance: 320000, tier: "Mítico", color: "#fb923c", reward: 620000, income: 310000 },
+  { id: "nebulaempress", name: "Emperatriz de la Nebulosa", emoji: "🌌", chance: 380000, tier: "Mítico", color: "#c084fc", reward: 760000, income: 380000 },
+
+  // 2 Secretos nuevos
+  { id: "prismsovereign", name: "Soberano Prisma", emoji: "💠", chance: 700000, tier: "Secreto", color: "#67e8f9", reward: 1000000, income: 500000 },
+  { id: "infinityoracle", name: "Oráculo del Infinito", emoji: "🔮", chance: 800000, tier: "Secreto", color: "#f0abfc", reward: 1200000, income: 600000 }
 ];
 
 export function rollBrainrot(luckMultiplier = 1) {
@@ -959,7 +991,27 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       wings(0.22, 0x00f0ff, 1.05);
       halo(1.3, 0xffffff);
       horns(0.84, 0x00f0ff);
-    }
+    },
+    blueberryblob: () => { add(new THREE.SphereGeometry(0.65, 16, 14), mat(), [0, -0.05, 0], [0, 0, 0], [1, 0.8, 1]); add(new THREE.SphereGeometry(0.2, 10, 8), mat(0x312e81), [0, 0.55, 0]); eyes(0.12, 0.55); feet(0x4338ca); },
+    cheesemouse: () => { add(new THREE.ConeGeometry(0.72, 1.1, 6), mat(), [0, 0, 0], [0, Math.PI / 6, 0]); ears(0.55, false, 0xf472b6); add(new THREE.CylinderGeometry(0.03, 0.06, 0.8, 7), mat(0xf472b6), [0, -0.25, -0.65], [1.2, 0, 0]); eyes(0.12, 0.46); feet(0xfacc15); },
+    sleepycloud: () => { add(new THREE.SphereGeometry(0.48, 12, 10), mat(), [-0.38, 0, 0]); add(new THREE.SphereGeometry(0.58, 12, 10), mat(), [0.15, 0.08, 0]); add(new THREE.SphereGeometry(0.4, 12, 10), mat(), [0.55, -0.02, 0]); add(new THREE.BoxGeometry(0.36, 0.04, 0.04), mat(0x475569), [0, 0.08, 0.49]); halo(0.85, 0x7dd3fc); },
+    tinycoconut: () => { add(new THREE.SphereGeometry(0.62, 14, 12), mat(), [0, 0, 0], [0, 0, 0], [0.9, 1.1, 0.9]); add(new THREE.SphereGeometry(0.42, 12, 10), mat(0xfef3c7), [0, 0.1, 0.27]); add(new THREE.ConeGeometry(0.12, 0.3, 5), mat(0x22c55e), [0.15, 0.73, 0]); eyes(0.1, 0.58); feet(0x78350f); },
+    bubblejelly: () => { add(new THREE.SphereGeometry(0.62, 14, 12), mat(), [0, 0.35, 0]); for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(0.06, 0.12, 0.6, 7), mat(), [(i - 2) * 0.22, -0.38, 0]); for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.12, 8, 8), mat(0xe9d5ff), [Math.cos(i * 1.57) * 0.8, 0.2 + i * 0.12, Math.sin(i * 1.57) * 0.8]); eyes(0.3, 0.53); },
+    robobee: () => { add(new THREE.SphereGeometry(0.62, 12, 10), mat(), [0, 0, 0], [0, 0, 0], [1, 0.8, 1]); for (const z of [-0.18, 0.12, 0.42]) add(new THREE.BoxGeometry(1.08, 0.15, 0.15), mat(0x111827), [0, -0.08, z]); wings(0.42, 0xffffff, 0.42); horns(0.65, 0x111827); eyes(0.15, 0.55); },
+    pancakepup: () => { for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.58, 0.58, 0.19, 16), mat(i ? 0xfbbf24 : 0xfde68a), [0, -0.25 + i * 0.2, 0]); ears(0.42, true, 0x92400e); add(new THREE.SphereGeometry(0.08, 8, 8), mat(0xf97316), [0, 0.1, 0.6]); eyes(0.2, 0.56); feet(0x92400e, -0.65); },
+    moonmoth: () => { add(new THREE.SphereGeometry(0.42, 12, 10), mat(), [0, 0, 0]); wings(0.1, 0x818cf8, 1.1); add(new THREE.CylinderGeometry(0.035, 0.04, 0.58, 6), mat(0xfef08a), [-0.16, 0.53, 0]); add(new THREE.CylinderGeometry(0.035, 0.04, 0.58, 6), mat(0xfef08a), [0.16, 0.53, 0]); halo(0.9, 0xfef08a); eyes(0.1, 0.37); },
+    coralwyrm: () => { add(new THREE.TorusKnotGeometry(0.48, 0.18, 48, 8), mat()); horns(0.78, 0xfda4af); wings(0.15, 0xfb7185, 0.72); eyes(0.2, 0.6); },
+    clockworkowl: () => { add(new THREE.SphereGeometry(0.62, 12, 10), mat()); ears(0.72, true, 0xfacc15); add(new THREE.TorusGeometry(0.28, 0.06, 8, 20), mat(0xfacc15), [-0.25, 0.15, 0.48]); add(new THREE.TorusGeometry(0.28, 0.06, 8, 20), mat(0xfacc15), [0.25, 0.15, 0.48]); eyes(0.18, 0.54); wings(0.02, 0x7c3aed, 0.4); },
+    stormram: () => { add(new THREE.SphereGeometry(0.65, 12, 10), mat()); horns(0.48, 0xe0f2fe); add(new THREE.TorusGeometry(0.18, 0.06, 8, 16), mat(0x38bdf8), [-0.48, 0.48, 0.03], [0, 0, 0.8]); add(new THREE.TorusGeometry(0.18, 0.06, 8, 16), mat(0x38bdf8), [0.48, 0.48, 0.03], [0, 0, -0.8]); eyes(0.14, 0.56); feet(0x475569); },
+    crystalfox: () => { add(new THREE.OctahedronGeometry(0.72), mat()); ears(0.74, true, 0x67e8f9); add(new THREE.ConeGeometry(0.18, 0.85, 6), mat(0x67e8f9), [0, -0.2, -0.72], [Math.PI / 2, 0, 0]); halo(1.1, 0xffffff); eyes(0.2, 0.58); feet(0x155e75); },
+    aurorastag: () => { add(new THREE.SphereGeometry(0.62, 14, 12), mat()); horns(0.82, 0x34d399); for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.1, 0.52, 5), mat(0xa7f3d0), [(i - 1.5) * 0.22, 1.1 + (i % 2) * 0.2, 0]); halo(1.42, 0x6ee7b7); eyes(0.16, 0.6); },
+    tidecolossus: () => { add(new THREE.BoxGeometry(0.95, 1.25, 0.8), mat(), [0, -0.02, 0]); add(new THREE.SphereGeometry(0.48, 12, 10), mat(0x7dd3fc), [0, 0.62, 0]); for (let i = 0; i < 3; i++) add(new THREE.ConeGeometry(0.12, 0.48, 5), mat(0x38bdf8), [(i - 1) * 0.42, 0.95, 0]); wings(0.22, 0x0ea5e9, 0.8); eyes(0.48, 0.42); },
+    starglassgolem: () => { add(new THREE.IcosahedronGeometry(0.78, 0), mat()); for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.14), mat(0xffffff), [Math.cos(i) * 0.78, Math.sin(i * 2) * 0.48, Math.sin(i) * 0.45]); visor(0.15, 0.58, 0xe879f9); halo(1.15, 0xffffff); },
+    eclipsehydra: () => { add(new THREE.DodecahedronGeometry(0.63), mat()); for (let i = 0; i < 3; i++) { add(new THREE.ConeGeometry(0.21, 0.75, 6), mat(0x7c3aed), [(i - 1) * 0.45, 0.78, 0]); add(new THREE.SphereGeometry(0.15, 8, 8), mat(0xfef08a), [(i - 1) * 0.45, 1.15, 0.05]); } wings(0.12, 0x6d28d9, 0.9); },
+    timelessphoenix: () => { add(new THREE.TorusKnotGeometry(0.55, 0.19, 56, 10), mat()); wings(0.28, 0xfb923c, 1.0); for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.12, 0.55, 5), mat(0xfde047), [(i - 2) * 0.25, 0.8 + (i % 2) * 0.1, -0.2]); halo(1.25, 0xfef08a); },
+    nebulaempress: () => { add(new THREE.SphereGeometry(0.64, 14, 12), mat()); crown(0.85); wings(0.2, 0xc084fc, 1.05); for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.8 + i * 0.14, 0.035, 8, 28), mat([0xe879f9, 0x818cf8, 0x67e8f9][i]), [0, 0, 0], [Math.PI / 2, i * 0.55, 0]); },
+    prismsovereign: () => { add(new THREE.OctahedronGeometry(0.78, 1), mat()); for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.13, 0.62, 5), mat([0xef4444, 0xfacc15, 0x22c55e, 0x38bdf8, 0x6366f1, 0xec4899][i]), [Math.cos(i) * 0.65, 0.25, Math.sin(i) * 0.65]); crown(0.95); halo(1.3, 0xffffff); },
+    infinityoracle: () => { add(new THREE.SphereGeometry(0.48, 16, 14), mat(0x312e81)); add(new THREE.SphereGeometry(0.24, 14, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }), [0, 0.1, 0.44]); add(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf0abfc }), [0, 0.1, 0.64]); for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.75 + i * 0.16, 0.04, 8, 32), mat([0x67e8f9, 0xf0abfc, 0xfef08a][i]), [0, 0, 0], [Math.PI / 2, i * 0.7, 0]); horns(0.82, 0xf0abfc); }
   };
 
   (builders[brainrot.id] || builders.nugget)();

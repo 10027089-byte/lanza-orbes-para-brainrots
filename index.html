@@ -12,6 +12,7 @@
     <!-- Panel compacto de economía -->
     <div class="top-bar">
       <div id="climate-status" aria-live="polite">☀️ Día Despejado</div>
+      <div class="stat-pill" id="room-status" aria-live="polite">👥 Sala: 1/8 (+15% Suerte y $/s por jugador)</div>
       <div class="stat-pill"><span>💰 Monedas</span><strong><span id="coins">50</span></strong></div>
       <div class="stat-pill"><span>💸 Ganancias</span><strong>+<span id="passive-income">0</span>/s</strong></div>
       <div class="stat-pill hidden" id="luck-boost-pill"><span>🍀⚡ Suerte x2</span><strong><span id="luck-boost-time">0s</span></strong></div>
@@ -91,6 +92,10 @@
         <span class="btn-key">F</span>
         <span class="btn-icon">⚗️</span>
         <span class="btn-label">Fusionar</span>
+      </button>
+      <button id="btn-trade" class="action-btn" type="button" title="Trading requiere una sala con servidor autoritativo">
+        <span class="btn-icon">🤝</span>
+        <span class="btn-label">Trade</span>
       </button>
       <button id="btn-rebirth" class="action-btn" title="Atajo: Tecla R">
         <span class="btn-key">R</span>
@@ -207,15 +212,44 @@
     </div>
   </div>
 
-  <!-- Modal Fusión Dorada -->
+  <!-- Modal de fusión -->
   <div id="modal-fusion" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
-        <h2>⚗️ Fusión Dorada</h2>
+        <h2>⚗️ Fusión 3 en 1</h2>
         <button class="close-btn" data-close="modal-fusion">✖</button>
       </div>
-      <p class="modal-sub">Combina 3 copias iguales de un Brainrot normal para crear 1 versión DORADA que genera x3 monedas/seg.</p>
+      <p class="modal-sub">Elige 3 Brainrots del inventario. La fusión conserva el modelo más raro y suma sus ingresos con una comisión del 10%.</p>
       <div id="fusion-grid" class="grid"></div>
+      <button id="btn-fuse-selected" class="buy-btn" type="button" disabled>Selecciona 3 Brainrots</button>
+    </div>
+  </div>
+
+  <div id="modal-mutation" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🧬 Máquina de Mutaciones</h2>
+        <button class="close-btn" data-close="modal-mutation">✖</button>
+      </div>
+      <p class="modal-sub">60% de obtener una mutación aleatoria. Con 40% puedes perder la mutación existente o no obtener ninguna.</p>
+      <div id="mutation-inventory" class="grid"></div>
+      <p id="mutation-status" class="modal-sub" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div id="modal-trade" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>🤝 Trade</h2>
+        <button class="close-btn" data-close="modal-trade">✖</button>
+      </div>
+      <p class="modal-sub">El intercambio está desactivado: esta versión no tiene un servidor autoritativo para validar propiedad, ofertas y confirmaciones de ambos jugadores.</p>
+      <div class="trade-panels">
+        <section><h3>Tu Oferta</h3><div>Brainrots: —</div><div>Monedas: —</div></section>
+        <section><h3>Oferta del Otro Jugador</h3><div>Brainrots: —</div><div>Monedas: —</div></section>
+      </div>
+      <button class="buy-btn" type="button" disabled>1. Marcar Listo</button>
+      <button class="buy-btn" type="button" disabled>2. Confirmar Trade</button>
     </div>
   </div>
 

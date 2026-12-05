@@ -46,6 +46,22 @@ if (SDK) {
       mode: 'sum',
       format: 'compact',
       reset: 'none'
+    },
+    {
+      id: 'strength_record',
+      label: 'Fuerza máxima',
+      order: 'desc',
+      mode: 'best',
+      format: 'compact',
+      reset: 'none'
+    },
+    {
+      id: 'stage_record',
+      label: 'Etapa récord',
+      order: 'desc',
+      mode: 'best',
+      format: 'number',
+      reset: 'none'
     }
   ]);
   SDK.ads.declareScreens({

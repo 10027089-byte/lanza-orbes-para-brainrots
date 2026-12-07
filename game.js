@@ -5393,7 +5393,6 @@ showBoxityScreen('gameplay');
 
 if (!state.tutorialDone && state.totalThrows === 0) openModal('modal-tutorial');
 renderGiftCodes();
-updateHUD();
 
 function animate() {
   requestAnimationFrame(animate);

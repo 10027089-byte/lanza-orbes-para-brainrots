@@ -80,6 +80,7 @@ const state = {
   passiveIncome: 0,
   luckBoostUntil: 0,
   autoThrow: false,
+  gems: 0,
   quests: [],
   achievements: new Set(),
   playtimeRewards: new Set(),
@@ -111,7 +112,7 @@ function loadSavedProgress() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    for (const key of ['coins', 'strength', 'luck', 'luckCost', 'inventoryCost', 'bestChance', 'maxInventory', 'rebirth', 'weightTier', 'maxWeightTier', 'playSeconds', 'totalThrows']) {
+    for (const key of ['coins', 'gems', 'strength', 'luck', 'luckCost', 'inventoryCost', 'bestChance', 'maxInventory', 'rebirth', 'weightTier', 'maxWeightTier', 'playSeconds', 'totalThrows']) {
       if (Number.isFinite(saved[key])) state[key] = saved[key];
     }
     state.maxInventory = THREE.MathUtils.clamp(Math.floor(state.maxInventory), 5, MAX_INVENTORY_CAP);
@@ -2197,6 +2198,7 @@ function saveProgress() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       coins: state.coins,
+      gems: state.gems,
       strength: state.strength,
       weightTier: state.weightTier,
       maxWeightTier: state.maxWeightTier,
@@ -2414,7 +2416,7 @@ function getMaxStageReach() {
 
 function isInLaunchZone() {
   const pos = player.position;
-  return pos.x >= -13 && pos.x <= 13 && pos.z >= -4 && pos.z <= 2;
+  return pos.x >= -18 && pos.x <= 18 && pos.z >= -6 && pos.z <= 0;
 }
 
 function isInCodeZone() {
@@ -2459,6 +2461,10 @@ function showVIPComingSoon() {
 
 function updateLaunchZoneVisual() {
   const active = isInLaunchZone();
+  const powerContainer = document.querySelector('.power-bar-container');
+  const rngBanner = document.getElementById('rng-roll-banner');
+  if (powerContainer) powerContainer.classList.toggle('hidden', !active);
+  if (rngBanner) rngBanner.classList.toggle('hidden', !active);
   if (launchZoneGroup && launchZoneActive !== active) {
     launchZoneActive = active;
     const borderGroup = launchZoneGroup.children.find(c => c.children && c.children.length > 0);
@@ -2765,7 +2771,7 @@ function animateRNG(targetChance, isNew, name, color, duration = 900) {
       const k = Math.min(1, (t - start) / duration);
       const eased = 1 - Math.pow(1 - k, 3);
       const val = Math.max(1, Math.round(1 + (targetChance - 1) * eased));
-      numEl.textContent = `1 in ${val.toLocaleString()}`;
+      numEl.textContent = `1 entre ${val.toLocaleString()}`;
       const toneStep = Math.floor(k * 5);
       if (toneStep > lastToneStep) {
         lastToneStep = toneStep;
@@ -2775,8 +2781,8 @@ function animateRNG(targetChance, isNew, name, color, duration = 900) {
         rngAnim = { raf: requestAnimationFrame(step) };
       } else {
         numEl.textContent = isNew
-          ? `✨ 1 in ${targetChance.toLocaleString()} ✨`
-          : `1 in ${targetChance.toLocaleString()}`;
+          ? `✨ 1 entre ${targetChance.toLocaleString()} ✨`
+          : `1 entre ${targetChance.toLocaleString()}`;
         rngAnim = null;
         resolve();
       }
@@ -2799,10 +2805,10 @@ function runEpicCinematic(brainrot, badge) {
   const bannerNumber = document.getElementById('rng-roll-number');
   const bannerName = document.getElementById('rng-roll-name');
   overlay.style.setProperty('--cinematic-color', brainrot.color);
-  number.textContent = '1 in 1';
+  number.textContent = '1 entre 1';
   name.textContent = brainrot.name;
   badgeEl.textContent = badge;
-  if (bannerNumber) bannerNumber.textContent = `1 in ${brainrot.chance.toLocaleString()}`;
+  if (bannerNumber) bannerNumber.textContent = `1 entre ${brainrot.chance.toLocaleString()}`;
   if (bannerName) bannerName.textContent = brainrot.name;
   overlay.classList.remove('hidden');
   playCinematicFanfare();
@@ -2814,10 +2820,10 @@ function runEpicCinematic(brainrot, badge) {
     const step = now => {
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      number.textContent = `1 in ${Math.max(1, Math.round(1 + (brainrot.chance - 1) * eased)).toLocaleString()}`;
+      number.textContent = `1 entre ${Math.max(1, Math.round(1 + (brainrot.chance - 1) * eased)).toLocaleString()}`;
       if (progress < 1) requestAnimationFrame(step);
       else {
-        number.textContent = `1 in ${brainrot.chance.toLocaleString()}`;
+        number.textContent = `1 entre ${brainrot.chance.toLocaleString()}`;
         overlay.classList.add('hidden');
         resolve();
       }
@@ -2872,7 +2878,7 @@ function runRareReveal(brainrot, badge) {
     setTimeout(() => {
       overlay.classList.add('revealed');
       if (nameEl) nameEl.textContent = brainrot.name;
-      if (chanceEl) chanceEl.textContent = `1 in ${brainrot.chance.toLocaleString()}`;
+      if (chanceEl) chanceEl.textContent = `1 entre ${brainrot.chance.toLocaleString()}`;
       if (incomeEl) incomeEl.textContent = `+${Math.round(brainrot.income * permMult() * achievementEarningsMultiplier()).toLocaleString()} 💰/s`;
       spawnRareParticles(particles, brainrot.color);
       playCinematicFanfare();
@@ -2890,7 +2896,7 @@ function showBrainrotPreview(position, brainrot, mutation = null, golden = false
   group.position.set(position.x, 1.3, position.z);
   const mesh = createBrainrotMesh(brainrot, golden, mutation);
   const title = `${mutation === 'cosmic' ? '🌠 Cósmico ' : mutation === 'solar' ? '🌅 Solar ' : ''}${golden ? '✨ ' : ''}${brainrot.name}`;
-  const label = createBillboard(title, `[1 in ${brainrot.chance.toLocaleString()}] • ${brainrot.tier}`, mutation ? (mutation === 'cosmic' ? '#c084fc' : '#fbbf24') : golden ? '#ffd700' : brainrot.color);
+  const label = createBillboard(title, `[1 entre ${brainrot.chance.toLocaleString()}] • ${brainrot.tier}`, mutation ? (mutation === 'cosmic' ? '#c084fc' : '#fbbf24') : golden ? '#ffd700' : brainrot.color);
   label.position.y = 1.9;
   group.add(mesh, label);
   scene.add(group);
@@ -2915,7 +2921,7 @@ async function finishReveal({ pos, stageReached, brainrot, isNew, mutation, isEn
   if (stageQuest && stageReached >= stageQuest.goal) stageQuest.progress = 1;
   if (brainrot.chance > state.bestChance) state.bestChance = brainrot.chance;
 
-  const rarityMessage = `${mutation === 'cosmic' ? '🌠 Cósmico ' : mutation === 'solar' ? '🌅 Solar ' : ''}${brainrot.name} [1 in ${brainrot.chance.toLocaleString()}]`;
+  const rarityMessage = `${mutation === 'cosmic' ? '🌠 Cósmico ' : mutation === 'solar' ? '🌅 Solar ' : ''}${brainrot.name} [1 entre ${brainrot.chance.toLocaleString()}]`;
   if (['Raro', 'Épico', 'Mítico', 'Secreto'].includes(brainrot.tier)) {
     if (added) showAnnouncement(`✨ ¡${brainrot.tier.toUpperCase()} EN ETAPA ${stageReached}! ${rarityMessage}`);
     playTone(brainrot.tier === 'Raro' ? 620 : 880, 'sawtooth', 0.45);
@@ -3608,6 +3614,10 @@ function updateDevStatus() {
 function updateHUD() {
   refreshBaseSlotLocks();
   document.getElementById('coins').textContent = Math.floor(state.coins).toLocaleString();
+  const strengthCounter = document.getElementById('strength-counter');
+  if (strengthCounter) strengthCounter.textContent = Math.floor(state.strength).toLocaleString();
+  const gemsCounter = document.getElementById('gems-counter');
+  if (gemsCounter) gemsCounter.textContent = Math.floor(state.gems).toLocaleString();
   const roomStatus = document.getElementById('room-status');
   if (roomStatus) {
     roomStatus.textContent = '👥 Sala: 1/8 · solo jugador local';
@@ -3684,7 +3694,7 @@ function updateStatsHUD() {
   const best = document.getElementById('best-rarity');
   if (best) {
     const bestBrainrot = BRAINROTS.find(brainrot => brainrot.chance === state.bestChance);
-    best.textContent = bestBrainrot ? `${bestBrainrot.name} — 1 in ${bestBrainrot.chance.toLocaleString()}` : 'Ninguno';
+    best.textContent = bestBrainrot ? `${bestBrainrot.name} — 1 entre ${bestBrainrot.chance.toLocaleString()}` : 'Ninguno';
   }
   const indexCount = document.getElementById('index-count');
   if (indexCount) indexCount.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
@@ -3794,7 +3804,7 @@ function renderIndex() {
     card.innerHTML = `
       <div style="color:${b.color};font-weight:bold;">${b.tier}</div>
       <div style="margin:6px 0;font-weight:900;">${isUnlocked ? b.name : '???'}</div>
-      <div style="font-size:0.85rem;color:#94a3b8;">1 in ${b.chance.toLocaleString()}</div>
+      <div style="font-size:0.85rem;color:#94a3b8;">1 entre ${b.chance.toLocaleString()}</div>
       ${isUnlocked ? '<button class="equip-btn">Equipar</button>' : ''}
     `;
     if (isUnlocked) card.querySelector('.equip-btn').onclick = () => equipBrainrot(b);
@@ -4123,7 +4133,7 @@ function renderDevBrainrotOptions() {
   select.replaceChildren(...BRAINROTS.map(brainrot => {
     const option = document.createElement('option');
     option.value = brainrot.id;
-    option.textContent = `${brainrot.tier} — ${brainrot.name} (1 in ${brainrot.chance.toLocaleString()})`;
+    option.textContent = `${brainrot.tier} — ${brainrot.name} (1 entre ${brainrot.chance.toLocaleString()})`;
     return option;
   }));
 }
@@ -4778,7 +4788,7 @@ function animate() {
 
   // Carga / auto-lanzamiento
   if (charging) {
-    chargePower += chargeDir * dt * 4;
+    chargePower += chargeDir * dt * 1.4;
     if (chargePower >= 1) { chargePower = 1; chargeDir = -1; }
     if (chargePower <= 0) { chargePower = 0; chargeDir = 1; }
     updateChargeUI(chargePower);
@@ -5079,7 +5089,7 @@ updateHUD();
 renderQuests();
 if (state.bestChance) {
   const best = BRAINROTS.find(brainrot => brainrot.chance === state.bestChance);
-  if (best) document.getElementById('best-rarity').textContent = `${best.name} — 1 in ${best.chance.toLocaleString()}`;
+  if (best) document.getElementById('best-rarity').textContent = `${best.name} — 1 entre ${best.chance.toLocaleString()}`;
 }
 applyClimateVisual();
 animate();

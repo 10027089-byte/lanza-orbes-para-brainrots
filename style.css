@@ -1,9 +1,10 @@
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; user-select: none; }
 body { overflow: hidden; background: #0b1120; color: #f8fafc; }
-canvas { display: block; width: 100vw; height: 100vh; }
+canvas { display: block; width: 100vw; height: 100dvh; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
 .hidden { display: none !important; }
+input, textarea, select { user-select: text; }
 
 /* --- Panel de Economía y Clima (Arriba Derecha) --- */
 .top-bar {
@@ -168,7 +169,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
   --rare-color: #f43f5e;
   position: fixed;
   inset: 0;
-  z-index: 55;
+  z-index: 80;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -251,21 +252,21 @@ canvas { display: block; width: 100vw; height: 100vh; }
   100% { transform: translate(calc(-50% + var(--pdx, 0px)), calc(-50% + var(--pdy, 0px))) scale(0.2) rotate(320deg); opacity: 0; }
 }
 
-/* --- Botones Cuadrados Estilo Simulator (Izquierda) --- */
+/* --- Botones Cuadrados Estilo Roblox (Rejilla Compacta Izquierda) --- */
 .bottom-controls {
   position: absolute;
-  left: 12px;
+  left: 10px;
   top: calc(var(--boxity-safe-top, 12px) + 64px);
   transform: none;
   display: grid;
-  grid-template-columns: repeat(2, 60px);
-  gap: 8px;
+  grid-template-columns: repeat(2, 56px);
+  gap: 7px;
   pointer-events: auto;
   z-index: 12;
 }
 .action-btn {
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   background: linear-gradient(180deg, #1e293b, #0f172a);
   color: #fff;
   border: 2px solid #38bdf8;
@@ -313,10 +314,10 @@ canvas { display: block; width: 100vw; height: 100vh; }
 }
 @keyframes dotPulse { 0% { transform: scale(0.8); } 100% { transform: scale(1.15); } }
 
-/* --- Barra de Carga y Banner RNG (Abajo Centro) --- */
+/* --- Barra de Carga y Banner RNG (Arriba Centro, solo en la Zona de Lanzamiento) --- */
 .power-bar-container {
   position: absolute;
-  bottom: calc(92px + env(safe-area-inset-bottom));
+  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 74px);
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
@@ -362,7 +363,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 
 #rng-roll-banner {
   position: absolute;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 134px);
   left: 50%;
   transform: translateX(-50%);
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.96));
@@ -385,6 +386,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
   justify-content: space-between;
   align-items: flex-end;
   pointer-events: none;
+  touch-action: none;
   z-index: 14;
 }
 @media (pointer: coarse) {
@@ -405,6 +407,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
   font-size: 1.1rem;
   font-weight: 900;
   cursor: pointer;
+  touch-action: none;
 }
 .touch-direction[data-direction="up"] { grid-column: 2; grid-row: 1; }
 .touch-direction[data-direction="left"] { grid-column: 1; grid-row: 2; }
@@ -412,6 +415,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .touch-direction[data-direction="down"] { grid-column: 2; grid-row: 3; }
 #touch-throw {
   pointer-events: auto;
+  touch-action: none;
   padding: 16px 24px;
   border-radius: 18px;
   border: 2px solid #86efac;
@@ -437,7 +441,7 @@ canvas { display: block; width: 100vw; height: 100vh; }
 }
 .modal-content {
   width: min(740px, 94vw);
-  max-height: 78vh;
+  max-height: 78dvh;
   overflow-y: auto;
   margin: auto;
   background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
@@ -581,27 +585,6 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .dev-stop-btn { flex: 0 0 auto; padding: 8px 11px; border: 1px solid #fecaca; border-radius: 8px; background: #b91c1c; color: #fff; font-weight: 900; cursor: pointer; }
 .dev-stop-btn:hover { background: #dc2626; }
 
-.top-bar {
-  position: fixed !important;
-  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 12px) !important;
-  right: 12px !important;
-  bottom: auto !important;
-}
-
-#btn-dev-toggle {
-  position: fixed !important;
-  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 150px) !important;
-  right: 12px !important;
-  bottom: auto !important;
-}
-
-.bottom-controls {
-  position: fixed !important;
-  left: 12px !important;
-  top: calc(max(var(--boxity-safe-top, 0px), 10px) + 64px) !important;
-  bottom: auto !important;
-  transform: none !important;
-}
 .dev-input-row input[type="number"] { flex: 0 1 190px; }
 .dev-filters { position: sticky; top: 48px; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 10px; background: #111c2f; }
 .dev-filter { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #475569; border-radius: 8px; background: #1e293b; color: #e2e8f0; font-weight: 800; cursor: pointer; }
@@ -650,18 +633,34 @@ canvas { display: block; width: 100vw; height: 100vh; }
 .vip-soon-btn:disabled { cursor: default; opacity: 0.82; }
 .vip-soon-btn.vip-active { border-color: #fff3ae; background: linear-gradient(180deg, #fef3c7, #eab308); }
 
-.bottom-controls {
-  position: fixed !important;
-  display: grid !important;
-  grid-template-columns: repeat(3, 56px) !important;
-  gap: 6px !important;
-  left: 12px !important;
-  bottom: 18px !important;
-  top: auto !important;
-  transform: none !important;
+/* --- Contadores Minimalistas (Abajo Izquierda, Estilo Roblox) --- */
+.hud-counters {
+  position: fixed;
+  left: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  z-index: 12;
+  pointer-events: none;
 }
-.bottom-controls .action-btn {
-  width: 56px !important;
-  height: 54px !important;
-  font-size: 10px !important;
+.hud-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    -2px -2px 0 #0b1120, 2px -2px 0 #0b1120,
+    -2px 2px 0 #0b1120, 2px 2px 0 #0b1120,
+    -2px 0 0 #0b1120, 2px 0 0 #0b1120,
+    0 -2px 0 #0b1120, 0 2px 0 #0b1120,
+    0 3px 8px rgba(0, 0, 0, 0.65);
+}
+.hud-counter-icon { font-size: 1.12rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)); }
+.hud-counter-value { font-variant-numeric: tabular-nums; letter-spacing: 0.3px; }
+@media (pointer: coarse) {
+  .hud-counters { bottom: calc(168px + env(safe-area-inset-bottom)); }
 }

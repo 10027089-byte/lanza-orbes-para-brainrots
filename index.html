@@ -28,7 +28,7 @@
       <div class="cinematic-rays"></div>
       <div class="cinematic-content">
         <div id="cinematic-badge"></div>
-        <div id="cinematic-number">1 in 1</div>
+        <div id="cinematic-number">1 entre 1</div>
         <div id="cinematic-name"></div>
       </div>
     </div>
@@ -49,14 +49,14 @@
       <div id="rare-particles"></div>
     </div>
 
-    <!-- Contador RNG estilo Sol's RNG abajo de la pantalla -->
-    <div id="rng-roll-banner">
+    <!-- Contador RNG estilo Sol's RNG arriba en pantalla (solo dentro de la Zona de Lanzamiento) -->
+    <div id="rng-roll-banner" class="hidden">
       <div id="rng-roll-status">ÚLTIMO ORBE</div>
-      <div id="rng-roll-number">1 in 1</div>
+      <div id="rng-roll-number">1 entre 1</div>
       <div id="rng-roll-name">Lanza un orbe en la zona</div>
     </div>
 
-    <div class="power-bar-container">
+    <div class="power-bar-container hidden">
       <div id="power-label" class="power-label">Mantén clic o Lanzar para cargar el Orbe</div>
       <div class="power-bg"><div id="power-critical-band" class="power-critical-band"></div><div id="power-fill"></div></div>
     </div>
@@ -113,6 +113,13 @@
         <span class="btn-icon">⚡</span>
         <span class="btn-label" id="auto-btn-text">Auto: OFF</span>
       </button>
+    </div>
+
+    <!-- Contadores minimalistas (abajo a la izquierda) -->
+    <div class="hud-counters" aria-label="Recursos del jugador">
+      <div class="hud-counter"><span class="hud-counter-icon">💪</span><span class="hud-counter-value" id="strength-counter">1</span></div>
+      <div class="hud-counter"><span class="hud-counter-icon">💵</span><span class="hud-counter-value" id="coins-counter">50</span></div>
+      <div class="hud-counter"><span class="hud-counter-icon">💎</span><span class="hud-counter-value" id="gems-counter">0</span></div>
     </div>
 
     <div id="touch-controls" aria-label="Controles táctiles">

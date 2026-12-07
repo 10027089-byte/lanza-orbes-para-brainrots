@@ -348,7 +348,7 @@ const myBaseSlots = [];
 let myBaseWalkable = null;
 
 const STAGE_COUNT = 50;
-const STAGE_LENGTH = 5;
+const STAGE_LENGTH = 15;
 const LANE_START_Z = -4;
 const LAUNCH_ZONE_CENTER_Z = -2;
 const LAUNCH_BARRIER_LOCAL_Z = -4.5;
@@ -586,7 +586,6 @@ function buildWorld() {
         new THREE.MeshStandardMaterial({ color: biome.ground, roughness: 0.85, emissive: biome.ground, emissiveIntensity: biome.decor === 'lava-river' ? 0.22 : 0.04 })
       );
       shoulder.position.set(side * 22.5, 0.03, zCenter); shoulder.receiveShadow = true; world.add(shoulder);
-      if (stage % 2 !== 0) continue;
       const x = side * 22.5;
       const z = zCenter + side * 2.5;
       const material = new THREE.MeshStandardMaterial({
@@ -836,7 +835,7 @@ function buildWorld() {
     const luck = (1 + (stageNum - 1) * 9 / (STAGE_COUNT - 1)).toFixed(1);
     const sign = createBillboard(`ETAPA ${stageNum} · ${biome.name}`, `Suerte x${luck} • Req: ${formatCompact(STAGE_STRENGTH_REQ[i])} 💪`, hexStr);
     const signColumn = stageNum % 3;
-    sign.scale.set(4.0, 1.25, 1);
+    sign.scale.set(5.2, 1.65, 1);
     sign.position.set([22, -22, 27][signColumn], 2.2 + signColumn * 1.1, zCenter);
     world.add(sign);
   }
@@ -2755,6 +2754,48 @@ function showCodeZoneNotice() {
   openModal('modal-codes');
 }
 
+// ---- Interaccion con estaciones de la plaza (tecla E) ----
+const INTERACT_DISTANCE = 7;
+const interactStations = [
+  { name: '🧬 Máquina de Mutaciones', getGroup: () => mutationMachineGroup, action: () => { renderMutationInventory(); openModal('modal-mutation'); } },
+  { name: '🎫 Zona de Códigos', getGroup: () => codeZoneGroup, action: showCodeZoneNotice },
+  { name: '⚗️ Altar de Fusión', getGroup: () => fusionAltarGroup, action: () => { openModal('modal-fusion'); } }
+];
+let nearInteractStation = null;
+
+function setInteractHint(station) {
+  const hint = document.getElementById('interact-hint');
+  if (!hint) return;
+  if (!station) {
+    hint.classList.add('hidden');
+    return;
+  }
+  hint.textContent = `[E] Interactuar · ${station.name}`;
+  hint.classList.remove('hidden');
+  const group = station.getGroup();
+  const anchor = new THREE.Vector3(group.position.x, 4.8, group.position.z).project(camera);
+  hint.style.left = `${Math.round((anchor.x * 0.5 + 0.5) * window.innerWidth)}px`;
+  hint.style.top = `${Math.round((-anchor.y * 0.5 + 0.5) * window.innerHeight)}px`;
+  hint.style.opacity = anchor.z > 1 ? '0' : '1';
+}
+
+function updateInteractHint() {
+  let best = null;
+  let bestDistance = Infinity;
+  const modalOpen = document.querySelector('.modal:not(.hidden)');
+  for (const station of interactStations) {
+    const group = station.getGroup();
+    if (!group) continue;
+    const distance = Math.hypot(player.position.x - group.position.x, player.position.z - group.position.z);
+    if (distance <= INTERACT_DISTANCE && distance < bestDistance) {
+      best = station;
+      bestDistance = distance;
+    }
+  }
+  nearInteractStation = modalOpen ? null : best;
+  setInteractHint(nearInteractStation);
+}
+
 function applyVipState() {
   hasVIP = isVipUnlockedLocal();
   if (vipCrownMesh) vipCrownMesh.visible = hasVIP;
@@ -4071,6 +4112,7 @@ function closeModal(modal) {
 
 function openModal(id) {
   if (id === 'modal-trade' && !hasRealTradePartner) return;
+  exitMouseLook();
   document.querySelectorAll('.modal').forEach(modal => modal.classList.add('hidden'));
   document.getElementById(id)?.classList.remove('hidden');
   if (id === 'modal-shop') renderGemShop(document.getElementById('gem-shop-container'));
@@ -4739,7 +4781,7 @@ document.getElementById('dev-aerial-camera').addEventListener('click', event => 
   updateDevStatus();
 });
 document.querySelectorAll('[data-admin-teleport]').forEach(button => button.addEventListener('click', () => {
-  const destinations = { plaza: [0, 0, 9], launch: [0, 0, -2], stage11: [0, 0, -56.5], stage20: [0, 0, -101.5] };
+  const destinations = { plaza: [0, 0, 9], launch: [0, 0, -2], stage11: [0, 0, -161.5], stage20: [0, 0, -296.5] };
   const destination = destinations[button.dataset.adminTeleport];
   if (destination) { player.position.set(...destination); groundY = 0; playerVelY = 0; }
 }));
@@ -4783,12 +4825,14 @@ document.querySelectorAll('.modal').forEach(modal => {
 window.addEventListener('keydown', e => {
   if (e.code === 'Escape') {
     e.preventDefault();
+    exitMouseLook();
     if (e.repeat) return;
     const openModalElement = document.querySelector('.modal:not(.hidden)');
     if (openModalElement) closeModal(openModalElement);
     else openBoxityMenu();
     return;
   }
+  if (e.code === 'AltLeft' || e.code === 'AltRight') exitMouseLook();
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return;
   if (e.ctrlKey && e.shiftKey && e.code === 'KeyD') {
     e.preventDefault();
@@ -4831,11 +4875,14 @@ window.addEventListener('keydown', e => {
     KeyK: 'modal-index',
     KeyF: 'modal-fusion',
     KeyR: 'modal-rebirth',
-    KeyM: 'modal-quests'
+    KeyM: 'modal-quests',
+    KeyC: 'modal-stats'
   };
-  // Teclas Q / E: rotar la camara orbital (la pestaña Stats sigue en su botón)
+  // Teclas Q / E: rotar la camara orbital; E tambien abre estaciones cercanas
   if (modalShortcuts[e.code]) {
     toggleModalById(modalShortcuts[e.code]);
+  } else if (e.code === 'KeyE' && nearInteractStation) {
+    nearInteractStation.action();
   } else if (e.code === 'KeyT') {
     state.autoThrow = !state.autoThrow;
     updateHUD();
@@ -4902,9 +4949,11 @@ renderer.domElement.addEventListener('pointerdown', event => {
   if (event.button === 0) {
     leftOrbitPress = { id: event.pointerId, x: event.clientX, y: event.clientY };
     leftOrbitMoved = false;
+    requestMouseLook();
   }
 });
 window.addEventListener('pointermove', event => {
+  if (document.pointerLockElement === renderer.domElement) return;
   if (orbitDragging && event.pointerId === orbitPointerId) {
     const dx = event.clientX - orbitLastX;
     const dy = event.clientY - orbitLastY;
@@ -4943,6 +4992,53 @@ const endOrbitPointer = event => {
 };
 window.addEventListener('pointerup', endOrbitPointer);
 window.addEventListener('pointercancel', endOrbitPointer);
+
+// ---- Vista con el mouse: Pointer Lock suave con fallback de seguimiento continuo ----
+let cursorFollowActive = false;
+let cursorFollowLastX = null;
+let cursorFollowLastY = null;
+let pointerLockRequestTime = 0;
+
+function exitMouseLook() {
+  cursorFollowActive = false;
+  cursorFollowLastX = null;
+  cursorFollowLastY = null;
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+
+function requestMouseLook() {
+  if (document.querySelector('.modal:not(.hidden)')) return;
+  if (document.pointerLockElement === renderer.domElement) return;
+  pointerLockRequestTime = performance.now();
+  try {
+    const lockRequest = renderer.domElement.requestPointerLock();
+    if (lockRequest && typeof lockRequest.catch === 'function') lockRequest.catch(() => { cursorFollowActive = true; });
+  } catch (error) {
+    cursorFollowActive = true;
+  }
+  setTimeout(() => {
+    if (document.pointerLockElement !== renderer.domElement) cursorFollowActive = true;
+  }, 400);
+}
+
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === renderer.domElement) cursorFollowActive = false;
+});
+document.addEventListener('pointerlockerror', () => { cursorFollowActive = true; });
+
+document.addEventListener('mousemove', event => {
+  const previousX = cursorFollowLastX;
+  const previousY = cursorFollowLastY;
+  cursorFollowLastX = event.clientX;
+  cursorFollowLastY = event.clientY;
+  if (document.pointerLockElement === renderer.domElement) {
+    if (!charging && !orbitDragging) rotateOrbit(event.movementX, event.movementY);
+    return;
+  }
+  if (!cursorFollowActive || orbitDragging || charging) return;
+  if (event.target !== renderer.domElement || previousX === null) return;
+  rotateOrbit(event.clientX - previousX, event.clientY - previousY);
+});
 
 // ---- Camara orbital: zoom con rueda del raton ----
 window.addEventListener('wheel', event => {
@@ -5163,7 +5259,8 @@ function animate() {
   }
     const moveSpeed = 14 * (state.movementSpeedBoost ? 2 : 1) * adminSpeedMultiplier * dt;
   if (keys['KeyQ']) cameraYaw += dt * 2.4 * cameraSensitivity;
-  if (keys['KeyE']) cameraYaw -= dt * 2.4 * cameraSensitivity;
+  if (keys['KeyE'] && !nearInteractStation) cameraYaw -= dt * 2.4 * cameraSensitivity;
+  updateInteractHint();
   let moveX = 0;
   let moveZ = 0;
   if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
@@ -5412,7 +5509,7 @@ function animate() {
      player.position.y + orbitHeight,
      player.position.z + Math.cos(cameraYaw) * orbitHDistance
    );
-   const aerialCamTarget = new THREE.Vector3(0, 150, -129);
+   const aerialCamTarget = new THREE.Vector3(0, 380, -379);
    const camTarget = adminAerialCamera
      ? aerialCamTarget
      : camFollowTarget
@@ -5430,7 +5527,7 @@ function animate() {
   }
   camera.position.lerp(camTarget, Math.min(1, dt * 3 * cameraSensitivity));
   const desiredLookTarget = adminAerialCamera
-    ? new THREE.Vector3(0, 0, -129)
+    ? new THREE.Vector3(0, 0, -379)
     : camFollowTarget
       ? camFollowTarget.clone()
       : new THREE.Vector3(player.position.x, player.position.y + 1.6, player.position.z);

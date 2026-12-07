@@ -254,20 +254,20 @@ input, textarea, select { user-select: text; }
 
 /* --- Botones Cuadrados Estilo Roblox (Rejilla Compacta Izquierda) --- */
 .bottom-controls {
-  position: fixed;
+  position: fixed !important;
   left: 10px !important;
   top: calc(var(--boxity-safe-top, 10px) + 8px) !important;
   bottom: auto !important;
   transform: none !important;
   display: grid;
-  grid-template-columns: repeat(2, 48px);
-  gap: 5px;
+  grid-template-columns: repeat(2, 42px);
+  gap: 4px;
   pointer-events: auto;
   z-index: 12;
 }
 .action-btn {
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   background: linear-gradient(180deg, #1e293b, #0f172a);
   color: #fff;
   border: 2px solid #38bdf8;
@@ -662,10 +662,6 @@ input, textarea, select { user-select: text; }
 }
 .hud-counter-icon { font-size: 1.12rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)); }
 .hud-counter-value { font-variant-numeric: tabular-nums; letter-spacing: 0.3px; }
-@media (pointer: coarse) {
-  .hud-counters { bottom: calc(168px + env(safe-area-inset-bottom)); }
-}
-
 /* --- Valoración de Cuenta / Reencarnar desde Cero / Tienda de Gemas --- */
 .gem-section-title {
   font-size: 1.1rem;
@@ -711,3 +707,23 @@ input, textarea, select { user-select: text; }
   margin: 10px 0;
 }
 .gem-rebirth-btn { width: 100%; background: linear-gradient(180deg, #a855f7, #6b21a8); box-shadow: 0 4px 0 #4c1d95; }
+
+/* --- Aviso flotante de interaccion [E] --- */
+#interact-hint {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  padding: 7px 14px;
+  border-radius: 12px;
+  border: 2px solid #fde047;
+  background: rgba(15, 23, 42, 0.88);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 30;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.15s ease;
+}

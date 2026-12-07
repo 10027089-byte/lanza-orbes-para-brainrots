@@ -664,3 +664,49 @@ input, textarea, select { user-select: text; }
 @media (pointer: coarse) {
   .hud-counters { bottom: calc(168px + env(safe-area-inset-bottom)); }
 }
+
+/* --- Valoración de Cuenta / Reencarnar desde Cero / Tienda de Gemas --- */
+.gem-section-title {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  margin: 16px 0 8px;
+  border-bottom: 2px solid rgba(253, 224, 71, 0.35);
+  padding-bottom: 6px;
+}
+.gem-balance { font-size: 0.86rem; color: #cbd5e1; margin-bottom: 10px; }
+.gem-balance b { color: #fde047; }
+.gem-rebirth-progress, .gem-upgrade-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(30, 41, 59, 0.9);
+  border: 2px solid rgba(56, 189, 248, 0.3);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.gem-upgrade-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.gem-upgrade-row p { font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
+.gem-upgrade-row.owned { border-color: #4ade80; background: rgba(20, 83, 45, 0.35); }
+.gem-buy-btn { flex: 0 0 auto; min-width: 96px; }
+.gem-req {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  padding: 4px 0;
+}
+.gem-req.ok { color: #86efac; }
+.gem-req.bad { color: #fca5a5; }
+.gem-reward-label {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #fde047;
+  text-shadow: 0 0 12px rgba(253, 224, 71, 0.45);
+  margin: 10px 0;
+}
+.gem-rebirth-btn { width: 100%; background: linear-gradient(180deg, #a855f7, #6b21a8); box-shadow: 0 4px 0 #4c1d95; }

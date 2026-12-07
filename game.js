@@ -81,6 +81,7 @@ const state = {
   luckBoostUntil: 0,
   autoThrow: false,
   gems: 0,
+  gemUpgrades: {},
   quests: [],
   achievements: new Set(),
   playtimeRewards: new Set(),
@@ -99,6 +100,13 @@ const REBIRTH_LEVELS = [
   { level: 4, cost: 2200000, brainrotId: 'neondragon', name: 'Dragón de Neón (Épico)', mult: 4.5, aura: 0xdc2626 },
   { level: 5, cost: 10000000, brainrotId: 'abyssalkraken', name: 'Kraken Abisal (Mítico)', mult: 6.5, aura: 0x67e8f9 },
   { level: 6, cost: 50000000, brainrotId: 'voiddragon', name: 'Dragón del Vacío (Mítico)', mult: 8.5, aura: 0x22d3ee }
+];
+
+const GEM_UPGRADES = [
+  { id: 'luck', icon: '🍀', name: '+25% Suerte Permanente', description: 'Multiplica x1.25 toda tu Suerte al lanzar orbes. Permanente.', cost: 40 },
+  { id: 'income', icon: '💰', name: '+50% Ganancias Permanentes', description: 'Tus pedestales de base generan x1.5 monedas por segundo. Permanente.', cost: 35 },
+  { id: 'critical', icon: '🎯', name: 'Zona Crítica Más Amplia', description: 'La banda de Tiro Crítico crece de 95–100% a 90–100% de carga.', cost: 30 },
+  { id: 'aura', icon: '✨', name: 'Orbe / Aura Suprema', description: 'Un orbe dorado supremo orbita a tu personaje para siempre.', cost: 60 }
 ];
 
 const SAVE_KEY = 'lanza-orbes-brainrots-save-v2';
@@ -130,6 +138,11 @@ function loadSavedProgress() {
       }
       : null;
     state.inventory = Array.isArray(saved.inventory) ? saved.inventory.map(normalizeItem).filter(Boolean).slice(0, MAX_INVENTORY_CAP) : [];
+    if (saved.gemUpgrades && typeof saved.gemUpgrades === 'object') {
+      for (const upgrade of GEM_UPGRADES) {
+        if (saved.gemUpgrades[upgrade.id]) state.gemUpgrades[upgrade.id] = true;
+      }
+    }
     state.unlocked = new Set(Array.isArray(saved.unlocked) ? saved.unlocked.filter(id => BRAINROTS.some(b => b.id === id)) : []);
     const achievementIds = new Set(['first_throw', 'collector_10', 'full_collection', 'first_rebirth']);
     state.achievements = new Set(Array.isArray(saved.achievements) ? saved.achievements.filter(id => achievementIds.has(id)) : []);
@@ -161,6 +174,15 @@ scene.fog = new THREE.Fog(FOG_COLOR, 120, 420);
 const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 900);
 let cameraLookTarget = null;
 camera.position.set(0, 9, 13);
+
+// Camara orbital libre 360 estilo Roblox
+let cameraYaw = 0;
+let cameraPitch = 0.5;
+let cameraDistance = 17;
+const CAMERA_MIN_DISTANCE = 9;
+const CAMERA_MAX_DISTANCE = 30;
+const CAMERA_MIN_PITCH = 0.18;
+const CAMERA_MAX_PITCH = 1.1;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
@@ -439,6 +461,29 @@ function buildWorld() {
   baseAreaFloor.position.set(0, -1, mapCenterZ);
   baseAreaFloor.receiveShadow = true;
   world.add(baseAreaFloor);
+
+  // ---------- Pradera extendida hasta el horizonte (mapa gigante estilo plaza abierta) ----------
+  const horizonFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(1600, 2, 1600),
+    new THREE.MeshStandardMaterial({ map: grassTex, color: 0x3fae5f, roughness: 1 })
+  );
+  horizonFloor.position.set(0, -1.08, mapCenterZ);
+  world.add(horizonFloor);
+
+  // ---------- Caminos de piedra anchos conectando las zonas ----------
+  const pathMat = new THREE.MeshStandardMaterial({ color: 0xb9c2cf, roughness: 0.95, metalness: 0.05 });
+  function addStonePath(x, z, w, d) {
+    const path = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), pathMat);
+    path.position.set(x, 0.07, z);
+    path.receiveShadow = true;
+    world.add(path);
+  }
+  addStonePath(0, 15, 7, 28);
+  addStonePath(0, 15, 44, 7);
+  addStonePath(-37, 15, 30, 7);
+  addStonePath(37, 15, 30, 7);
+  addStonePath(33, -2, 30, 6);
+  addStonePath(-30, 8, 6, 18);
 
   // ---------- Murallas perimetrales ----------
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -788,7 +833,7 @@ function buildWorld() {
 
     const hexStr = '#' + stageColor.getHexString();
     const luck = (1 + (stageNum - 1) * 9 / (STAGE_COUNT - 1)).toFixed(1);
-    const sign = createBillboard(`ETAPA ${stageNum} · ${biome.name}`, `Suerte x${luck} • Req: ${STAGE_STRENGTH_REQ[i]} 💪`, hexStr);
+    const sign = createBillboard(`ETAPA ${stageNum} · ${biome.name}`, `Suerte x${luck} • Req: ${formatCompact(STAGE_STRENGTH_REQ[i])} 💪`, hexStr);
     sign.scale.set(5.4, 1.6, 1);
     sign.position.set(22, 2.5, zCenter);
     world.add(sign);
@@ -989,9 +1034,17 @@ function buildWorld() {
   addTree(-46, 20, 1.1); addTree(46, 20, 1.1);
   addTree(-42, 36, 1.0); addTree(42, 36, 1.0);
   addTree(-58, 12, 1.1); addTree(58, 12, 1.1);
+  addTree(-62, 34, 1.3); addTree(62, 34, 1.3);
+  addTree(-30, 42, 1.2); addTree(30, 42, 1.2);
+  addTree(-64, -10, 1.4); addTree(64, -10, 1.4);
+  addTree(-14, 34, 1.0); addTree(14, 34, 1.0);
+  addTree(-58, 44, 1.3); addTree(58, 44, 1.3);
   addLamp(-40, 8); addLamp(40, 8);
   addLamp(-52, 18); addLamp(52, 18);
   addLamp(-42, 32); addLamp(42, 32);
+  addLamp(-24, 12); addLamp(24, 12);
+  addLamp(-12, 28); addLamp(12, 28);
+  addLamp(-60, 2); addLamp(60, 2);
 
   scene.add(world);
   setTimeout(buildRemainingStages, 0);
@@ -1115,6 +1168,14 @@ function drawLeaderboardBoard(boardIndex, title, columns) {
   texture.needsUpdate = true;
 }
 
+function buildLocalValueColumn() {
+  const value = calculateAccountValue();
+  return {
+    title: '💎 Valoración',
+    rows: [{ displayName: `Tú · ${getAccountRank(value).name}`, score: value }]
+  };
+}
+
 async function refreshLeaderboardBoard() {
   if (leaderboardRefreshing || !boxitySdk?.leaderboard?.getTop) return;
   leaderboardRefreshing = true;
@@ -1129,12 +1190,12 @@ async function refreshLeaderboardBoard() {
       rows: (await boxitySdk.leaderboard.getTop(board.id, { period: 'all', limit: 8 }))?.rows ?? []
     })));
     drawLeaderboardBoard(0, '🏆 TOP MONEDAS Y FUERZA', columns.slice(0, 2));
-    drawLeaderboardBoard(1, '🏆 TOP ETAPA RÉCORD', columns.slice(2));
+    drawLeaderboardBoard(1, '🏆 TOP ETAPA RÉCORD', [...columns.slice(2), buildLocalValueColumn()]);
   } catch (error) {
     console.warn('[Boxity] Could not refresh the 3D leaderboard:', error);
     const emptyBoards = boards.map(board => ({ ...board, rows: [] }));
     drawLeaderboardBoard(0, '🏆 TOP MONEDAS Y FUERZA', emptyBoards.slice(0, 2));
-    drawLeaderboardBoard(1, '🏆 TOP ETAPA RÉCORD', emptyBoards.slice(2));
+    drawLeaderboardBoard(1, '🏆 TOP ETAPA RÉCORD', [...emptyBoards.slice(2), buildLocalValueColumn()]);
   } finally {
     leaderboardRefreshing = false;
   }
@@ -1192,7 +1253,10 @@ function buildLeaderboardBoard(world) {
     x: 23,
     rotationY: -Math.PI / 2,
     title: '🏆 TOP ETAPA RÉCORD',
-    columns: [{ title: '🚀 Etapa récord', rows: [] }]
+    columns: [
+      { title: '🚀 Etapa récord', rows: [] },
+      { title: '💎 Valoración', rows: [] }
+    ]
   });
   void refreshLeaderboardBoard();
 }
@@ -1473,6 +1537,7 @@ player.add(throwArm);
 let swingTime = 0;
 
 let auraMesh = null;
+let supremeAuraMesh = null;
 
 player.position.set(0, 0, -2);
 player.rotation.y = 0;
@@ -1848,6 +1913,26 @@ function playTone(freq, type = 'sine', duration = 0.2) {
 // ============================================================
 // HELPERS VISUALES
 // ============================================================
+function formatCompact(value) {
+  const n = Math.floor(Number(value) || 0);
+  const abs = Math.abs(n);
+  if (abs >= 1e12) return `${+(n / 1e12).toFixed(2)}T`;
+  if (abs >= 1e9) return `${+(n / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `${+(n / 1e6).toFixed(2)}M`;
+  if (abs >= 1e3) return `${+(n / 1e3).toFixed(2)}K`;
+  return String(n);
+}
+
+function fitBillboardFont(ctx, text, maxSize, maxWidth, family = 'sans-serif') {
+  let size = maxSize;
+  ctx.font = `bold ${size}px ${family}`;
+  while (size > 14 && ctx.measureText(text).width > maxWidth) {
+    size -= 2;
+    ctx.font = `bold ${size}px ${family}`;
+  }
+  return size;
+}
+
 function createBillboard(text, subtext, color) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -1861,12 +1946,12 @@ function createBillboard(text, subtext, color) {
   ctx.stroke();
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 34px sans-serif';
+  fitBillboardFont(ctx, text, 34, 472);
   ctx.textAlign = 'center';
   ctx.fillText(text, 256, 68);
 
   ctx.fillStyle = color;
-  ctx.font = 'bold 26px monospace';
+  fitBillboardFont(ctx, subtext, 26, 472, 'monospace');
   ctx.fillText(subtext, 256, 120);
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -2199,6 +2284,7 @@ function saveProgress() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       coins: state.coins,
       gems: state.gems,
+      gemUpgrades: state.gemUpgrades,
       strength: state.strength,
       weightTier: state.weightTier,
       maxWeightTier: state.maxWeightTier,
@@ -2308,11 +2394,237 @@ function setSlotItem(slot, item) {
   }
 }
 
+// ============================================================
+// VALORACIÓN DE CUENTA / RANGO / GEMAS / REENCARNACIÓN DESDE CERO
+// ============================================================
+const ACCOUNT_RANKS = [
+  { min: 0, name: 'Novato de Orbes' },
+  { min: 2000000, name: 'Coleccionista Sigma' },
+  { min: 30000000, name: 'Magnate Brainrot' },
+  { min: 400000000, name: 'Señor del Vacío' },
+  { min: 5000000000, name: 'Arquitecto Omniversal 👑' }
+];
+const REINCARNATION_SECRET_REQ = 4;
+const REINCARNATION_COINS_REQ = 1000000000;
+
+function getAllBrainrotItems() {
+  return [
+    ...state.inventory,
+    ...myBaseSlots.filter(slot => slot.occupiedBy).map(slot => slot.occupiedBy)
+  ];
+}
+
+function countSecretBrainrots() {
+  return getAllBrainrotItems().filter(item => itemBase(item)?.tier === 'Secreto').length;
+}
+
+function calculateAccountValue() {
+  let value = state.coins;
+  for (const item of getAllBrainrotItems()) {
+    const b = itemBase(item);
+    if (!b) continue;
+    let itemValue = b.reward ?? b.chance ?? 0;
+    if (b.tier === 'Secreto') itemValue *= 3;
+    if (item.mutation === 'golden') itemValue *= 2;
+    else if (item.mutation === 'cosmic' || item.mutation === 'solar') itemValue *= 3;
+    if (item.fused && item.fusedIncome) itemValue += item.fusedIncome * 120;
+    value += itemValue;
+  }
+  for (let tier = 0; tier < state.weightTier; tier++) value += WEIGHT_TIERS[tier]?.cost ?? 0;
+  value += Math.floor(getMaxStageReach()) * 20000;
+  value += state.rebirth * 500000;
+  return Math.floor(value);
+}
+
+function getAccountRank(value = calculateAccountValue()) {
+  return [...ACCOUNT_RANKS].reverse().find(rank => value >= rank.min) ?? ACCOUNT_RANKS[0];
+}
+
+function hasGemUpgrade(id) {
+  return Boolean(state.gemUpgrades?.[id]);
+}
+
+function gemLuckMultiplier() {
+  return hasGemUpgrade('luck') ? 1.25 : 1;
+}
+
+function gemIncomeMultiplier() {
+  return hasGemUpgrade('income') ? 1.5 : 1;
+}
+
+function gemCriticalThreshold() {
+  return hasGemUpgrade('critical') ? 0.90 : 0.95;
+}
+
+function reincarnationGemsReward() {
+  const value = calculateAccountValue();
+  const normalized = THREE.MathUtils.clamp(value / 10000000000, 0, 1);
+  return Math.max(1, Math.round(normalized * 100));
+}
+
+function canReincarnateFromZero() {
+  return countSecretBrainrots() >= REINCARNATION_SECRET_REQ && state.coins >= REINCARNATION_COINS_REQ;
+}
+
+function doZeroReincarnation() {
+  if (!canReincarnateFromZero()) return;
+  const reward = reincarnationGemsReward();
+  state.gems += reward;
+  state.coins = Math.floor(state.coins * 0.05);
+  state.inventory = [];
+  for (const slot of myBaseSlots) setSlotItem(slot, null);
+  state.strength = 1;
+  state.weightTier = 1;
+  state.maxWeightTier = 1;
+  state.rebirth = 0;
+  applyAura();
+  applySupremeAura();
+  updatePassiveIncome();
+  updateHUD();
+  saveProgress();
+  playTone(220, 'sawtooth', 0.7);
+  shakeTime = 1.2;
+  showAnnouncement(`🌑 ¡REENCARNACIÓN DESDE CERO! +${reward} 💎 Gemas obtenidas`);
+  renderRebirth();
+}
+
+function updatePowerCriticalBand() {
+  const band = document.getElementById('power-critical-band');
+  if (!band) return;
+  const start = gemCriticalThreshold();
+  band.style.left = `${start * 100}%`;
+  band.style.width = `${(1 - start) * 100}%`;
+}
+
+function applySupremeAura() {
+  if (supremeAuraMesh) {
+    player.remove(supremeAuraMesh);
+    supremeAuraMesh.traverse?.(child => {
+      child.geometry?.dispose();
+      child.material?.dispose();
+    });
+    supremeAuraMesh = null;
+  }
+  if (!hasGemUpgrade('aura')) return;
+  supremeAuraMesh = new THREE.Group();
+  const halo = new THREE.Mesh(
+    new THREE.TorusGeometry(1.05, 0.1, 12, 36),
+    new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 1.8 })
+  );
+  halo.rotation.x = Math.PI / 2;
+  halo.position.y = 0.9;
+  const orb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.28, 14, 14),
+    new THREE.MeshStandardMaterial({ color: 0xfff7c2, emissive: 0xffd700, emissiveIntensity: 2.2 })
+  );
+  orb.position.set(1.05, 0.9, 0);
+  const light = new THREE.PointLight(0xffd700, 1.6, 9);
+  light.position.y = 1.2;
+  supremeAuraMesh.add(halo, orb, light);
+  player.add(supremeAuraMesh);
+}
+
+function renderGemShop(container) {
+  const section = document.createElement('div');
+  section.className = 'gem-shop-section';
+  const title = document.createElement('h3');
+  title.className = 'gem-section-title';
+  title.textContent = '💎 Tienda Permanente de Gemas';
+  const balance = document.createElement('p');
+  balance.className = 'gem-balance';
+  balance.innerHTML = `Tus Gemas: <b>${state.gems.toLocaleString()} 💎</b> · Estas mejoras <b>NUNCA</b> se pierden al reencarnar.`;
+  section.append(title, balance);
+
+  for (const upgrade of GEM_UPGRADES) {
+    const owned = hasGemUpgrade(upgrade.id);
+    const row = document.createElement('div');
+    row.className = `gem-upgrade-row${owned ? ' owned' : ''}`;
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = `${upgrade.icon} ${upgrade.name}`;
+    const description = document.createElement('p');
+    description.textContent = upgrade.description;
+    info.append(name, description);
+    const button = document.createElement('button');
+    button.className = 'buy-btn gem-buy-btn';
+    button.type = 'button';
+    if (owned) {
+      button.textContent = '✔ Adquirida';
+      button.disabled = true;
+    } else {
+      button.textContent = `${upgrade.cost} 💎`;
+      button.disabled = state.gems < upgrade.cost;
+      button.onclick = () => {
+        if (hasGemUpgrade(upgrade.id) || state.gems < upgrade.cost) return;
+        state.gems -= upgrade.cost;
+        state.gemUpgrades[upgrade.id] = true;
+        if (upgrade.id === 'aura') applySupremeAura();
+        if (upgrade.id === 'critical') updatePowerCriticalBand();
+        updatePassiveIncome();
+        updateHUD();
+        saveProgress();
+        playTone(660, 'triangle', 0.4);
+        showAnnouncement(`💎 Mejora permanente adquirida: ${upgrade.name}`);
+        renderRebirth();
+      };
+    }
+    row.append(info, button);
+    section.appendChild(row);
+  }
+  container.appendChild(section);
+}
+
+function renderGemReincarnation(container) {
+  const section = document.createElement('div');
+  section.className = 'gem-rebirth-section';
+  const title = document.createElement('h3');
+  title.className = 'gem-section-title';
+  title.textContent = '🌑 Reencarnar desde Cero';
+  const description = document.createElement('p');
+  description.className = 'gem-balance';
+  description.innerHTML = 'Reinicia Brainrots (base e inventario), Fuerza, Pesa y Renacimientos. Conservas el <b>5%</b> de tus monedas y ganas Gemas 💎 permanentes según tu Valoración de Cuenta.';
+  section.append(title, description);
+
+  const secrets = countSecretBrainrots();
+  const coinsOk = state.coins >= REINCARNATION_COINS_REQ;
+  const ready = canReincarnateFromZero();
+  const progress = document.createElement('div');
+  progress.className = 'gem-rebirth-progress';
+  progress.innerHTML = `
+    <div class="gem-req ${secrets >= REINCARNATION_SECRET_REQ ? 'ok' : 'bad'}"><span>🧠 Secretos (base + inventario)</span><span>${secrets >= REINCARNATION_SECRET_REQ ? '✅' : '❌'} ${secrets}/${REINCARNATION_SECRET_REQ}</span></div>
+    <div class="gem-req ${coinsOk ? 'ok' : 'bad'}"><span>💰 Monedas</span><span>${coinsOk ? '✅' : '❌'} ${formatCompact(Math.min(state.coins, REINCARNATION_COINS_REQ))} / ${formatCompact(REINCARNATION_COINS_REQ)}</span></div>
+  `;
+  section.appendChild(progress);
+
+  const reward = reincarnationGemsReward();
+  const rewardLabel = document.createElement('div');
+  rewardLabel.className = 'gem-reward-label';
+  rewardLabel.textContent = ready
+    ? `Recompensa garantizada: ${reward} 💎`
+    : '0.0000001 💎';
+  section.appendChild(rewardLabel);
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  if (ready) {
+    button.className = 'buy-btn gem-rebirth-btn';
+    button.textContent = `🌑 REENCARNAR DESDE CERO (+${reward} 💎)`;
+    button.onclick = doZeroReincarnation;
+  } else {
+    button.className = 'buy-btn gem-rebirth-btn';
+    button.disabled = true;
+    button.textContent = '🔒 Bloqueado: requiere 4 Secretos y 1B de monedas';
+  }
+  section.appendChild(button);
+  container.appendChild(section);
+}
+
 function updatePassiveIncome() {
   let total = 0;
   for (const s of myBaseSlots) {
     if (s.occupiedBy) total += itemIncome(s.occupiedBy);
   }
+  total *= gemIncomeMultiplier();
   state.passiveIncome = total;
   const hudEl = document.getElementById('passive-income');
   if (hudEl) hudEl.textContent = Math.round(total * adminIncomeMultiplier).toLocaleString();
@@ -2483,8 +2795,9 @@ function updateLaunchZoneVisual() {
 
 function getChargeZone(charge) {
   const p = THREE.MathUtils.clamp(charge, 0, 1);
+  const criticalStart = gemCriticalThreshold();
   if (p < 0.50) return { zone: 'bad', p, pct: Math.round(p * 100), label: '🔴 TIRO MALO', color: '#ef4444', luckMultiplier: 1 };
-  if (p < 0.95) return { zone: 'normal', p, pct: Math.round(p * 100), label: '🟡 TIRO NORMAL', color: '#facc15', luckMultiplier: 1 };
+  if (p < criticalStart) return { zone: 'normal', p, pct: Math.round(p * 100), label: '🟡 TIRO NORMAL', color: '#facc15', luckMultiplier: 1 };
   return { zone: 'critical', p, pct: Math.round(p * 100), label: '⚡ TIRO CRÍTICO', color: '#facc15', luckMultiplier: 1.5 };
 }
 
@@ -2497,7 +2810,7 @@ function computeThrowTarget(charge, maxStage) {
     targetStage = Math.max(1, Math.floor(maxStage * fraction));
   } else if (zone === 'normal') {
     // 🟡 TIRO NORMAL (50%–94%): el orbe llega al 75%–95% de maxStageByStrength
-    const fraction = 0.75 + ((p - 0.50) / 0.45) * 0.20;
+    const fraction = 0.75 + ((p - 0.50) / (gemCriticalThreshold() - 0.50)) * 0.20;
     targetStage = Math.max(1, Math.floor(maxStage * fraction));
   } else {
     // ⚡ TIRO CRÍTICO (95%–100%): 100% de maxStageByStrength + 1 etapa extra de impulso
@@ -2702,7 +3015,7 @@ function revealBrainrot(pos, luckMultiplier = 1, adminFree = false) {
   const stageLuck = 1 + (stageReached - 1) * 9 / (STAGE_COUNT - 1);
   const climateLuck = state.climate === 'cosmic' ? 2 : 1;
   const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * (hasVIP ? 1.25 : 1);
+  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * gemLuckMultiplier() * (hasVIP ? 1.25 : 1);
   const b = rollBrainrot(totalLuck);
   const isNew = !state.unlocked.has(b.id);
   flashStageTile(stageReached, ['Épico', 'Mítico', 'Secreto'].includes(b.tier) ? 0xffffff : 0xffd700);
@@ -3270,6 +3583,8 @@ function renderRebirth() {
     maxBtn.disabled = true;
     maxBtn.textContent = `👑 RENACIMIENTO MÁXIMO (${MAX_REBIRTH}/${MAX_REBIRTH})`;
     body.appendChild(maxBtn);
+    renderGemReincarnation(body);
+    renderGemShop(body);
     return;
   }
 
@@ -3306,6 +3621,9 @@ function renderRebirth() {
   }
   block.appendChild(btn);
   body.appendChild(block);
+
+  renderGemReincarnation(body);
+  renderGemShop(body);
 }
 
 // ============================================================
@@ -3637,7 +3955,7 @@ function updateHUD() {
     }
   }
 
-  renderWeightsShop();
+  if (!document.getElementById('modal-weights')?.classList.contains('hidden')) renderWeightsShop();
   const buyLuckBtn = document.getElementById('buy-luck');
   if (buyLuckBtn) {
     buyLuckBtn.textContent = `${state.luckCost.toLocaleString()} 💰 (+0.5x)`;
@@ -3654,7 +3972,7 @@ function updateHUD() {
 
   updateStatsHUD();
   updateLuckBoostPill();
-  renderAchievements();
+  if (!document.getElementById('modal-stats')?.classList.contains('hidden')) renderAchievements();
   updateDevStatus();
 }
 
@@ -3681,7 +3999,7 @@ function updateStatsHUD() {
     const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
     const climateLuck = state.climate === 'cosmic' ? 2 : 1;
     const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * (hasVIP ? 1.25 : 1)).toFixed(1)}x`;
+    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * gemLuckMultiplier() * (hasVIP ? 1.25 : 1)).toFixed(1)}x`;
   }
   const rebirth = document.getElementById('stats-rebirth');
   if (rebirth) rebirth.textContent = `${state.rebirth} / ${MAX_REBIRTH}`;
@@ -3698,6 +4016,11 @@ function updateStatsHUD() {
   }
   const indexCount = document.getElementById('index-count');
   if (indexCount) indexCount.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
+  const accountValue = calculateAccountValue();
+  const accountValueEl = document.getElementById('stats-account-value');
+  if (accountValueEl) accountValueEl.textContent = `${formatCompact(accountValue)} 💰`;
+  const accountRankEl = document.getElementById('stats-account-rank');
+  if (accountRankEl) accountRankEl.textContent = `Rango: ${getAccountRank(accountValue).name}`;
 }
 
 function updateLuckBoostPill() {
@@ -4507,6 +4830,7 @@ window.addEventListener('keydown', e => {
     KeyR: 'modal-rebirth',
     KeyM: 'modal-quests'
   };
+  // Teclas Q / E: rotar la camara orbital (la pestaña Stats sigue en su botón)
   if (modalShortcuts[e.code]) {
     toggleModalById(modalShortcuts[e.code]);
   } else if (e.code === 'KeyT') {
@@ -4548,6 +4872,70 @@ renderer.domElement.addEventListener('pointerdown', event => {
 window.addEventListener('keyup', e => {
   keys[e.code] = false;
 });
+
+// ---- Camara orbital: arrastre con clic derecho (PC) ----
+let orbitDragging = false;
+let orbitLastX = 0;
+let orbitLastY = 0;
+renderer.domElement.addEventListener('pointerdown', event => {
+  if (event.button !== 2) return;
+  orbitDragging = true;
+  orbitLastX = event.clientX;
+  orbitLastY = event.clientY;
+});
+window.addEventListener('pointermove', event => {
+  if (!orbitDragging) return;
+  const dx = event.clientX - orbitLastX;
+  const dy = event.clientY - orbitLastY;
+  orbitLastX = event.clientX;
+  orbitLastY = event.clientY;
+  cameraYaw -= dx * 0.005 * cameraSensitivity;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
+});
+window.addEventListener('pointerup', () => { orbitDragging = false; });
+window.addEventListener('pointercancel', () => { orbitDragging = false; });
+
+// ---- Camara orbital: zoom con rueda del raton ----
+window.addEventListener('wheel', event => {
+  if (document.querySelector('.modal:not(.hidden)')) return;
+  cameraDistance = THREE.MathUtils.clamp(
+    cameraDistance + Math.sign(event.deltaY) * 1.6,
+    CAMERA_MIN_DISTANCE,
+    CAMERA_MAX_DISTANCE
+  );
+}, { passive: true });
+
+// ---- Camara orbital: deslizamiento tactil en la mitad derecha (movil) ----
+let orbitTouchId = null;
+let orbitTouchLastX = 0;
+let orbitTouchLastY = 0;
+renderer.domElement.addEventListener('touchstart', event => {
+  for (const touch of event.changedTouches) {
+    if (orbitTouchId === null && touch.clientX > window.innerWidth * 0.5) {
+      orbitTouchId = touch.identifier;
+      orbitTouchLastX = touch.clientX;
+      orbitTouchLastY = touch.clientY;
+    }
+  }
+}, { passive: true });
+renderer.domElement.addEventListener('touchmove', event => {
+  for (const touch of event.changedTouches) {
+    if (touch.identifier !== orbitTouchId) continue;
+    const dx = touch.clientX - orbitTouchLastX;
+    const dy = touch.clientY - orbitTouchLastY;
+    orbitTouchLastX = touch.clientX;
+    orbitTouchLastY = touch.clientY;
+    cameraYaw -= dx * 0.006 * cameraSensitivity;
+    cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
+  }
+}, { passive: true });
+const endOrbitTouch = event => {
+  for (const touch of event.changedTouches) {
+    if (touch.identifier === orbitTouchId) orbitTouchId = null;
+  }
+};
+renderer.domElement.addEventListener('touchend', endOrbitTouch);
+renderer.domElement.addEventListener('touchcancel', endOrbitTouch);
 
 document.getElementById('weights-list').addEventListener('click', event => {
   const button = event.target.closest('[data-weight-tier]');
@@ -4611,6 +4999,8 @@ pendingBaseItems.forEach((item, index) => {
   if (item && brainrotById[item.id] && myBaseSlots[index]) setSlotItem(myBaseSlots[index], item);
 });
 applyAura();
+applySupremeAura();
+updatePowerCriticalBand();
 updatePassiveIncome();
 applyVipState();
 const clock = new THREE.Clock();
@@ -4723,6 +5113,8 @@ function animate() {
     saveProgress();
   }
     const moveSpeed = 14 * (state.movementSpeedBoost ? 2 : 1) * adminSpeedMultiplier * dt;
+  if (keys['KeyQ']) cameraYaw += dt * 2.4 * cameraSensitivity;
+  if (keys['KeyE']) cameraYaw -= dt * 2.4 * cameraSensitivity;
   let moveX = 0;
   let moveZ = 0;
   if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
@@ -4732,14 +5124,19 @@ function animate() {
 
   let isMoving = moveX !== 0 || moveZ !== 0;
   if (isMoving) {
-    const len = Math.hypot(moveX, moveZ);
-    moveX /= len;
-    moveZ /= len;
-    player.position.x += moveX * moveSpeed;
-    player.position.z += moveZ * moveSpeed;
+    // Movimiento relativo a la orientacion de la camara orbital
+    const yawSin = Math.sin(cameraYaw);
+    const yawCos = Math.cos(cameraYaw);
+    const worldX = moveX * yawCos + moveZ * yawSin;
+    const worldZ = -moveX * yawSin + moveZ * yawCos;
+    const len = Math.hypot(worldX, worldZ);
+    const dirX = worldX / len;
+    const dirZ = worldZ / len;
+    player.position.x += dirX * moveSpeed;
+    player.position.z += dirZ * moveSpeed;
 
     if (!criticalSpinTimer) {
-      const targetRotY = Math.atan2(moveX, moveZ);
+      const targetRotY = Math.atan2(dirX, dirZ);
       let diff = targetRotY - player.rotation.y;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
@@ -4930,6 +5327,10 @@ function animate() {
     if (slot.mesh) slot.mesh.rotation.y += 1.5 * dt;
   }
   if (equippedPetMesh) equippedPetMesh.rotation.y += 3 * dt;
+  if (supremeAuraMesh) {
+    supremeAuraMesh.rotation.y += 1.8 * dt;
+    supremeAuraMesh.children[1].position.y = 0.9 + Math.sin(performance.now() * 0.003) * 0.18;
+  }
 
   // Nubes
   for (const cloud of clouds) {
@@ -4955,16 +5356,22 @@ function animate() {
      const o = activeOrbs[0];
      camFollowTarget = o.mesh.position.clone();
    }
+   const orbitHDistance = cameraDistance * Math.cos(cameraPitch);
+   const orbitHeight = 3.2 + cameraDistance * Math.sin(cameraPitch);
    const baseCamTarget = new THREE.Vector3(
-     player.position.x,
-     player.position.y + 9.5,
-     player.position.z + 16
+     player.position.x + Math.sin(cameraYaw) * orbitHDistance,
+     player.position.y + orbitHeight,
+     player.position.z + Math.cos(cameraYaw) * orbitHDistance
    );
    const aerialCamTarget = new THREE.Vector3(0, 155, -99);
    const camTarget = adminAerialCamera
      ? aerialCamTarget
      : camFollowTarget
-       ? new THREE.Vector3(camFollowTarget.x, camFollowTarget.y + 6, camFollowTarget.z + 12)
+       ? new THREE.Vector3(
+           camFollowTarget.x + Math.sin(cameraYaw) * 12,
+           camFollowTarget.y + 6,
+           camFollowTarget.z + Math.cos(cameraYaw) * 12
+         )
        : baseCamTarget;
   if (shakeTime > 0) {
     shakeTime -= dt;
@@ -4977,7 +5384,7 @@ function animate() {
     ? new THREE.Vector3(0, 0, -99)
     : camFollowTarget
       ? camFollowTarget.clone()
-      : new THREE.Vector3(player.position.x, player.position.y + 1.5, player.position.z - 4);
+      : new THREE.Vector3(player.position.x, player.position.y + 1.6, player.position.z);
   cameraLookTarget ??= desiredLookTarget.clone();
   cameraLookTarget.lerp(desiredLookTarget, Math.min(1, dt * 5));
   camera.lookAt(cameraLookTarget);

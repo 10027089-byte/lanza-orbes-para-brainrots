@@ -2818,7 +2818,7 @@ function showCodeZoneNotice() {
 }
 
 // ---- Interaccion con estaciones de la plaza (tecla E) ----
-const INTERACT_DISTANCE = 7;
+const INTERACT_DISTANCE = 11;
 const interactStations = [
   { name: '🧬 Máquina de Mutaciones', getGroup: () => mutationMachineGroup, action: () => { renderMutationInventory(); openModal('modal-mutation'); } },
   { name: '🎫 Zona de Códigos', getGroup: () => codeZoneGroup, action: showCodeZoneNotice },
@@ -2836,11 +2836,9 @@ function setInteractHint(station) {
   }
   hint.textContent = `[E] Interactuar · ${station.name}`;
   hint.classList.remove('hidden');
-  const group = station.getGroup();
-  const anchor = new THREE.Vector3(group.position.x, 4.8, group.position.z).project(camera);
-  hint.style.left = `${Math.round((anchor.x * 0.5 + 0.5) * window.innerWidth)}px`;
-  hint.style.top = `${Math.round((-anchor.y * 0.5 + 0.5) * window.innerHeight)}px`;
-  hint.style.opacity = anchor.z > 1 ? '0' : '1';
+  hint.style.left = '';
+  hint.style.top = '';
+  hint.style.opacity = '';
 }
 
 function updateInteractHint() {

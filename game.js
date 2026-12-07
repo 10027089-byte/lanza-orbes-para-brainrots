@@ -178,9 +178,9 @@ camera.position.set(0, 9, 13);
 // Camara orbital libre 360 estilo Roblox
 let cameraYaw = 0;
 let cameraPitch = 0.5;
-let cameraDistance = 17;
-const CAMERA_MIN_DISTANCE = 9;
-const CAMERA_MAX_DISTANCE = 30;
+let cameraDistance = 6.8;
+const CAMERA_MIN_DISTANCE = 4.5;
+const CAMERA_MAX_DISTANCE = 18;
 const CAMERA_MIN_PITCH = 0.18;
 const CAMERA_MAX_PITCH = 1.1;
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -1203,9 +1203,9 @@ async function refreshLeaderboardBoard() {
 }
 
 function buildLeaderboardBoard(world) {
-  const createBoard = ({ x, rotationY, title, columns }) => {
+  const createBoard = ({ x, z, rotationY, title, columns }) => {
     const group = new THREE.Group();
-    group.position.set(x, 0, LAUNCH_ZONE_CENTER_Z);
+    group.position.set(x, 0, z);
     group.rotation.y = rotationY;
     group.scale.setScalar(0.65);
 
@@ -1243,8 +1243,9 @@ function buildLeaderboardBoard(world) {
   };
 
   createBoard({
-    x: -32,
-    rotationY: Math.PI / 2,
+    x: -15,
+    z: 5,
+    rotationY: 0.35,
     title: '🏆 TOP MONEDAS Y FUERZA',
     columns: [
       { title: '💰 Monedas', rows: [] },
@@ -1252,8 +1253,9 @@ function buildLeaderboardBoard(world) {
     ]
   });
   createBoard({
-    x: 32,
-    rotationY: -Math.PI / 2,
+    x: 15,
+    z: 5,
+    rotationY: -0.35,
     title: '🏆 TOP ETAPA RÉCORD',
     columns: [
       { title: '🚀 Etapa récord', rows: [] },
@@ -4933,8 +4935,8 @@ let leftOrbitMoved = false;
 const LEFT_DRAG_THRESHOLD = 5;
 
 function rotateOrbit(dx, dy) {
-  cameraYaw -= dx * 0.005 * cameraSensitivity;
-  cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
+  cameraYaw -= dx * 0.00225 * cameraSensitivity;
+  cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.0018, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
 }
 
 renderer.domElement.addEventListener('pointerdown', event => {
@@ -5258,8 +5260,6 @@ function animate() {
     saveProgress();
   }
     const moveSpeed = 14 * (state.movementSpeedBoost ? 2 : 1) * adminSpeedMultiplier * dt;
-  if (keys['KeyQ']) cameraYaw += dt * 2.4 * cameraSensitivity;
-  if (keys['KeyE'] && !nearInteractStation) cameraYaw -= dt * 2.4 * cameraSensitivity;
   updateInteractHint();
   let moveX = 0;
   let moveZ = 0;

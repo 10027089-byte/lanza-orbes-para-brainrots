@@ -729,3 +729,61 @@ input, textarea, select { user-select: text; }
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   transition: opacity 0.15s ease;
 }
+
+/* ===== Toast de logros ===== */
+#achievement-toast {
+  position: fixed;
+  top: calc(max(var(--boxity-safe-top, 0px), 0px) + 92px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-14px);
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: rgba(9, 20, 36, 0.92);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#achievement-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+#achievement-toast .toast-title { font-size: 1rem; font-weight: 800; color: #facc15; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8); }
+#achievement-toast .toast-description { font-size: 0.82rem; font-weight: 600; color: #e2e8f0; }
+
+/* ===== Codigos de regalo ===== */
+.gift-codes-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.gift-code-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 39, 64, 0.75);
+  border: 1px solid rgba(125, 211, 252, 0.25);
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.gift-code-entry small { font-weight: 600; font-size: 0.78rem; color: #cbd5e1; }
+.gift-code-entry.redeemed { opacity: 0.7; border-color: rgba(74, 222, 128, 0.4); }
+
+/* ===== Tutorial de primera vez ===== */
+.tutorial-content { max-width: 540px; }
+.tutorial-steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.tutorial-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(15, 39, 64, 0.7);
+  border: 1px solid rgba(125, 211, 252, 0.25);
+}
+.tutorial-step-icon { font-size: 1.8rem; line-height: 1; }
+.tutorial-step strong { color: #facc15; font-size: 0.98rem; }
+.tutorial-step p { margin: 4px 0 0; font-size: 0.9rem; color: #e2e8f0; }
+.tutorial-finish { width: 100%; }

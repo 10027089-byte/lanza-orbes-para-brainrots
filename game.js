@@ -87,6 +87,9 @@ const state = {
   playtimeRewards: new Set(),
   playSeconds: 0,
   totalThrows: 0,
+  bestRollOdds: 0,
+  redeemedCodes: new Set(),
+  tutorialDone: false,
   climate: 'clear',
   climateRemaining: 0,
   climateCycle: 0,
@@ -109,6 +112,13 @@ const GEM_UPGRADES = [
   { id: 'aura', icon: '✨', name: 'Orbe / Aura Suprema', description: 'Un orbe dorado supremo orbita a tu personaje para siempre.', cost: 60 }
 ];
 
+const GIFT_CODES = [
+  { id: 'BRAINROT2025', icon: '🧠', description: '25,000 💵 para empezar fuerte', rewards: { coins: 25000 } },
+  { id: 'ORBESEDOR', icon: '🔮', description: '5 💎 de gemas internas', rewards: { gems: 5 } },
+  { id: 'BIENVENIDA3', icon: '🎉', description: '50,000 💵 + 3 💎 de bienvenida', rewards: { coins: 50000, gems: 3 } },
+  { id: 'SUERTEGOD', icon: '🍀', description: '2 minutos de Suerte x10', rewards: { luckBoostMinutes: 2 } }
+];
+
 const SAVE_KEY = 'lanza-orbes-brainrots-save-v2';
 let developerLuckMultiplier = 1;
 let developerLuckUntil = 0;
@@ -120,7 +130,7 @@ function loadSavedProgress() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    for (const key of ['coins', 'gems', 'strength', 'luck', 'luckCost', 'inventoryCost', 'bestChance', 'maxInventory', 'rebirth', 'weightTier', 'maxWeightTier', 'playSeconds', 'totalThrows', 'passiveIncome']) {
+    for (const key of ['coins', 'gems', 'strength', 'luck', 'luckCost', 'inventoryCost', 'bestChance', 'bestRollOdds', 'maxInventory', 'rebirth', 'weightTier', 'maxWeightTier', 'playSeconds', 'totalThrows', 'passiveIncome']) {
       if (Number.isFinite(saved[key])) state[key] = saved[key];
     }
     state.maxInventory = THREE.MathUtils.clamp(Math.floor(state.maxInventory), 5, MAX_INVENTORY_CAP);
@@ -154,6 +164,9 @@ function loadSavedProgress() {
     const achievementIds = new Set(['first_throw', 'collector_10', 'full_collection', 'first_rebirth']);
     state.achievements = new Set(Array.isArray(saved.achievements) ? saved.achievements.filter(id => achievementIds.has(id)) : []);
     state.playtimeRewards = new Set(Array.isArray(saved.playtimeRewards) ? saved.playtimeRewards.filter(seconds => [120, 300, 600, 1200].includes(seconds)) : []);
+    const giftCodeIds = new Set(GIFT_CODES.map(giftCode => giftCode.id));
+    state.redeemedCodes = new Set(Array.isArray(saved.redeemedCodes) ? saved.redeemedCodes.filter(id => giftCodeIds.has(id)) : []);
+    state.tutorialDone = Boolean(saved.tutorialDone);
     pendingBaseItems = Array.isArray(saved.baseItems) ? saved.baseItems.slice(0, 12).map(normalizeItem) : [];
     restoredQuests = Array.isArray(saved.quests) ? saved.quests : null;
   } catch (error) {
@@ -1229,6 +1242,9 @@ function drawLeaderboardBoard(boardIndex, title, columns) {
     }
     ctx.textAlign = 'center';
   }
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 28px sans-serif';
+  ctx.fillText(`🍀 Mejor tirada histórica: ${state.bestRollOdds > 0 ? `1 entre ${state.bestRollOdds.toLocaleString()}` : 'aún sin tiradas'}`, width / 2, height - 14);
   texture.needsUpdate = true;
 }
 
@@ -2318,12 +2334,30 @@ function collectionLuckMultiplier() {
   return 1 + completed * 0.1;
 }
 
+let achievementToastTimer = 0;
+function showAchievementToast(achievement) {
+  const toast = document.getElementById('achievement-toast');
+  if (!toast) {
+    showAnnouncement(`🏆 Logro desbloqueado: ${achievement.title} (+5% ganancias)`);
+    return;
+  }
+  const titleEl = toast.querySelector('.toast-title');
+  const descEl = toast.querySelector('.toast-description');
+  if (titleEl) titleEl.textContent = `🏆 ¡Logro desbloqueado! ${achievement.title}`;
+  if (descEl) descEl.textContent = `${achievement.description} · +5% ganancias permanentes`;
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+  clearTimeout(achievementToastTimer);
+  achievementToastTimer = setTimeout(() => toast.classList.remove('show'), 5000);
+}
+
 function checkAchievements() {
   const previousCount = state.achievements.size;
   for (const achievement of ACHIEVEMENTS) {
     if (!state.achievements.has(achievement.id) && achievement.completed()) {
       state.achievements.add(achievement.id);
-      showAnnouncement(`🏆 Logro desbloqueado: ${achievement.title} (+5% ganancias)`);
+      showAchievementToast(achievement);
     }
   }
   if (state.achievements.size !== previousCount) updatePassiveIncome();
@@ -2370,6 +2404,9 @@ function saveProgress() {
       playtimeRewards: [...state.playtimeRewards],
       playSeconds: state.playSeconds,
       totalThrows: state.totalThrows,
+      bestRollOdds: state.bestRollOdds,
+      redeemedCodes: [...state.redeemedCodes],
+      tutorialDone: state.tutorialDone,
       passiveIncome: state.passiveIncome,
       lastSavedAt: Date.now()
     }));
@@ -3144,6 +3181,7 @@ function revealBrainrot(pos, luckMultiplier = 1, adminFree = false) {
     if (obtainBrainrot(b, mutation)) {
       state.unlocked.add(b.id);
       state.bestChance = Math.max(state.bestChance, b.chance);
+      state.bestRollOdds = Math.max(state.bestRollOdds, b.chance);
       if (b.tier === 'No Común' || b.tier === 'Raro') incrementCollectionQuest();
       createRevealExplosion(pos, b, isNew);
       updatePassiveIncome();
@@ -3350,6 +3388,7 @@ async function finishReveal({ pos, stageReached, brainrot, isNew, mutation, isEn
   const stageQuest = getQuest('stage');
   if (stageQuest && stageReached >= stageQuest.goal) stageQuest.progress = 1;
   if (brainrot.chance > state.bestChance) state.bestChance = brainrot.chance;
+  state.bestRollOdds = Math.max(state.bestRollOdds, brainrot.chance);
 
   const rarityMessage = `${mutation === 'cosmic' ? '🌠 Cósmico ' : mutation === 'solar' ? '🌅 Solar ' : ''}${brainrot.name} [1 entre ${brainrot.chance.toLocaleString()}]`;
   if (['Raro', 'Épico', 'Mítico', 'Secreto'].includes(brainrot.tier)) {
@@ -4131,6 +4170,8 @@ function updateStatsHUD() {
   }
   const indexCount = document.getElementById('index-count');
   if (indexCount) indexCount.textContent = `${state.unlocked.size} / ${BRAINROTS.length}`;
+  const bestRoll = document.getElementById('stats-best-roll');
+  if (bestRoll) bestRoll.textContent = state.bestRollOdds > 0 ? `1 entre ${state.bestRollOdds.toLocaleString()}` : 'Sin tiradas aún';
   const accountValue = calculateAccountValue();
   const accountValueEl = document.getElementById('stats-account-value');
   if (accountValueEl) accountValueEl.textContent = `${formatCompact(accountValue)} 💰`;
@@ -4179,6 +4220,10 @@ function renderWeightsShop() {
 // ============================================================
 function closeModal(modal) {
   modal.classList.add('hidden');
+  if (modal.id === 'modal-tutorial' && !state.tutorialDone) {
+    state.tutorialDone = true;
+    saveProgress();
+  }
   showBoxityScreen('gameplay');
 }
 
@@ -4488,12 +4533,52 @@ function createAdminCode() {
   showAnnouncement(`🎟️ Código ${code} activo y listo para canjear`);
 }
 
+function renderGiftCodes() {
+  const container = document.getElementById('gift-codes-list');
+  if (!container) return;
+  container.replaceChildren(...GIFT_CODES.map(giftCode => {
+    const redeemed = state.redeemedCodes.has(giftCode.id);
+    const entry = document.createElement('div');
+    entry.className = `gift-code-entry${redeemed ? ' redeemed' : ''}`;
+    const label = document.createElement('span');
+    label.textContent = `${redeemed ? '✅' : '🎁'} ${giftCode.icon} ${giftCode.id}`;
+    const detail = document.createElement('small');
+    detail.textContent = redeemed ? `Ya canjeado — ${giftCode.description}` : `${giftCode.description} · Escribe ${giftCode.id} arriba y pulsa Canjear`;
+    entry.append(label, detail);
+    return entry;
+  }));
+}
+
 function redeemAdminCode() {
   const input = document.getElementById('redeem-code-input');
   const status = document.getElementById('redeem-code-status');
   const code = (input?.value || '').trim().toUpperCase().replace(/\s+/g, '');
   const entry = activeCodes.find(item => item.code === code);
   const setStatus = message => { if (status) status.textContent = message; };
+  const giftCode = GIFT_CODES.find(item => item.id === code);
+  if (giftCode) {
+    if (state.redeemedCodes.has(giftCode.id)) {
+      setStatus(`❌ Ya canjeaste el código ${giftCode.id}. No se puede canjear de nuevo.`);
+      playTone(170, 'sawtooth', 0.2);
+      return;
+    }
+    if (giftCode.rewards.coins) state.coins += giftCode.rewards.coins;
+    if (giftCode.rewards.gems) state.gems += giftCode.rewards.gems;
+    if (giftCode.rewards.luckBoostMinutes) {
+      developerLuckMultiplier = 10;
+      developerLuckUntil = performance.now() + giftCode.rewards.luckBoostMinutes * 60000;
+    }
+    state.redeemedCodes.add(giftCode.id);
+    renderGiftCodes();
+    updateHUD();
+    checkAchievements();
+    saveProgress();
+    input.value = '';
+    setStatus(`✅ Código ${giftCode.id} canjeado: ${giftCode.description}`);
+    showAnnouncement(`🎁 Código ${giftCode.id} canjeado: ${giftCode.description}`);
+    playTone(880, 'sine', 0.25);
+    return;
+  }
   if (!entry || entry.used >= entry.maxUses) {
     setStatus('Código inválido o sin usos disponibles.');
     playTone(170, 'sawtooth', 0.2);
@@ -4514,6 +4599,7 @@ function redeemAdminCode() {
     obtainBrainrot(brainrot, null, false);
     state.unlocked.add(brainrot.id);
     state.bestChance = Math.max(state.bestChance, brainrot.chance);
+    state.bestRollOdds = Math.max(state.bestRollOdds, brainrot.chance);
     updatePassiveIncome();
   }
   entry.used++;
@@ -4719,6 +4805,7 @@ function grantSelectedBrainrots() {
   if (added) {
     state.unlocked.add(brainrot.id);
     state.bestChance = Math.max(state.bestChance, brainrot.chance);
+    state.bestRollOdds = Math.max(state.bestRollOdds, brainrot.chance);
     updatePassiveIncome();
     checkAchievements();
     renderInventory();
@@ -4881,6 +4968,11 @@ document.getElementById('dev-vip-free')?.addEventListener('click', () => {
   updateHUD();
   saveProgress();
 });
+document.getElementById('tutorial-finish-btn')?.addEventListener('click', () => {
+  const modal = document.getElementById('modal-tutorial');
+  if (modal) closeModal(modal);
+});
+
 document.querySelectorAll('.close-btn').forEach(btn => {
   btn.onclick = () => {
     const modal = document.getElementById(btn.dataset.close);
@@ -5298,6 +5390,10 @@ if (boxityEnvironment) console.info(`[Boxity] Running in ${boxityEnvironment.env
 boxitySdk?.game.loadingEnd();
 startBoxityGameplay();
 showBoxityScreen('gameplay');
+
+if (!state.tutorialDone && state.totalThrows === 0) openModal('modal-tutorial');
+renderGiftCodes();
+updateHUD();
 
 function animate() {
   requestAnimationFrame(animate);

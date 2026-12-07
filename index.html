@@ -294,6 +294,7 @@
         <article class="stats-card"><h3>🎯 Alcance Máximo</h3><strong id="stats-max-stage">Etapa 1 / 50</strong></article>
         <article class="stats-card"><h3>🍀 Suerte Total</h3><strong id="stats-total-luck">1.0x</strong></article>
         <article class="stats-card"><h3>🏆 Mejor Récord</h3><strong id="best-rarity">Ninguno</strong></article>
+        <article class="stats-card"><h3>🍀 Mejor Tirada Histórica</h3><strong id="stats-best-roll">Sin tiradas aún</strong></article>
         <article class="stats-card"><h3>🔄 Renacimiento</h3><strong id="stats-rebirth">0 / 5</strong><small id="stats-rebirth-mult">Multiplicador Permanente x1.0</small></article>
         <article class="stats-card"><h3>💸 Producción Pasiva</h3><strong id="stats-passive-income">+0 💰/s</strong></article>
           <article class="stats-card"><h3>💎 Valoración de Cuenta</h3><strong id="stats-account-value">0 💵</strong><small id="stats-account-rank">Rango: Novato de Orbes</small></article>
@@ -318,6 +319,22 @@
         <button id="redeem-code-button" class="dev-action-btn">Canjear</button>
       </div>
       <p id="redeem-code-status" class="modal-sub" aria-live="polite"></p>
+      <div id="gift-codes-list" class="gift-codes-list"></div>
+    </div>
+  </div>
+
+  <div id="modal-tutorial" class="modal hidden">
+    <div class="modal-content tutorial-content">
+      <div class="modal-header">
+        <h2>🎓 ¡Bienvenido a Lanza Orbes Para Brainrots!</h2>
+        <button class="close-btn" data-close="modal-tutorial">✖</button>
+      </div>
+      <div class="tutorial-steps">
+        <div class="tutorial-step"><span class="tutorial-step-icon">🏋️</span><div><strong>Paso 1 · Entrena</strong><p>Camina hasta una zona de pesa y mantén pulsado para entrenar y ganar Fuerza 💪.</p></div></div>
+        <div class="tutorial-step"><span class="tutorial-step-icon">🚀</span><div><strong>Paso 2 · Lanza tu orbe</strong><p>Ve a la Zona de Lanzamiento dorada, mantén pulsado para cargar y suelta en la zona crítica (95%–100%) para un Tiro Crítico.</p></div></div>
+        <div class="tutorial-step"><span class="tutorial-step-icon">🏗️</span><div><strong>Paso 3 · Compra mejoras</strong><p>Con tus monedas 💵 compra pedestales para tu base y pesas mejores hasta llegar a la Etapa 50.</p></div></div>
+      </div>
+      <button id="tutorial-finish-btn" class="dev-action-btn tutorial-finish">¡Entendido, a jugar!</button>
     </div>
   </div>
 

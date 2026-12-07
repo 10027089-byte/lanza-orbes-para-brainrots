@@ -877,6 +877,7 @@ function buildWorld() {
   buildFusionAltar(world);
   fusionAltarGroup.position.set(0, 0, 16);
   buildMutationMachine(world);
+  buildReincarnationMonument(world);
   buildLeaderboardBoard(world);
 
   // ---------- Zona de Códigos (próxima actualización) ----------
@@ -1055,6 +1056,7 @@ let launchZoneGroup = null;
 let launchZoneActive = false;
 let fusionAltarGroup = null;
 let mutationMachineGroup = null;
+let reincarnationStationGroup = null;
 const leaderboardBoards = [];
 let leaderboardRefreshTimer = 30;
 let leaderboardRefreshing = false;
@@ -1129,6 +1131,39 @@ function buildMutationMachine(world) {
   group.traverse(object => { object.userData.mutationMachine = true; });
   world.add(group);
   mutationMachineGroup = group;
+}
+
+function buildReincarnationMonument(world) {
+  const group = new THREE.Group();
+  group.position.set(13, 0, 14);
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.4, 3.0, 0.7, 12),
+    new THREE.MeshStandardMaterial({ color: 0x4a044e, emissive: 0xa21caf, emissiveIntensity: 0.55, metalness: 0.6, roughness: 0.3 })
+  );
+  base.position.y = 0.35;
+  group.add(base);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.8, 0.13, 12, 40),
+    new THREE.MeshBasicMaterial({ color: 0xf0abfc })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 1.25;
+  group.add(ring);
+  const gem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.95),
+    new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xc026d3, emissiveIntensity: 1.7, metalness: 0.45, roughness: 0.15 })
+  );
+  gem.position.y = 2.15;
+  group.add(gem);
+  const light = new THREE.PointLight(0xe879f9, 2.6, 16);
+  light.position.y = 2.4;
+  group.add(light);
+  const sign = createBillboard('💎 REENCARNACIÓN', 'Gana Gemas permanentes · Pulsa E', '#e879f9');
+  sign.scale.set(6.5, 1.8, 1);
+  sign.position.y = 4.4;
+  group.add(sign);
+  world.add(group);
+  reincarnationStationGroup = group;
 }
 
 function drawLeaderboardBoard(boardIndex, title, columns) {
@@ -2462,9 +2497,14 @@ function gemCriticalThreshold() {
 }
 
 function reincarnationGemsReward() {
-  const value = calculateAccountValue();
-  const normalized = THREE.MathUtils.clamp(value / 10000000000, 0, 1);
-  return Math.max(1, Math.round(normalized * 100));
+  if (!canReincarnateFromZero()) return 0;
+  const coinsProgress = THREE.MathUtils.clamp(Math.log10(Math.max(1, state.coins) / REINCARNATION_COINS_REQ) / 6, 0, 1);
+  const strengthProgress = THREE.MathUtils.clamp(Math.log10(Math.max(1, state.strength) / 100000) / 7, 0, 1);
+  const mythics = getAllBrainrotItems().filter(item => itemBase(item)?.tier === 'Mítico').length;
+  const rareProgress = THREE.MathUtils.clamp((countSecretBrainrots() - REINCARNATION_SECRET_REQ + mythics) / 24, 0, 1);
+  const rebirthProgress = THREE.MathUtils.clamp(state.rebirth / 25, 0, 1);
+  const progress = coinsProgress * 0.4 + strengthProgress * 0.25 + rareProgress * 0.2 + rebirthProgress * 0.15;
+  return 1 + Math.round(progress * 99);
 }
 
 function canReincarnateFromZero() {
@@ -2761,7 +2801,8 @@ const INTERACT_DISTANCE = 7;
 const interactStations = [
   { name: '🧬 Máquina de Mutaciones', getGroup: () => mutationMachineGroup, action: () => { renderMutationInventory(); openModal('modal-mutation'); } },
   { name: '🎫 Zona de Códigos', getGroup: () => codeZoneGroup, action: showCodeZoneNotice },
-  { name: '⚗️ Altar de Fusión', getGroup: () => fusionAltarGroup, action: () => { openModal('modal-fusion'); } }
+  { name: '⚗️ Altar de Fusión', getGroup: () => fusionAltarGroup, action: () => { openModal('modal-fusion'); } },
+  { name: '💎 Reencarnación', getGroup: () => reincarnationStationGroup, action: () => { renderRebirth(); openModal('modal-rebirth'); } }
 ];
 let nearInteractStation = null;
 
@@ -2968,6 +3009,7 @@ function throwOrbs(charge, { adminFree = false, targetStageOverride = null } = {
     luckMultiplier,
     adminFree,
     orbTrailColor: orbTier.trail,
+    supremeTrail: critical || hasGemUpgrade('aura'),
     trailTimer: 0
   });
 
@@ -5411,6 +5453,19 @@ function animate() {
       trailMesh.scale.setScalar(0.16);
       scene.add(trailMesh);
       activeParticles.push({ mesh: trailMesh, velocity: new THREE.Vector3(0, 0.4, 0), life: 0.4, maxLife: 0.4, isWave: false });
+      if (o.supremeTrail) {
+        const glowColors = [0xffd700, 0xffe066, 0xc084fc];
+        const glow = new THREE.Mesh(
+          particleSphereGeometry,
+          new THREE.MeshBasicMaterial({ color: glowColors[Math.floor(Math.random() * glowColors.length)], transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        glow.position.copy(o.mesh.position);
+        glow.position.x += (Math.random() - 0.5) * 0.6;
+        glow.position.y += (Math.random() - 0.5) * 0.6;
+        glow.scale.setScalar(0.22 + Math.random() * 0.16);
+        scene.add(glow);
+        activeParticles.push({ mesh: glow, velocity: new THREE.Vector3((Math.random() - 0.5) * 1.2, 0.7 + Math.random() * 0.5, (Math.random() - 0.5) * 1.2), life: 0.6, maxLife: 0.6, isWave: false });
+      }
     }
     if (o.elapsed >= o.flightTime) {
       o.mesh.position.set(o.start.x, 0.45, o.targetZ);

@@ -348,7 +348,7 @@ const myBaseSlots = [];
 let myBaseWalkable = null;
 
 const STAGE_COUNT = 50;
-const STAGE_LENGTH = 1;
+const STAGE_LENGTH = 5;
 const LANE_START_Z = -4;
 const LAUNCH_ZONE_CENTER_Z = -2;
 const LAUNCH_BARRIER_LOCAL_Z = -4.5;
@@ -586,7 +586,7 @@ function buildWorld() {
         new THREE.MeshStandardMaterial({ color: biome.ground, roughness: 0.85, emissive: biome.ground, emissiveIntensity: biome.decor === 'lava-river' ? 0.22 : 0.04 })
       );
       shoulder.position.set(side * 22.5, 0.03, zCenter); shoulder.receiveShadow = true; world.add(shoulder);
-      if (stage % 4 !== 0) continue;
+      if (stage % 2 !== 0) continue;
       const x = side * 22.5;
       const z = zCenter + side * 2.5;
       const material = new THREE.MeshStandardMaterial({
@@ -836,7 +836,7 @@ function buildWorld() {
     const luck = (1 + (stageNum - 1) * 9 / (STAGE_COUNT - 1)).toFixed(1);
     const sign = createBillboard(`ETAPA ${stageNum} · ${biome.name}`, `Suerte x${luck} • Req: ${formatCompact(STAGE_STRENGTH_REQ[i])} 💪`, hexStr);
     const signColumn = stageNum % 3;
-    sign.scale.set(3.0, 0.95, 1);
+    sign.scale.set(4.0, 1.25, 1);
     sign.position.set([22, -22, 27][signColumn], 2.2 + signColumn * 1.1, zCenter);
     world.add(sign);
   }
@@ -1208,6 +1208,7 @@ function buildLeaderboardBoard(world) {
     const group = new THREE.Group();
     group.position.set(x, 0, LAUNCH_ZONE_CENTER_Z);
     group.rotation.y = rotationY;
+    group.scale.setScalar(0.65);
 
     const plinth = new THREE.Mesh(
       new THREE.BoxGeometry(4.2, 0.65, 4.2),
@@ -1243,7 +1244,7 @@ function buildLeaderboardBoard(world) {
   };
 
   createBoard({
-    x: -23,
+    x: -32,
     rotationY: Math.PI / 2,
     title: '🏆 TOP MONEDAS Y FUERZA',
     columns: [
@@ -1252,7 +1253,7 @@ function buildLeaderboardBoard(world) {
     ]
   });
   createBoard({
-    x: 23,
+    x: 32,
     rotationY: -Math.PI / 2,
     title: '🏆 TOP ETAPA RÉCORD',
     columns: [
@@ -1785,8 +1786,8 @@ function handleReservedAreas(areas) {
   document.documentElement.style.setProperty('--boxity-safe-top', `${topEdge}px`);
 
   const fixedPositions = [
-    [document.querySelector('.top-bar'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 10px) + 10px)', right: '12px', bottom: 'auto' }],
-    [document.querySelector('.bottom-controls'), { position: 'fixed', left: '10px', top: 'calc(max(var(--boxity-safe-top, 0px), 10px) + 10px)', bottom: 'auto', transform: 'none' }],
+    [document.querySelector('.top-bar'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 10px) + 8px)', right: '12px', bottom: 'auto' }],
+    [document.querySelector('.bottom-controls'), { position: 'fixed', left: '10px', top: 'calc(max(var(--boxity-safe-top, 0px), 10px) + 8px)', bottom: 'auto', transform: 'none' }],
     [document.querySelector('#btn-dev-toggle'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 55px) + 150px)', right: '12px', bottom: 'auto' }]
   ];
   for (const [element, styles] of fixedPositions) {
@@ -4738,7 +4739,7 @@ document.getElementById('dev-aerial-camera').addEventListener('click', event => 
   updateDevStatus();
 });
 document.querySelectorAll('[data-admin-teleport]').forEach(button => button.addEventListener('click', () => {
-  const destinations = { plaza: [0, 0, 9], launch: [0, 0, -2], stage11: [0, 0, -14.5], stage20: [0, 0, -23.5] };
+  const destinations = { plaza: [0, 0, 9], launch: [0, 0, -2], stage11: [0, 0, -56.5], stage20: [0, 0, -101.5] };
   const destination = destinations[button.dataset.adminTeleport];
   if (destination) { player.position.set(...destination); groundY = 0; playerVelY = 0; }
 }));
@@ -5411,7 +5412,7 @@ function animate() {
      player.position.y + orbitHeight,
      player.position.z + Math.cos(cameraYaw) * orbitHDistance
    );
-   const aerialCamTarget = new THREE.Vector3(0, 120, -29);
+   const aerialCamTarget = new THREE.Vector3(0, 150, -129);
    const camTarget = adminAerialCamera
      ? aerialCamTarget
      : camFollowTarget
@@ -5429,7 +5430,7 @@ function animate() {
   }
   camera.position.lerp(camTarget, Math.min(1, dt * 3 * cameraSensitivity));
   const desiredLookTarget = adminAerialCamera
-    ? new THREE.Vector3(0, 0, -29)
+    ? new THREE.Vector3(0, 0, -129)
     : camFollowTarget
       ? camFollowTarget.clone()
       : new THREE.Vector3(player.position.x, player.position.y + 1.6, player.position.z);

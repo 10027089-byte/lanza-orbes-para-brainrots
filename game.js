@@ -120,7 +120,7 @@ function loadSavedProgress() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw);
-    for (const key of ['coins', 'gems', 'strength', 'luck', 'luckCost', 'inventoryCost', 'bestChance', 'maxInventory', 'rebirth', 'weightTier', 'maxWeightTier', 'playSeconds', 'totalThrows']) {
+    for (const key of ['coins', 'gems', 'strength', 'luck', 'luckCost', 'inventoryCost', 'bestChance', 'maxInventory', 'rebirth', 'weightTier', 'maxWeightTier', 'playSeconds', 'totalThrows', 'passiveIncome']) {
       if (Number.isFinite(saved[key])) state[key] = saved[key];
     }
     state.maxInventory = THREE.MathUtils.clamp(Math.floor(state.maxInventory), 5, MAX_INVENTORY_CAP);
@@ -128,6 +128,13 @@ function loadSavedProgress() {
     state.maxWeightTier = THREE.MathUtils.clamp(Math.max(state.weightTier, Math.floor(state.maxWeightTier)), 1, WEIGHT_TIERS.length);
     state.rebirth = THREE.MathUtils.clamp(Math.floor(state.rebirth), 0, MAX_REBIRTH);
     state.strength = Math.max(1, state.strength);
+    const offlineSeconds = Number.isFinite(saved.lastSavedAt)
+      ? THREE.MathUtils.clamp((Date.now() - saved.lastSavedAt) / 1000, 0, 8 * 3600)
+      : 0;
+    if (offlineSeconds >= 60 && state.passiveIncome > 0) {
+      state.offlineEarnings = Math.floor(state.passiveIncome * offlineSeconds);
+      state.coins += state.offlineEarnings;
+    }
     const normalizeItem = item => item && BRAINROTS.some(brainrot => brainrot.id === item.id)
       ? {
         id: item.id,
@@ -2362,7 +2369,9 @@ function saveProgress() {
       achievements: [...state.achievements],
       playtimeRewards: [...state.playtimeRewards],
       playSeconds: state.playSeconds,
-      totalThrows: state.totalThrows
+      totalThrows: state.totalThrows,
+      passiveIncome: state.passiveIncome,
+      lastSavedAt: Date.now()
     }));
   } catch (error) {
     console.warn('[Save] Could not save progress:', error);
@@ -5208,11 +5217,17 @@ pendingBaseItems.forEach((item, index) => {
 });
 applyAura();
 applySupremeAura();
+if (state.offlineEarnings > 0) {
+  showAnnouncement(`🏠 ¡Bienvenido! Tus pedestales generaron ${formatCompact(state.offlineEarnings)} 💵 mientras no estabas`);
+  state.offlineEarnings = 0;
+  updateHUD();
+}
 updatePowerCriticalBand();
 updatePassiveIncome();
 applyVipState();
 const clock = new THREE.Clock();
 let reservedAreas = [];
+let reservedAreasReassertTimer = 0;
 
 function applyPlatformSettings() {
   const platformSettings = getBoxitySettings();
@@ -5319,6 +5334,11 @@ function animate() {
   if (autosaveTimer >= 10) {
     autosaveTimer = 0;
     saveProgress();
+  }
+  reservedAreasReassertTimer += dt;
+  if (reservedAreasReassertTimer >= 1) {
+    reservedAreasReassertTimer = 0;
+    handleReservedAreas(reservedAreas);
   }
     const moveSpeed = 14 * (state.movementSpeedBoost ? 2 : 1) * adminSpeedMultiplier * dt;
   updateInteractHint();

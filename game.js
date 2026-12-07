@@ -448,14 +448,14 @@ function buildWorld() {
   const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
   const laneEndZ = LANE_START_Z - totalLaneLength;
   const mapNorthZ = laneEndZ;
-  const mapSouthZ = 51;
+  const mapSouthZ = 70;
   const mapCenterZ = (mapNorthZ + mapSouthZ) / 2;
   const mapLength = mapSouthZ - mapNorthZ;
 
   // Suelo verde césped estilo Roblox
   const grassTex = makeGrassTexture();
   const baseAreaFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(158, 2, mapLength),
+    new THREE.BoxGeometry(220, 2, mapLength),
     new THREE.MeshStandardMaterial({ map: grassTex, color: 0x4ade80, roughness: 0.95 })
   );
   baseAreaFloor.position.set(0, -1, mapCenterZ);
@@ -478,12 +478,12 @@ function buildWorld() {
     path.receiveShadow = true;
     world.add(path);
   }
-  addStonePath(0, 15, 7, 28);
-  addStonePath(0, 15, 44, 7);
-  addStonePath(-37, 15, 30, 7);
-  addStonePath(37, 15, 30, 7);
-  addStonePath(33, -2, 30, 6);
-  addStonePath(-30, 8, 6, 18);
+  addStonePath(0, 15, 10, 34);
+  addStonePath(0, 15, 56, 10);
+  addStonePath(-52, 20, 42, 10);
+  addStonePath(52, 20, 42, 10);
+  addStonePath(40, -2, 36, 9);
+  addStonePath(-40, 8, 9, 24);
 
   // ---------- Murallas perimetrales ----------
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -518,18 +518,18 @@ function buildWorld() {
     world.add(battlements);
   }
 
-  addWall(-77, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(-77, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(77, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(77, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(0, mapSouthZ, 154, wallHeight, 1);
-  addBattlements(0, mapSouthZ - 0.6, 154, 1);
-  addWall(0, mapNorthZ, 154, wallHeight, 1);
-  addBattlements(0, mapNorthZ + 0.6, 154, 1);
+  addWall(-110, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(-110, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(110, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(110, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(0, mapSouthZ, 220, wallHeight, 1);
+  addBattlements(0, mapSouthZ - 0.6, 220, 1);
+  addWall(0, mapNorthZ, 220, wallHeight, 1);
+  addBattlements(0, mapNorthZ + 0.6, 220, 1);
 
   const towerPos = [
-    [-77, mapNorthZ], [77, mapNorthZ],
-    [-77, mapSouthZ], [77, mapSouthZ]
+    [-110, mapNorthZ], [110, mapNorthZ],
+    [-110, mapSouthZ], [110, mapSouthZ]
   ];
   for (const [tx, tz] of towerPos) {
     const tower = new THREE.Group();
@@ -857,16 +857,16 @@ function buildWorld() {
 
   // ---------- Bases ----------
   const baseConfigs = [
-    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -37, z: 6,  rotY: Math.PI / 2, isMine: true },
-    { label: "Base 2",        color: 0x38bdf8, x: -37, z: 22, rotY: Math.PI / 2, isMine: false },
+    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -52, z: 8,  rotY: Math.PI / 2, isMine: true },
+    { label: "Base 2",        color: 0x38bdf8, x: -52, z: 32, rotY: Math.PI / 2, isMine: false },
 
-    { label: "Base 3", color: 0xa855f7, x: -28, z: 33, rotY: Math.PI, isMine: false },
-    { label: "Base 4", color: 0xf59e0b, x: -10, z: 33, rotY: Math.PI, isMine: false },
-    { label: "Base 5", color: 0xef4444, x: 10, z: 33, rotY: Math.PI, isMine: false },
-    { label: "Base 6", color: 0xec4899, x: 28, z: 33, rotY: Math.PI, isMine: false },
+    { label: "Base 3", color: 0xa855f7, x: -30, z: 52, rotY: Math.PI, isMine: false },
+    { label: "Base 4", color: 0xf59e0b, x: -10, z: 52, rotY: Math.PI, isMine: false },
+    { label: "Base 5", color: 0xef4444, x: 10, z: 52, rotY: Math.PI, isMine: false },
+    { label: "Base 6", color: 0xec4899, x: 30, z: 52, rotY: Math.PI, isMine: false },
 
-    { label: "Base 7", color: 0x14b8a6, x: 37, z: 6,  rotY: -Math.PI / 2, isMine: false },
-    { label: "Base 8", color: 0x6366f1, x: 37, z: 22, rotY: -Math.PI / 2, isMine: false }
+    { label: "Base 7", color: 0x14b8a6, x: 52, z: 8,  rotY: -Math.PI / 2, isMine: false },
+    { label: "Base 8", color: 0x6366f1, x: 52, z: 32, rotY: -Math.PI / 2, isMine: false }
   ];
 
   for (const cfg of baseConfigs) {
@@ -923,7 +923,7 @@ function buildWorld() {
   constructionBar.rotation.z = -0.12;
   codeZoneGroup.add(constructionBar);
   const codeSign = createBillboard('🎟️ ZONA DE CÓDIGOS', 'ACÉRCATE PARA CANJEAR', '#facc15');
-  codeSign.scale.set(6.7, 2, 1);
+  codeSign.scale.set(9.3, 2.8, 1);
   codeSign.position.set(0, 5.2, 0);
   codeZoneGroup.add(codeSign);
   codeZoneGroup.traverse(child => {
@@ -1091,7 +1091,7 @@ function buildFusionAltar(world) {
   group.add(glow);
 
   const sign = createBillboard('⚗️ ALTAR DE FUSIÓN', 'Fusiona 3 Brainrots', '#ffd700');
-  sign.scale.set(5.0, 1.6, 1);
+  sign.scale.set(7.0, 2.2, 1);
   sign.position.set(0, 4.6, 0);
   group.add(sign);
 
@@ -1125,7 +1125,7 @@ function buildMutationMachine(world) {
   light.position.y = 2;
   group.add(light);
   const sign = createBillboard('🧬 MÁQUINA DE MUTACIONES', '60% MUTAR · ACÉRCATE Y HAZ CLIC', '#67e8f9');
-  sign.scale.set(6.5, 1.8, 1);
+  sign.scale.set(9.0, 2.5, 1);
   sign.position.y = 4;
   group.add(sign);
   group.traverse(object => { object.userData.mutationMachine = true; });
@@ -1159,7 +1159,7 @@ function buildReincarnationMonument(world) {
   light.position.y = 2.4;
   group.add(light);
   const sign = createBillboard('💎 REENCARNACIÓN', 'Gana Gemas permanentes · Pulsa E', '#e879f9');
-  sign.scale.set(6.5, 1.8, 1);
+  sign.scale.set(9.0, 2.5, 1);
   sign.position.y = 4.4;
   group.add(sign);
   world.add(group);
@@ -1280,7 +1280,7 @@ function buildLeaderboardBoard(world) {
   createBoard({
     x: -15,
     z: 5,
-    rotationY: 0.35,
+    rotationY: Math.PI + 0.35,
     title: '🏆 TOP MONEDAS Y FUERZA',
     columns: [
       { title: '💰 Monedas', rows: [] },
@@ -1290,7 +1290,7 @@ function buildLeaderboardBoard(world) {
   createBoard({
     x: 15,
     z: 5,
-    rotationY: -0.35,
+    rotationY: Math.PI - 0.35,
     title: '🏆 TOP ETAPA RÉCORD',
     columns: [
       { title: '🚀 Etapa récord', rows: [] },
@@ -1308,7 +1308,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   if (isMine) myBaseWalkable = { x, z, cos: Math.cos(rotY), sin: Math.sin(rotY) };
   {
     const deck = new THREE.Mesh(
-      new THREE.BoxGeometry(13, 0.36, 12),
+      new THREE.BoxGeometry(18.2, 0.36, 16.8),
       new THREE.MeshPhysicalMaterial({
         color: 0x164e63,
         emissive: 0x0891b2,
@@ -1338,19 +1338,19 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
       group.add(rail);
     };
     const railHeight = BASE_SECOND_FLOOR_Y + 0.62;
-    addRail(12.4, 0.12, 0.12, [0, railHeight, -5.9]);
-    addRail(12.4, 0.12, 0.12, [0, railHeight, 5.9]);
-    addRail(0.12, 0.12, 11.8, [-6.4, railHeight, 0]);
-    addRail(0.12, 0.12, 11.8, [6.4, railHeight, 0]);
-    for (const railX of [-6.35, 6.35]) {
-      for (let railZ = -5.9; railZ <= 5.9; railZ += 2.35) {
+    addRail(17.4, 0.12, 0.12, [0, railHeight, -8.26]);
+    addRail(17.4, 0.12, 0.12, [0, railHeight, 8.26]);
+    addRail(0.12, 0.12, 16.5, [-8.96, railHeight, 0]);
+    addRail(0.12, 0.12, 16.5, [8.96, railHeight, 0]);
+    for (const railX of [-8.89, 8.89]) {
+      for (let railZ = -8.26; railZ <= 8.26; railZ += 3.29) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.12), neonMaterial);
         post.position.set(railX, BASE_SECOND_FLOOR_Y + 0.5, railZ);
         group.add(post);
       }
     }
-    for (const railZ of [-5.9, 5.9]) {
-      for (let railX = -6.2; railX <= 6.2; railX += 2.4) {
+    for (const railZ of [-8.26, 8.26]) {
+      for (let railX = -8.68; railX <= 8.68; railX += 3.36) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.12), neonMaterial);
         post.position.set(railX, BASE_SECOND_FLOOR_Y + 0.5, railZ);
         group.add(post);
@@ -1358,37 +1358,37 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
     }
 
     const stairMaterial = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 });
-    const stairStartX = -6.0;
-    const stairStepDepth = 0.8;
-    const stairAngle = Math.atan2(BASE_SECOND_FLOOR_Y, 4.8);
+    const stairStartX = -8.4;
+    const stairStepDepth = 1.12;
+    const stairAngle = Math.atan2(BASE_SECOND_FLOOR_Y, 6.72);
     for (let stepIndex = 0; stepIndex < 6; stepIndex++) {
       const height = (stepIndex + 1) * 0.6;
       const step = new THREE.Mesh(
-        new THREE.BoxGeometry(stairStepDepth, height, 1.35),
+        new THREE.BoxGeometry(stairStepDepth, height, 1.89),
         stairMaterial
       );
-      step.position.set(stairStartX + stepIndex * stairStepDepth + stairStepDepth / 2, height / 2, -5.15);
+      step.position.set(stairStartX + stepIndex * stairStepDepth + stairStepDepth / 2, height / 2, -7.21);
       step.castShadow = true;
       step.receiveShadow = true;
       group.add(step);
     }
 
     const ramp = new THREE.Mesh(
-      new THREE.BoxGeometry(5.15, 0.16, 0.82),
+      new THREE.BoxGeometry(7.21, 0.16, 1.148),
       new THREE.MeshStandardMaterial({ color: 0x0e7490, emissive: 0x0891b2, emissiveIntensity: 0.22, roughness: 0.4 })
     );
-    ramp.position.set(-3.6, BASE_SECOND_FLOOR_Y / 2, -3.8);
+    ramp.position.set(-5.04, BASE_SECOND_FLOOR_Y / 2, -5.32);
     ramp.rotation.z = stairAngle;
     ramp.receiveShadow = true;
     group.add(ramp);
 
-    for (const railZ of [-5.92, -4.38, -4.28, -3.32]) {
-      addRail(5.15, 0.12, 0.12, [-3.6, 1.9, railZ], stairAngle);
+    for (const railZ of [-8.288, -6.132, -5.992, -4.648]) {
+      addRail(7.21, 0.12, 0.12, [-5.04, 1.9, railZ], stairAngle);
     }
   }
 
   const pad = new THREE.Mesh(
-    new THREE.BoxGeometry(13, 0.35, 12),
+    new THREE.BoxGeometry(18.2, 0.35, 16.8),
     new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.6 })
   );
   pad.position.y = 0.17;
@@ -1396,7 +1396,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   group.add(pad);
 
   const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(13.5, 0.25, 12.5),
+    new THREE.BoxGeometry(18.9, 0.25, 17.5),
     new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45 })
   );
   frame.position.y = 0.08;
@@ -1404,26 +1404,26 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
 
   const hexStr = '#' + color.toString(16).padStart(6, '0');
   const sign = createBillboard(label, isMine ? 'Tus Brainrots' : 'Disponible · 12 pedestales', hexStr);
-  sign.position.set(0, isMine ? 7.2 : 4.0, -5.0);
+  sign.position.set(0, isMine ? 7.2 : 4.0, -7.0);
   group.add(sign);
 
   if (isMine) myBaseSignSprite = sign;
 
   const slotOffsets = [
-    [-3.8, -2.0], [0, -2.0], [3.8, -2.0],
-    [-3.8, 2.0],  [0, 2.0],  [3.8, 2.0]
+    [-5.32, -2.8], [0, -2.8], [5.32, -2.8],
+    [-5.32, 2.8],  [0, 2.8],  [5.32, 2.8]
   ];
   const addPedestal = (sx, sz, floorY, unlockRebirth) => {
     const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 1.15, 0.6, 16),
+      new THREE.CylinderGeometry(1.33, 1.61, 0.84, 16),
       new THREE.MeshStandardMaterial({ color: 0x0f172a })
     );
-    pedestal.position.set(sx, floorY + 0.6, sz);
+    pedestal.position.set(sx, floorY + 0.84, sz);
     pedestal.castShadow = true;
     group.add(pedestal);
 
     if (!isMine) return;
-    const localVec = new THREE.Vector3(sx, floorY + 1.6, sz);
+    const localVec = new THREE.Vector3(sx, floorY + 2.24, sz);
     localVec.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
     myBaseSlots.push({
       worldPos: new THREE.Vector3(x + localVec.x, localVec.y, z + localVec.z),
@@ -1450,15 +1450,15 @@ function getGroundSurface(x, z, previousGroundY) {
   const localX = dx * myBaseWalkable.cos - dz * myBaseWalkable.sin;
   const localZ = dx * myBaseWalkable.sin + dz * myBaseWalkable.cos;
 
-  if (localX >= -6.0 && localX <= -1.2 && localZ >= -5.85 && localZ <= -4.45) {
-    const stepIndex = Math.min(5, Math.floor((localX + 6.0) / 0.8));
+  if (localX >= -8.4 && localX <= -1.68 && localZ >= -8.19 && localZ <= -6.23) {
+    const stepIndex = Math.min(5, Math.floor((localX + 8.4) / 1.12));
     return { height: (stepIndex + 1) * 0.6, type: 'stairs' };
   }
-  if (localX >= -6.0 && localX <= -1.2 && localZ >= -4.22 && localZ <= -3.38) {
-    const height = THREE.MathUtils.clamp((localX + 6.0) / 4.8, 0, 1) * BASE_SECOND_FLOOR_Y;
+  if (localX >= -8.4 && localX <= -1.68 && localZ >= -5.91 && localZ <= -4.73) {
+    const height = THREE.MathUtils.clamp((localX + 8.4) / 6.72, 0, 1) * BASE_SECOND_FLOOR_Y;
     return { height, type: 'ramp' };
   }
-  if (previousGroundY >= BASE_SECOND_FLOOR_Y - 0.4 && Math.abs(localX) <= 6.35 && Math.abs(localZ) <= 5.85) {
+  if (previousGroundY >= BASE_SECOND_FLOOR_Y - 0.4 && Math.abs(localX) <= 8.89 && Math.abs(localZ) <= 8.19) {
     return { height: BASE_SECOND_FLOOR_Y, type: 'platform' };
   }
   return { height: 0, type: 'ground' };
@@ -3423,11 +3423,8 @@ function updateClimate(dt) {
 
   const status = document.getElementById('climate-status');
   if (status) {
-    const activeName = state.climate === 'cosmic' ? '🌠 Lluvia de Estrellas' :
-      state.climate === 'solar' ? '🌅 Hora Dorada' : '☀️ Día Despejado';
-    status.textContent = state.climateRemaining > 0
-      ? `${activeName} • ${Math.ceil(state.climateRemaining)}s`
-      : `${activeName} • Próximo evento ${Math.ceil(1800 - climateCycleTimer)}s`;
+    const emoji = state.climate === 'cosmic' ? '☄️' : state.climate === 'solar' ? '🌟' : '☀️';
+    status.textContent = state.climateRemaining > 0 ? emoji : `${emoji} ...`;
   }
   if (incomeChanged) {
     updatePassiveIncome();
@@ -4018,7 +4015,10 @@ function updateDevStatus() {
 
 function updateHUD() {
   refreshBaseSlotLocks();
-  document.getElementById('coins').textContent = Math.floor(state.coins).toLocaleString();
+  const coinsEl = document.getElementById('coins');
+  if (coinsEl) coinsEl.textContent = Math.floor(state.coins).toLocaleString();
+  const coinsCounter = document.getElementById('coins-counter');
+  if (coinsCounter) coinsCounter.textContent = formatCompact(state.coins);
   const strengthCounter = document.getElementById('strength-counter');
   if (strengthCounter) strengthCounter.textContent = Math.floor(state.strength).toLocaleString();
   const gemsCounter = document.getElementById('gems-counter');
@@ -5339,10 +5339,10 @@ function animate() {
   }
 
   // Limites del mapa central (plaza ampliada): el jugador se mantiene dentro del area jugable
-  const MAP_MIN_X = -76.5;
-  const MAP_MAX_X = 76.5;
+  const MAP_MIN_X = -109.5;
+  const MAP_MAX_X = 109.5;
   const MAP_MIN_Z = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 0.5;
-  const MAP_MAX_Z = 49;
+  const MAP_MAX_Z = 68;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 

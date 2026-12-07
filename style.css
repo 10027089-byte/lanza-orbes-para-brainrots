@@ -9,7 +9,7 @@ input, textarea, select { user-select: text; }
 /* --- Panel de Economía y Clima (Arriba Derecha) --- */
 .top-bar {
   position: fixed;
-  top: calc(var(--boxity-safe-top, 10px) + 8px) !important;
+  top: calc(max(var(--boxity-safe-top, 0px), 0px) + 12px) !important;
   right: 12px !important;
   bottom: auto !important;
   transform: none;
@@ -255,19 +255,19 @@ input, textarea, select { user-select: text; }
 /* --- Botones Cuadrados Estilo Roblox (Rejilla Compacta Izquierda) --- */
 .bottom-controls {
   position: fixed !important;
-  left: 10px !important;
-  top: calc(var(--boxity-safe-top, 10px) + 8px) !important;
+  left: 12px !important;
+  top: calc(max(var(--boxity-safe-top, 0px), 0px) + 12px) !important;
   bottom: auto !important;
   transform: none !important;
   display: grid;
-  grid-template-columns: repeat(2, 54px);
+  grid-template-columns: repeat(3, 52px);
   gap: 5px;
   pointer-events: auto;
   z-index: 12;
 }
 .action-btn {
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   background: linear-gradient(180deg, #1e293b, #0f172a);
   color: #fff;
   border: 2px solid #38bdf8;
@@ -288,7 +288,7 @@ input, textarea, select { user-select: text; }
 .action-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #0284c7; }
 .action-btn.active { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #86efac; box-shadow: 0 4px 0 #14532d; }
 .btn-icon { font-size: 1.4rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
-.btn-label { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.2px; color: #f1f5f9; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn-label { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.2px; color: #f1f5f9; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn-key {
   position: absolute;
   top: 3px;

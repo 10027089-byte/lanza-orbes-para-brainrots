@@ -484,6 +484,7 @@ function buildWorld() {
   addStonePath(52, 20, 42, 10);
   addStonePath(40, -2, 36, 9);
   addStonePath(-40, 8, 9, 24);
+  addStonePath(0, 44, 84, 8);
 
   // ---------- Murallas perimetrales ----------
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -860,10 +861,10 @@ function buildWorld() {
     { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -52, z: 8,  rotY: Math.PI / 2, isMine: true },
     { label: "Base 2",        color: 0x38bdf8, x: -52, z: 32, rotY: Math.PI / 2, isMine: false },
 
-    { label: "Base 3", color: 0xa855f7, x: -30, z: 52, rotY: Math.PI, isMine: false },
-    { label: "Base 4", color: 0xf59e0b, x: -10, z: 52, rotY: Math.PI, isMine: false },
-    { label: "Base 5", color: 0xef4444, x: 10, z: 52, rotY: Math.PI, isMine: false },
-    { label: "Base 6", color: 0xec4899, x: 30, z: 52, rotY: Math.PI, isMine: false },
+    { label: "Base 3", color: 0xa855f7, x: -33, z: 52, rotY: Math.PI, isMine: false },
+    { label: "Base 4", color: 0xf59e0b, x: -11, z: 52, rotY: Math.PI, isMine: false },
+    { label: "Base 5", color: 0xef4444, x: 11, z: 52, rotY: Math.PI, isMine: false },
+    { label: "Base 6", color: 0xec4899, x: 33, z: 52, rotY: Math.PI, isMine: false },
 
     { label: "Base 7", color: 0x14b8a6, x: 52, z: 8,  rotY: -Math.PI / 2, isMine: false },
     { label: "Base 8", color: 0x6366f1, x: 52, z: 32, rotY: -Math.PI / 2, isMine: false }
@@ -882,7 +883,7 @@ function buildWorld() {
 
   // ---------- Zona de Códigos (próxima actualización) ----------
   codeZoneGroup = new THREE.Group();
-  codeZoneGroup.position.set(48, 0, -3);
+  codeZoneGroup.position.set(48, 0, -8);
   const codePad = new THREE.Mesh(
     new THREE.CylinderGeometry(4.2, 4.5, 0.35, 12),
     new THREE.MeshStandardMaterial({
@@ -1003,7 +1004,26 @@ function buildWorld() {
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 1 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xffecb3, emissiveIntensity: 0.8 });
 
+  // Huellas reservadas de las 8 bases de 2 pisos (con margen de 2m incluido)
+  const baseReservedRects = [
+    { x: -52, z: 8, hx: 10.4, hz: 11.1 },
+    { x: -52, z: 32, hx: 10.4, hz: 11.1 },
+    { x: 52, z: 8, hx: 10.4, hz: 11.1 },
+    { x: 52, z: 32, hx: 10.4, hz: 11.1 },
+    { x: -33, z: 52, hx: 11.1, hz: 10.4 },
+    { x: -11, z: 52, hx: 11.1, hz: 10.4 },
+    { x: 11, z: 52, hx: 11.1, hz: 10.4 },
+    { x: 33, z: 52, hx: 11.1, hz: 10.4 }
+  ];
+  function isPlazaAreaFree(x, z, radius = 2) {
+    for (const rect of baseReservedRects) {
+      if (Math.abs(x - rect.x) <= rect.hx + radius && Math.abs(z - rect.z) <= rect.hz + radius) return false;
+    }
+    return true;
+  }
+
   function addTree(x, z, scale = 1, rotY = 0) {
+    if (!isPlazaAreaFree(x, z, 2.5)) return null;
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     if (rotY) group.rotation.y = rotY;
@@ -1019,6 +1039,7 @@ function buildWorld() {
   }
 
   function addLamp(x, z, rotY = 0) {
+    if (!isPlazaAreaFree(x, z, 2)) return null;
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     if (rotY) group.rotation.y = rotY;
@@ -1822,8 +1843,8 @@ function handleReservedAreas(areas) {
   document.documentElement.style.setProperty('--boxity-safe-top', `${topEdge}px`);
 
   const fixedPositions = [
-    [document.querySelector('.top-bar'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 10px) + 8px)', right: '12px', bottom: 'auto' }],
-    [document.querySelector('.bottom-controls'), { position: 'fixed', left: '10px', top: 'calc(max(var(--boxity-safe-top, 0px), 10px) + 8px)', bottom: 'auto', transform: 'none' }],
+    [document.querySelector('.top-bar'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 0px) + 12px)', right: '12px', bottom: 'auto' }],
+    [document.querySelector('.bottom-controls'), { position: 'fixed', left: '12px', top: 'calc(max(var(--boxity-safe-top, 0px), 0px) + 12px)', bottom: 'auto', transform: 'none' }],
     [document.querySelector('#btn-dev-toggle'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 55px) + 150px)', right: '12px', bottom: 'auto' }]
   ];
   for (const [element, styles] of fixedPositions) {

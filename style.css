@@ -9,8 +9,8 @@ input, textarea, select { user-select: text; }
 /* --- Panel de Economía y Clima (Arriba Derecha) --- */
 .top-bar {
   position: fixed;
-  top: calc(var(--boxity-safe-top, 12px) + 10px);
-  right: 14px;
+  top: calc(var(--boxity-safe-top, 10px) + 10px);
+  right: 12px;
   bottom: auto;
   transform: none;
   display: flex;
@@ -256,7 +256,8 @@ input, textarea, select { user-select: text; }
 .bottom-controls {
   position: absolute;
   left: 10px;
-  top: calc(var(--boxity-safe-top, 12px) + 64px);
+  top: calc(var(--boxity-safe-top, 10px) + 10px);
+  bottom: auto;
   transform: none;
   display: grid;
   grid-template-columns: repeat(2, 56px);

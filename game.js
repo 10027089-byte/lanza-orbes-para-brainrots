@@ -41,11 +41,11 @@ const WEIGHT_TIERS = [
   { tier: 15, name: "Pesa Omnipotente (MÁX)", gain: 900000, cost: 250000000, color: 0x14b8a6, scale: 1.66 }
 ];
 const STAGE_STRENGTH_REQ = [
-  1, 15, 50, 150, 450, 1200, 3000, 7500, 18000, 40000,
-  85000, 175000, 350000, 650000, 1100000, 1750000, 2500000, 3300000, 4150000, 5000000,
-  6000000, 7200000, 8500000, 10000000, 11500000, 13000000, 14500000, 16000000, 17500000, 19000000,
-  20500000, 22000000, 23500000, 25000000, 26200000, 27400000, 28600000, 29800000, 31000000, 32000000,
-  32800000, 33400000, 33900000, 34300000, 34600000, 34800000, 34900000, 34950000, 34990000, 35000000
+  1, 35, 120, 400, 1200, 3200, 8000, 19000, 45000, 100000,
+  150000, 225000, 340000, 500000, 750000, 1100000, 1700000, 2500000, 3800000, 5600000,
+  8400000, 12600000, 19000000, 28000000, 42000000, 63000000, 95000000, 140000000, 210000000, 320000000,
+  480000000, 720000000, 1080000000, 1600000000, 2400000000, 3600000000, 5400000000, 8100000000, 12000000000, 18000000000,
+  27000000000, 41000000000, 61000000000, 92000000000, 138000000000, 206000000000, 310000000000, 460000000000, 690000000000, 1000000000000
 ];
 
 // Evolución visual del Orbe de Suerte (sube con Fuerza y Suerte)
@@ -348,7 +348,7 @@ const myBaseSlots = [];
 let myBaseWalkable = null;
 
 const STAGE_COUNT = 50;
-const STAGE_LENGTH = 12;
+const STAGE_LENGTH = 1;
 const LANE_START_Z = -4;
 const LAUNCH_ZONE_CENTER_Z = -2;
 const LAUNCH_BARRIER_LOCAL_Z = -4.5;
@@ -586,6 +586,7 @@ function buildWorld() {
         new THREE.MeshStandardMaterial({ color: biome.ground, roughness: 0.85, emissive: biome.ground, emissiveIntensity: biome.decor === 'lava-river' ? 0.22 : 0.04 })
       );
       shoulder.position.set(side * 22.5, 0.03, zCenter); shoulder.receiveShadow = true; world.add(shoulder);
+      if (stage % 4 !== 0) continue;
       const x = side * 22.5;
       const z = zCenter + side * 2.5;
       const material = new THREE.MeshStandardMaterial({
@@ -834,8 +835,9 @@ function buildWorld() {
     const hexStr = '#' + stageColor.getHexString();
     const luck = (1 + (stageNum - 1) * 9 / (STAGE_COUNT - 1)).toFixed(1);
     const sign = createBillboard(`ETAPA ${stageNum} · ${biome.name}`, `Suerte x${luck} • Req: ${formatCompact(STAGE_STRENGTH_REQ[i])} 💪`, hexStr);
-    sign.scale.set(5.4, 1.6, 1);
-    sign.position.set(22, 2.5, zCenter);
+    const signColumn = stageNum % 3;
+    sign.scale.set(3.0, 0.95, 1);
+    sign.position.set([22, -22, 27][signColumn], 2.2 + signColumn * 1.1, zCenter);
     world.add(sign);
   }
 
@@ -1783,7 +1785,8 @@ function handleReservedAreas(areas) {
   document.documentElement.style.setProperty('--boxity-safe-top', `${topEdge}px`);
 
   const fixedPositions = [
-    [document.querySelector('.top-bar'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 12px) + 12px)', right: '12px', bottom: 'auto' }],
+    [document.querySelector('.top-bar'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 10px) + 10px)', right: '12px', bottom: 'auto' }],
+    [document.querySelector('.bottom-controls'), { position: 'fixed', left: '10px', top: 'calc(max(var(--boxity-safe-top, 0px), 10px) + 10px)', bottom: 'auto', transform: 'none' }],
     [document.querySelector('#btn-dev-toggle'), { position: 'fixed', top: 'calc(max(var(--boxity-safe-top, 0px), 55px) + 150px)', right: '12px', bottom: 'auto' }]
   ];
   for (const [element, styles] of fixedPositions) {
@@ -2565,7 +2568,7 @@ function renderGemShop(container) {
         saveProgress();
         playTone(660, 'triangle', 0.4);
         showAnnouncement(`💎 Mejora permanente adquirida: ${upgrade.name}`);
-        renderRebirth();
+        renderGemShop(document.getElementById('gem-shop-container'));
       };
     }
     row.append(info, button);
@@ -3584,7 +3587,6 @@ function renderRebirth() {
     maxBtn.textContent = `👑 RENACIMIENTO MÁXIMO (${MAX_REBIRTH}/${MAX_REBIRTH})`;
     body.appendChild(maxBtn);
     renderGemReincarnation(body);
-    renderGemShop(body);
     return;
   }
 
@@ -3623,7 +3625,6 @@ function renderRebirth() {
   body.appendChild(block);
 
   renderGemReincarnation(body);
-  renderGemShop(body);
 }
 
 // ============================================================
@@ -4071,6 +4072,7 @@ function openModal(id) {
   if (id === 'modal-trade' && !hasRealTradePartner) return;
   document.querySelectorAll('.modal').forEach(modal => modal.classList.add('hidden'));
   document.getElementById(id)?.classList.remove('hidden');
+  if (id === 'modal-shop') renderGemShop(document.getElementById('gem-shop-container'));
   showBoxityScreen('panel');
 }
 
@@ -4736,7 +4738,7 @@ document.getElementById('dev-aerial-camera').addEventListener('click', event => 
   updateDevStatus();
 });
 document.querySelectorAll('[data-admin-teleport]').forEach(button => button.addEventListener('click', () => {
-  const destinations = { plaza: [0, 0, 9], launch: [0, 0, -2], stage11: [0, 0, -99], stage20: [0, 0, -194] };
+  const destinations = { plaza: [0, 0, 9], launch: [0, 0, -2], stage11: [0, 0, -14.5], stage20: [0, 0, -23.5] };
   const destination = destinations[button.dataset.adminTeleport];
   if (destination) { player.position.set(...destination); groundY = 0; playerVelY = 0; }
 }));
@@ -4873,27 +4875,73 @@ window.addEventListener('keyup', e => {
   keys[e.code] = false;
 });
 
-// ---- Camara orbital: arrastre con clic derecho (PC) ----
+// ---- Camara orbital: arrastre con clic derecho o clic izquierdo (PC/touchpad) ----
 let orbitDragging = false;
+let orbitPointerId = null;
 let orbitLastX = 0;
 let orbitLastY = 0;
-renderer.domElement.addEventListener('pointerdown', event => {
-  if (event.button !== 2) return;
-  orbitDragging = true;
-  orbitLastX = event.clientX;
-  orbitLastY = event.clientY;
-});
-window.addEventListener('pointermove', event => {
-  if (!orbitDragging) return;
-  const dx = event.clientX - orbitLastX;
-  const dy = event.clientY - orbitLastY;
-  orbitLastX = event.clientX;
-  orbitLastY = event.clientY;
+let leftOrbitPress = null;
+let leftOrbitMoved = false;
+const LEFT_DRAG_THRESHOLD = 5;
+
+function rotateOrbit(dx, dy) {
   cameraYaw -= dx * 0.005 * cameraSensitivity;
   cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, CAMERA_MIN_PITCH, CAMERA_MAX_PITCH);
+}
+
+renderer.domElement.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'touch') return;
+  if (event.button === 2) {
+    orbitDragging = true;
+    orbitPointerId = event.pointerId;
+    orbitLastX = event.clientX;
+    orbitLastY = event.clientY;
+    return;
+  }
+  if (event.button === 0) {
+    leftOrbitPress = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    leftOrbitMoved = false;
+  }
 });
-window.addEventListener('pointerup', () => { orbitDragging = false; });
-window.addEventListener('pointercancel', () => { orbitDragging = false; });
+window.addEventListener('pointermove', event => {
+  if (orbitDragging && event.pointerId === orbitPointerId) {
+    const dx = event.clientX - orbitLastX;
+    const dy = event.clientY - orbitLastY;
+    orbitLastX = event.clientX;
+    orbitLastY = event.clientY;
+    rotateOrbit(dx, dy);
+    return;
+  }
+  if (leftOrbitPress && event.pointerId === leftOrbitPress.id && (event.buttons & 1)) {
+    const dx = event.clientX - leftOrbitPress.x;
+    const dy = event.clientY - leftOrbitPress.y;
+    if (!leftOrbitMoved && Math.hypot(dx, dy) > LEFT_DRAG_THRESHOLD) {
+      leftOrbitMoved = true;
+      orbitDragging = true;
+      orbitPointerId = event.pointerId;
+      orbitLastX = event.clientX;
+      orbitLastY = event.clientY;
+      if (charging) {
+        charging = false;
+        updateChargeUI(0);
+      }
+      suppressNextMouseThrow = true;
+      setTimeout(() => { suppressNextMouseThrow = false; }, 150);
+    }
+  }
+});
+const endOrbitPointer = event => {
+  if (orbitDragging && event.pointerId === orbitPointerId) {
+    orbitDragging = false;
+    orbitPointerId = null;
+  }
+  if (leftOrbitPress && event.pointerId === leftOrbitPress.id) {
+    leftOrbitPress = null;
+    leftOrbitMoved = false;
+  }
+};
+window.addEventListener('pointerup', endOrbitPointer);
+window.addEventListener('pointercancel', endOrbitPointer);
 
 // ---- Camara orbital: zoom con rueda del raton ----
 window.addEventListener('wheel', event => {
@@ -5363,7 +5411,7 @@ function animate() {
      player.position.y + orbitHeight,
      player.position.z + Math.cos(cameraYaw) * orbitHDistance
    );
-   const aerialCamTarget = new THREE.Vector3(0, 155, -99);
+   const aerialCamTarget = new THREE.Vector3(0, 120, -29);
    const camTarget = adminAerialCamera
      ? aerialCamTarget
      : camFollowTarget
@@ -5381,7 +5429,7 @@ function animate() {
   }
   camera.position.lerp(camTarget, Math.min(1, dt * 3 * cameraSensitivity));
   const desiredLookTarget = adminAerialCamera
-    ? new THREE.Vector3(0, 0, -99)
+    ? new THREE.Vector3(0, 0, -29)
     : camFollowTarget
       ? camFollowTarget.clone()
       : new THREE.Vector3(player.position.x, player.position.y + 1.6, player.position.z);

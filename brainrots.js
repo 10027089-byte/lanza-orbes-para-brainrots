@@ -31,7 +31,7 @@ export const BRAINROTS = [
   { id: "samuraicat", name: "Gato Samurai", emoji: "⚔️", chance: 180, tier: "No Común", color: "#ef4444", reward: 112, income: 56 },
   { id: "gamerfrog", name: "Rana Gamer RGB", emoji: "🎧", chance: 480, tier: "No Común", color: "#10b981", reward: 360, income: 180 },
   { id: "brokenumbrella", name: "Paraguas Roto", emoji: "☂️", chance: 95, tier: "No Común", color: "#0ea5e9", reward: 65, income: 32 },
-  { id: "burnttoast", name: "Tostada Quemada", emoji: "🍞", chance: 210, tier: "No Común", color: "#78350f", reward: 140, income: 70 },
+  { id: "burnttoast", name: "Tostada Quemada", emoji: "🥇", chance: 210, tier: "No Común", color: "#78350f", reward: 140, income: 70 },
   { id: "flatball", name: "Pelota Ponchada", emoji: "⚽", chance: 360, tier: "No Común", color: "#cbd5e1", reward: 270, income: 135 },
   { id: "emptymug", name: "Taza Vacía", emoji: "☕", chance: 520, tier: "No Común", color: "#f1f5f9", reward: 410, income: 205 },
 
@@ -50,32 +50,32 @@ export const BRAINROTS = [
   { id: "rustybucket", name: "Cubeta Oxidada", emoji: "🪣", chance: 950, tier: "Raro", color: "#b45309", reward: 680, income: 340 },
   { id: "meltedcone", name: "Helado Derretido", emoji: "🍦", chance: 1950, tier: "Raro", color: "#fbcfe8", reward: 1750, income: 875 },
   { id: "squarewheel", name: "Rueda Cuadrada", emoji: "⬛", chance: 3800, tier: "Raro", color: "#1f2937", reward: 5400, income: 2700 },
-  { id: "brokentv", name: "Tele Sin Señal", emoji: "📺", chance: 4900, tier: "Raro", color: "#475569", reward: 7900, income: 3950 },
+  { id: "brokentv", name: "Tele Sin Señal", emoji: "📼", chance: 4900, tier: "Raro", color: "#475569", reward: 7900, income: 3950 },
 
   // 12 Épicos
   { id: "neondragon", name: "Dragón de Neón", emoji: "🐉", chance: 4500, tier: "Épico", color: "#fb7185", reward: 6000, income: 3000 },
   { id: "lavaphoenix", name: "Fénix de Lava", emoji: "🔥", chance: 5500, tier: "Épico", color: "#f97316", reward: 8600, income: 4300 },
-  { id: "celestialcapy", name: "Capybara Celestial", emoji: "✨", chance: 7000, tier: "Épico", color: "#fde047", reward: 12000, income: 6000 },
+  { id: "celestialcapy", name: "Capibara Celestial", emoji: "✨", chance: 7000, tier: "Épico", color: "#fde047", reward: 12000, income: 6000 },
   { id: "diamondgolem", name: "Golem de Diamante", emoji: "💎", chance: 8000, tier: "Épico", color: "#22d3ee", reward: 17000, income: 8500 },
   { id: "cyberunicorn", name: "Unicornio Cyber", emoji: "🦄", chance: 10000, tier: "Épico", color: "#e879f9", reward: 24000, income: 12000 },
-  { id: "capyemperor", name: "Emperador Capibara", emoji: "👑", chance: 15000, tier: "Épico", color: "#facc15", reward: 33000, income: 16500 },
+  { id: "capyemperor", name: "Emperador Capibara", emoji: "🫅", chance: 15000, tier: "Épico", color: "#facc15", reward: 33000, income: 16500 },
   { id: "stellardragon", name: "Dragón Estelar", emoji: "🌠", chance: 6200, tier: "Épico", color: "#c084fc", reward: 10200, income: 5100 },
   { id: "mechagolem", name: "Golem Mecha", emoji: "🤖", chance: 9000, tier: "Épico", color: "#38bdf8", reward: 20500, income: 10250 },
   { id: "shadowemperor", name: "Emperador Sombrío", emoji: "🌑", chance: 18000, tier: "Épico", color: "#a855f7", reward: 39000, income: 19500 },
-  { id: "neonphoenix", name: "Fénix Neón", emoji: "🐦‍🔥", chance: 7500, tier: "Épico", color: "#22d3ee", reward: 13500, income: 6750 },
-  { id: "crystalhydra", name: "Hidra de Cristal", emoji: "🐲", chance: 13500, tier: "Épico", color: "#67e8f9", reward: 28000, income: 14000 },
+  { id: "neonphoenix", name: "Fénix Neón", emoji: "🦚", chance: 7500, tier: "Épico", color: "#22d3ee", reward: 13500, income: 6750 },
+  { id: "crystalhydra", name: "Hidra de Cristal", emoji: "❄️", chance: 13500, tier: "Épico", color: "#67e8f9", reward: 28000, income: 14000 },
   { id: "thunderknight", name: "Caballero Relámpago", emoji: "⚡", chance: 24000, tier: "Épico", color: "#fde047", reward: 52000, income: 26000 },
 
   // 9 Míticos
   { id: "abyssalkraken", name: "Kraken Abisal", emoji: "🦑", chance: 25000, tier: "Mítico", color: "#f43f5e", reward: 48000, income: 24000 },
-  { id: "timetitan", name: "Titán del Tiempo", emoji: "⏳", chance: 50000, tier: "Mítico", color: "#f43f5e", reward: 72000, income: 36000 },
-  { id: "cosmicphoenix", name: "Fénix Cósmico", emoji: "🌌", chance: 90000, tier: "Mítico", color: "#f43f5e", reward: 108000, income: 54000 },
-  { id: "voiddragon", name: "Dragón del Vacío", emoji: "🐲", chance: 150000, tier: "Mítico", color: "#f43f5e", reward: 160000, income: 80000 },
-  { id: "chronoleviathan", name: "Leviatán Cronos", emoji: "🐋", chance: 70000, tier: "Mítico", color: "#f43f5e", reward: 90000, income: 45000 },
+  { id: "timetitan", name: "Titán del Tiempo", emoji: "⏳", chance: 50000, tier: "Mítico", color: "#fbbf24", reward: 72000, income: 36000 },
+  { id: "cosmicphoenix", name: "Fénix Cósmico", emoji: "🌌", chance: 90000, tier: "Mítico", color: "#818cf8", reward: 108000, income: 54000 },
+  { id: "voiddragon", name: "Dragón del Vacío", emoji: "🐲", chance: 150000, tier: "Mítico", color: "#7c3aed", reward: 160000, income: 80000 },
+  { id: "chronoleviathan", name: "Leviatán Cronos", emoji: "🐋", chance: 70000, tier: "Mítico", color: "#14b8a6", reward: 90000, income: 45000 },
   { id: "solarseraph", name: "Serafín Solar", emoji: "☀️", chance: 185000, tier: "Mítico", color: "#fb923c", reward: 195000, income: 97500 },
-  { id: "galaxytitan", name: "Titán Galáctico", emoji: "🌌", chance: 95000, tier: "Mítico", color: "#f43f5e", reward: 125000, income: 62500 },
-  { id: "infernooverlord", name: "Señor del Inframundo", emoji: "🔥", chance: 210000, tier: "Mítico", color: "#f43f5e", reward: 240000, income: 120000 },
-  { id: "celestialdragon", name: "Dragón Celestial Supremo", emoji: "🐉", chance: 390000, tier: "Mítico", color: "#fb923c", reward: 360000, income: 180000 },
+  { id: "galaxytitan", name: "Titán Galáctico", emoji: "☄️", chance: 95000, tier: "Mítico", color: "#60a5fa", reward: 125000, income: 62500 },
+  { id: "infernooverlord", name: "Señor del Inframundo", emoji: "😈", chance: 210000, tier: "Mítico", color: "#ef4444", reward: 240000, income: 120000 },
+  { id: "celestialdragon", name: "Dragón Celestial Supremo", emoji: "🌟", chance: 390000, tier: "Mítico", color: "#fde047", reward: 360000, income: 180000 },
 
   // 6 Secretos
   { id: "matrixcat", name: "Gato Matrix Glitch", emoji: "🐈‍⬛", chance: 250000, tier: "Secreto", color: "#00f0ff", reward: 250000, income: 125000 },
@@ -83,7 +83,7 @@ export const BRAINROTS = [
   { id: "orbcreator", name: "El Creador de Orbes", emoji: "👁️", chance: 600000, tier: "Secreto", color: "#00f0ff", reward: 600000, income: 300000 },
   { id: "chaosking", name: "Rey del Caos Absoluto", emoji: "👁️‍🗨️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 850000, income: 425000 },
   { id: "omegavortex", name: "Vórtice Omega", emoji: "🌀", chance: 620000, tier: "Secreto", color: "#00f0ff", reward: 690000, income: 345000 },
-  { id: "eternalarchitect", name: "Arquitecto Eterno", emoji: "👁️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 920000, income: 460000 },
+  { id: "eternalarchitect", name: "Arquitecto Eterno", emoji: "🏛️", chance: 800000, tier: "Secreto", color: "#00f0ff", reward: 920000, income: 460000 },
 
   // 4 Comunes nuevos
   { id: "blueberryblob", name: "Blob de Arándano", emoji: "🫐", chance: 28, tier: "Común", color: "#6366f1", reward: 24, income: 12 },
@@ -101,17 +101,17 @@ export const BRAINROTS = [
   { id: "coralwyrm", name: "Dragón de Coral", emoji: "🪸", chance: 5200, tier: "Raro", color: "#fb7185", reward: 8500, income: 4250 },
   { id: "clockworkowl", name: "Búho Mecánico", emoji: "🦉", chance: 5800, tier: "Raro", color: "#c084fc", reward: 9800, income: 4900 },
   { id: "stormram", name: "Carnero de Tormenta", emoji: "🐏", chance: 6400, tier: "Raro", color: "#38bdf8", reward: 11200, income: 5600 },
-  { id: "crystalfox", name: "Zorro de Cristal", emoji: "🦊", chance: 6900, tier: "Raro", color: "#67e8f9", reward: 12800, income: 6400 },
+  { id: "crystalfox", name: "Zorro de Cristal", emoji: "🧊", chance: 6900, tier: "Raro", color: "#67e8f9", reward: 12800, income: 6400 },
 
   // 3 Épicos nuevos
   { id: "aurorastag", name: "Ciervo de Aurora", emoji: "🦌", chance: 30000, tier: "Épico", color: "#34d399", reward: 65000, income: 32500 },
   { id: "tidecolossus", name: "Coloso de la Marea", emoji: "🌊", chance: 36000, tier: "Épico", color: "#0ea5e9", reward: 78000, income: 39000 },
-  { id: "starglassgolem", name: "Gólem de Vidrio Estelar", emoji: "🌠", chance: 42000, tier: "Épico", color: "#e879f9", reward: 92000, income: 46000 },
+  { id: "starglassgolem", name: "Gólem de Vidrio Estelar", emoji: "🔷", chance: 42000, tier: "Épico", color: "#e879f9", reward: 92000, income: 46000 },
 
   // 3 Míticos nuevos
-  { id: "eclipsehydra", name: "Hidra del Eclipse", emoji: "🐲", chance: 260000, tier: "Mítico", color: "#a855f7", reward: 480000, income: 240000 },
-  { id: "timelessphoenix", name: "Fénix Atemporal", emoji: "🔥", chance: 320000, tier: "Mítico", color: "#fb923c", reward: 620000, income: 310000 },
-  { id: "nebulaempress", name: "Emperatriz de la Nebulosa", emoji: "🌌", chance: 380000, tier: "Mítico", color: "#c084fc", reward: 760000, income: 380000 },
+  { id: "eclipsehydra", name: "Hidra del Eclipse", emoji: "🌘", chance: 260000, tier: "Mítico", color: "#a855f7", reward: 480000, income: 240000 },
+  { id: "timelessphoenix", name: "Fénix Atemporal", emoji: "♾️", chance: 320000, tier: "Mítico", color: "#e879f9", reward: 620000, income: 310000 },
+  { id: "nebulaempress", name: "Emperatriz de la Nebulosa", emoji: "💫", chance: 380000, tier: "Mítico", color: "#c084fc", reward: 760000, income: 380000 },
 
   // 2 Secretos nuevos
   { id: "prismsovereign", name: "Soberano Prisma", emoji: "💠", chance: 700000, tier: "Secreto", color: "#67e8f9", reward: 1000000, income: 500000 },

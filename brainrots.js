@@ -200,13 +200,13 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
 
   // ========== COMUNES ==========
   const builders = {
-    nugget: () => {
-      // Nugget Novato: forma irregular dorada/crujiente con textura rugosa, ojos grandes saltones y patitas cortas
+nugget: () => {
       add(new THREE.DodecahedronGeometry(0.68, 1), mat(), [0, 0, 0], [0, 0, 0], [0.95, 1.2, 0.75]);
       add(new THREE.SphereGeometry(0.08, 6, 6), mat(0x92400e), [0.22, 0.15, 0.35]);
       add(new THREE.SphereGeometry(0.06, 6, 6), mat(0xb45309), [-0.18, -0.1, 0.4]);
-      add(new THREE.SphereGeometry(0.07, 6, 6), mat(0x78350f), [0.1, -0.2, 0.3]);
       add(new THREE.SphereGeometry(0.05, 6, 6), mat(0x92400e), [-0.25, 0.2, 0.25]);
+      add(new THREE.CylinderGeometry(0.25, 0.25, 0.06, 12), mat(0xf8fafc), [0, 0.62, 0]);
+      add(new THREE.ConeGeometry(0.24, 0.3, 12), mat(0xffffff, { ei: 0.1 }), [0, 0.78, 0]);
       eyes(0.2, 0.52, 0.28, 1.3);
       feet(0xb45309);
     },
@@ -221,12 +221,13 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       add(new THREE.BoxGeometry(0.09, 0.04, 0.05), mat(0x22c55e), [0.09, 0.82, 0.05], [0, 0, -0.3]);
       feet(0x78350f, -0.6);
     },
-    taco: () => {
-      // Pancho el Taco: tortilla doblada en U amarilla con relleno visible de lechuga verde, carne marrón y tomate rojo + gafas negras
+taco: () => {
       add(new THREE.TorusGeometry(0.56, 0.26, 12, 24, Math.PI), mat(), [0, -0.15, 0], [0, 0, 0]);
+      add(new THREE.TorusGeometry(0.56, 0.26, 12, 24, Math.PI), mat(0xfacc15), [0, -0.15, -0.06], [0, 0, 0]);
       add(new THREE.BoxGeometry(0.85, 0.18, 0.32), mat(0x22c55e), [0, 0.1, 0]);
       add(new THREE.BoxGeometry(0.78, 0.1, 0.28), mat(0x78350f), [0, 0.22, 0]);
       add(new THREE.BoxGeometry(0.35, 0.06, 0.25), mat(0xef4444), [0.15, 0.3, 0]);
+      for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.05, 0.2, 0.04), mat(0xfde047), [-0.3 + i * 0.2, 0.02, 0.2], [0, 0, (i % 2 ? 0.4 : -0.4)]);
       shades(0.05, 0.32);
       feet(0x92400e, -0.45);
     },
@@ -243,16 +244,19 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       eyes(0.16, 0.46);
       feet(0x475569);
     },
-    pigeon: () => {
-      // Paloma Táctica: cuerpo gris, casco militar verde oscuro con visor táctico, pico naranja y alas desplegadas
-      add(new THREE.OctahedronGeometry(0.68), mat());
-      add(new THREE.SphereGeometry(0.45, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x334155), [0, 0.35, 0]);
-      add(new THREE.BoxGeometry(0.55, 0.12, 0.08), mat(0x14532d), [0, 0.48, 0.15]);
-      add(new THREE.ConeGeometry(0.12, 0.28, 6), mat(0xf97316), [0, 0.05, 0.72], [Math.PI / 2, 0, 0]);
-      visor(0.38, 0.2, 0x00f0ff);
-      wings(0.1, 0x94a3b8, 0.55);
-      eyes(0.22, 0.54);
-      feet(0xf97316);
+pigeon: () => {
+      add(new THREE.CapsuleGeometry(0.4, 0.55, 8, 14), mat(0x94a3b8), [0, -0.1, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.32, 14, 12), mat(0xa8b6c8), [0, 0.42, 0.1]);
+      add(new THREE.SphereGeometry(0.4, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x3f6212), [0, 0.52, 0.02]);
+      add(new THREE.TorusGeometry(0.4, 0.04, 8, 20), mat(0x365314), [0, 0.52, 0.02], [Math.PI / 2, 0, 0]);
+      add(new THREE.BoxGeometry(0.44, 0.1, 0.3), mat(0x0f172a), [0, 0.44, 0.3]);
+      beak(0.34, 0.4, 0xf97316);
+      add(new THREE.BoxGeometry(0.62, 0.5, 0.18), mat(0x334155), [0, -0.25, 0.42]);
+      add(new THREE.BoxGeometry(0.08, 0.34, 0.06), mat(0x1e293b), [-0.18, -0.2, 0.52]);
+      add(new THREE.BoxGeometry(0.08, 0.34, 0.06), mat(0x1e293b), [0.18, -0.2, 0.52]);
+      wings(0.05, 0x64748b, 0.62);
+      eyes(0.44, 0.3, 0.15, 0.7);
+      feet(0xf97316, -0.62);
     },
     frog: () => {
       add(new THREE.SphereGeometry(0.6, 14, 12), mat(0x22c55e), [0, -0.05, 0], [0, 0, 0], [1.15, 0.85, 1.1]);
@@ -284,26 +288,37 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       add(new THREE.BoxGeometry(0.3, 0.14, 0.1), mat(0xfde047), [0.05, 0.62, 0.05], [0, 0, 0.2]);
       feet(0x8b5a2b, -0.62);
     },
-    papaya: () => {
-      add(new THREE.BoxGeometry(0.9, 0.62, 0.58), mat(0xf97316), [0, -0.22, 0]);
-      for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.16, 0.72, 0.14), mat(0xfbbf24), [-0.25 + i * 0.25, 0.34, 0.08]);
-      add(new THREE.BoxGeometry(0.42, 0.12, 0.08), mat(0x7c2d12), [0, 0.02, 0.34]);
-      eyes(0.16, 0.34, 0.2, 0.9); feet(0xb45309, -0.58);
+papaya: () => {
+      add(new THREE.BoxGeometry(0.82, 0.78, 0.6), mat(0xdc2626), [0, -0.2, 0]);
+      add(new THREE.BoxGeometry(0.86, 0.12, 0.64), mat(0xb91c1c), [0, 0.22, 0]);
+      for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.15, 0.8, 0.13), mat(0xfbbf24), [-0.27 + i * 0.18, 0.6, 0.05], [(i % 2) * 0.16 - 0.08, 0, (i - 1.5) * 0.06]);
+      add(new THREE.BoxGeometry(0.5, 0.14, 0.02), mat(0x0f172a), [0, 0.02, 0.32]);
+      add(new THREE.BoxGeometry(0.62, 0.1, 0.02), mat(0xfef9c3), [0, -0.12, 0.32]);
+      eyes(0.02, 0.33, 0.2, 0.85);
+      feet(0x7f1d1d, -0.64);
     },
-    cactusboy: () => {
+cactusboy: () => {
       add(new THREE.CylinderGeometry(0.38, 0.48, 1.2, 10), mat());
       [-0.5, 0.5].forEach(x => add(new THREE.CylinderGeometry(0.12, 0.14, 0.48, 8), mat(), [x, -0.08, 0], [0, 0, x < 0 ? 0.8 : -0.8]));
-      for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.05, 0.18, 5), mat(0xd9f99d), [(i - 2) * 0.13, (i % 2) * 0.28, 0.38]);
+      for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.05, 0.18, 5), mat(0xd9f99d), [(i % 2 ? 0.34 : -0.34), -0.3 + i * 0.2, 0.2]);
+      add(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14), mat(0xdc2626), [0, 0.1, 0]);
+      add(new THREE.CylinderGeometry(0.43, 0.43, 0.06, 14), mat(0xfef9c3), [0, 0.22, 0]);
       add(new THREE.CylinderGeometry(0.58, 0.48, 0.12, 12), mat(0x7c2d12), [0, 0.73, 0]);
       add(new THREE.ConeGeometry(0.3, 0.38, 12), mat(0xfbbf24), [0, 0.96, 0]);
-      eyes(0.12, 0.4, 0.16, 0.8); feet(0x166534, -0.7);
+      add(new THREE.SphereGeometry(0.08, 8, 8), mat(0xf472b6), [0.28, 1.0, 0.08]);
+      eyes(0.34, 0.4, 0.16, 0.75);
+      feet(0x166534, -0.7);
     },
-    snail: () => {
-      add(new THREE.CapsuleGeometry(0.38, 0.62, 6, 10), mat(), [0, -0.42, 0], [Math.PI / 2, 0, 0]);
-      add(new THREE.SphereGeometry(0.48, 14, 12), mat(0x92400e), [0, 0.12, -0.08]);
-      add(new THREE.TorusGeometry(0.27, 0.06, 8, 24), mat(0xfbbf24), [0, 0.12, 0.38]);
-      [-0.18, 0.18].forEach(x => add(new THREE.CylinderGeometry(0.045, 0.05, 0.48, 8), mat(), [x, 0.36, 0.32]));
-      eyes(0.58, 0.42, 0.18, 0.72); add(new THREE.BoxGeometry(0.4, 0.08, 0.08), mat(0x7c2d12), [0, -0.58, 0.32]);
+snail: () => {
+      add(new THREE.CapsuleGeometry(0.34, 0.62, 6, 10), mat(), [0, -0.42, 0.05], [Math.PI / 2, 0, 0]);
+      add(new THREE.SphereGeometry(0.44, 14, 12), mat(0x92400e), [0, 0.1, -0.1]);
+      add(new THREE.TorusGeometry(0.28, 0.07, 8, 24), mat(0xfbbf24), [0, 0.1, 0.28]);
+      add(new THREE.BoxGeometry(0.5, 0.06, 0.02), mat(0xf8fafc), [0, 0.1, 0.34]);
+      add(new THREE.BoxGeometry(0.36, 0.05, 0.12), mat(0x0f172a), [0, 0.44, -0.55]);
+      [-0.18, 0.18].forEach(x => add(new THREE.CylinderGeometry(0.045, 0.05, 0.5, 8), mat(), [x, 0.36, 0.32]));
+      visor(0.52, 0.34, 0x22d3ee);
+      eyes(0.6, 0.36, 0.18, 0.6);
+      feet(0x0f172a, -0.6);
     },
 
     // ========== NO COMUNES ==========
@@ -326,19 +341,15 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       wings(0.02, 0xfde047, 0.6);
       feet(0xf97316, -0.58);
     },
-    ninja_raccoon: () => {
-      // Mapache Ninja: cuerpo gris con antifaz negro en los ojos, cinta ninja roja con tiras atrás y cola anillada gris/negra
+ninja_raccoon: () => {
       add(new THREE.OctahedronGeometry(0.72), mat());
       ears(0.65, true, 0x334155);
       add(new THREE.BoxGeometry(0.84, 0.24, 0.12), mat(0x0f172a), [0, 0.16, 0.62]);
-      add(new THREE.CylinderGeometry(0.74, 0.74, 0.12, 16), mat(0xef4444), [0, 0.38, 0]);
-      add(new THREE.BoxGeometry(0.9, 0.04, 0.3), mat(0xef4444), [0, 0.36, -0.15], [0, 0, 0], [1, 1, 1], [0, 0.3, 0]);
+      headband(0.4, 0xef4444);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 8), mat(0xe2e8f0, { m: 0.8, r: 0.2 }), [0.55, 0.3, -0.2], [0.5, 0, 1.05]);
       eyes(0.16, 0.66, 0.2, 0.85, 0xef4444);
+      for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.18, 0.06, 8, 16), mat(i % 2 === 0 ? 0x64748b : 0x1e293b), [0, -0.2 - i * 0.25, -0.6]);
       feet(0x1e293b);
-      // Cola anillada
-      for (let i = 0; i < 4; i++) {
-        add(new THREE.TorusGeometry(0.18, 0.06, 8, 16), mat(i % 2 === 0 ? 0x64748b : 0x1e293b), [0, -0.2 - i * 0.25, -0.6]);
-      }
     },
     skibidi: () => {
       add(new THREE.BoxGeometry(0.9, 0.75, 0.65), mat(0x64748b, { m: 0.7, r: 0.25 }), [0, -0.3, 0]);
@@ -350,14 +361,15 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       add(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 8), mat(0xdc2626), [0.42, -0.2, 0.25], [0, 0, Math.PI / 2]);
       feet(0x334155, -0.72);
     },
-    doge: () => {
-      // Doge Flotante: cuerpo Shiba dorado, hocico crema, orejas triangulares, ojos de reojo y aureola dorada flotante
+doge: () => {
       add(new THREE.SphereGeometry(0.72, 18, 16), mat());
       ears(0.68, true, 0xd97706);
-      add(new THREE.SphereGeometry(0.32, 12, 12), mat(0xfef3c7), [0, -0.08, 0.55]);
+      snout(-0.14, 0.62, 0xfef3c7, 0.4);
+      add(new THREE.SphereGeometry(0.16, 10, 10), mat(0xfef3c7), [0, -0.04, 0.68], [0, 0, 0], [1, 0.7, 1]);
+      add(new THREE.TorusGeometry(0.3, 0.09, 8, 14, Math.PI * 0.8), mat(0xd97706), [0, 0.05, -0.6], [0, 0, -0.6]);
+      add(new THREE.TorusGeometry(0.62, 0.05, 8, 22), mat(0xfef9c3), [0, 0.05, 0.1], [0.4, 0, 0]);
       halo(1.02);
       eyes(0.2, 0.64);
-      add(new THREE.SphereGeometry(0.16, 10, 10), mat(0xfef3c7), [0, -0.04, 0.68]);
       feet(0xb45309);
     },
     axolotl: () => {
@@ -390,27 +402,48 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       eyes(0.52, 0.4, 0.15, 0.75);
       feet(0x92694a, -0.6);
     },
-    astrocapy: () => {
-      add(new THREE.SphereGeometry(0.64, 16, 14), mat(0x92400e));
-      ears(0.6, false, 0x78350f); add(new THREE.SphereGeometry(0.26, 12, 10), mat(0xe2e8f0), [0, 0.05, 0.48]);
-      visor(0.2, 0.58, 0x38bdf8); add(new THREE.TorusGeometry(0.78, 0.08, 10, 28), mat(0xe2e8f0), [0, -0.05, 0], [Math.PI / 2, 0, 0]);
-      add(new THREE.BoxGeometry(0.32, 0.38, 0.2), mat(0x64748b), [0.72, -0.18, 0]);
-      add(new THREE.SphereGeometry(0.08, 8, 8), mat(0x22d3ee), [0.72, 0.02, 0.12]); feet(0x475569);
+astrocapy: () => {
+      add(new THREE.CapsuleGeometry(0.5, 0.5, 8, 16), mat(0xe2e8f0, { ei: 0.15 }), [0, -0.1, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.42, 14, 12), mat(0x92400e), [0, 0.36, 0.14]);
+      ears(0.66, false, 0x78350f);
+      snout(-0.24, 0.54, 0x78350f, 0.4);
+      add(new THREE.SphereGeometry(0.5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2.1), mat(0xf8fafc, { m: 0.4, r: 0.1 }), [0, 0.44, 0.05]);
+      visor(0.42, 0.5, 0x38bdf8);
+      add(new THREE.BoxGeometry(0.34, 0.4, 0.22), mat(0xf8fafc), [0, -0.2, -0.62]);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.34, 6), mat(0x94a3b8), [0.12, 0.2, -0.66], [0.3, 0, 0]);
+      add(new THREE.SphereGeometry(0.05, 8, 8), mat(0xef4444), [0.2, 0.36, -0.62]);
+      for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.05, 8, 8), mat(0xfbbf24, { ei: 1 }), [-0.5 + i * 0.14, i * 0.2, 0.6]);
+      feet(0xf8fafc, -0.6);
     },
-    samuraicat: () => {
-      add(new THREE.SphereGeometry(0.62, 14, 12), mat()); ears(0.74, true, 0x7f1d1d);
-      add(new THREE.BoxGeometry(1.0, 0.16, 0.68), mat(0x111827), [0, 0.5, 0]);
-      add(new THREE.ConeGeometry(0.12, 0.38, 6), mat(0xfacc15), [0, 0.72, 0]); visor(0.18, 0.55, 0xef4444);
-      add(new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8), mat(0xe2e8f0), [0.82, -0.06, 0], [0, 0, -0.8]);
-      add(new THREE.BoxGeometry(0.3, 0.08, 0.12), mat(0x78350f), [0.55, -0.38, 0]); feet(0x450a0a);
+samuraicat: () => {
+      add(new THREE.ConeGeometry(0.66, 1.15, 16), mat(0x7f1d1d), [0, -0.2, 0]);
+      add(new THREE.CylinderGeometry(0.67, 0.67, 0.14, 16), mat(0x991b1b), [0, 0.3, 0]);
+      add(new THREE.SphereGeometry(0.42, 14, 12), mat(), [0, 0.6, 0.05]);
+      ears(0.9, true, 0x7f1d1d);
+      add(new THREE.CylinderGeometry(0.62, 0.7, 0.12, 14), mat(0xd6c7a8), [0, 0.86, 0]);
+      add(new THREE.ConeGeometry(0.42, 0.2, 14), mat(0xd6c7a8), [0, 0.98, 0]);
+      add(new THREE.TorusGeometry(0.3, 0.05, 8, 18), mat(0x1c1917), [0, 0.28, 0.3], [1.2, 0, 0]);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 8), mat(0xe2e8f0, { m: 0.8, r: 0.2 }), [0.72, 0.0, 0.1], [0, 0, -0.9]);
+      add(new THREE.BoxGeometry(0.26, 0.07, 0.1), mat(0x1c1917), [0.98, -0.5, 0.1]);
+      visor(0.56, 0.42, 0xef4444);
+      eyes(0.56, 0.36, 0.15, 0.7);
+      add(new THREE.ConeGeometry(0.08, 0.4, 6), mat(), [0, 0.35, -0.6], [-1.2, 0, 0]);
+      feet(0x450a0a, -0.72);
     },
-    gamerfrog: () => {
-      add(new THREE.SphereGeometry(0.66, 16, 14), mat()); eyes(0.57, 0.42, 0.32, 1.3, 0x052e16);
-      add(new THREE.TorusGeometry(0.34, 0.08, 10, 20), mat(0xf472b6), [-0.62, 0.42, 0]);
-      add(new THREE.TorusGeometry(0.34, 0.08, 10, 20), mat(0x38bdf8), [0.62, 0.42, 0]);
-      add(new THREE.BoxGeometry(0.9, 0.3, 0.12), mat(0x111827), [0, 0.4, 0.53]);
-      add(new THREE.BoxGeometry(0.22, 0.08, 0.03), mat(0x22c55e), [-0.18, 0.42, 0.61]);
-      add(new THREE.BoxGeometry(0.22, 0.08, 0.03), mat(0xf472b6), [0.18, 0.42, 0.61]); feet(0x047857, -0.62);
+gamerfrog: () => {
+      add(new THREE.SphereGeometry(0.66, 16, 14), mat(), [0, -0.05, 0], [0, 0, 0], [1.05, 0.9, 1]);
+      add(new THREE.SphereGeometry(0.15, 10, 8), mat(0x16a34a), [0.3, 0.5, 0.24]);
+      add(new THREE.SphereGeometry(0.15, 10, 8), mat(0x16a34a), [-0.3, 0.5, 0.24]);
+      add(new THREE.TorusGeometry(0.36, 0.07, 10, 20), mat(0x0f172a), [-0.6, 0.42, 0.1], [0, 1.2, 0]);
+      add(new THREE.TorusGeometry(0.36, 0.07, 10, 20), mat(0x0f172a), [0.6, 0.42, 0.1], [0, -1.2, 0]);
+      add(new THREE.BoxGeometry(0.9, 0.32, 0.12), mat(0x111827), [0, 0.38, 0.53]);
+      add(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 10), mat(0xef4444), [0.18, 0.38, 0.6], [Math.PI / 2, 0, 0]);
+      add(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 10), mat(0x38bdf8), [-0.18, 0.38, 0.6], [Math.PI / 2, 0, 0]);
+      add(new THREE.BoxGeometry(0.66, 0.22, 0.1), mat(0x1e293b), [0, -0.3, 0.55], [0.4, 0, 0]);
+      add(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), mat(0x22c55e, { ei: 1 }), [0.1, -0.22, 0.64], [Math.PI / 2, 0, 0]);
+      add(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), mat(0xf472b6, { ei: 1 }), [-0.1, -0.22, 0.64], [Math.PI / 2, 0, 0]);
+      eyes(0.52, 0.36, 0.3, 1.1, 0x052e16);
+      feet(0x047857, -0.62);
     },
 
     // ========== RAROS ==========
@@ -504,132 +537,147 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       }
       eyes(0.1, 0.56, 0.2, 0.8);
     },
-    cybershark: () => {
-      add(new THREE.ConeGeometry(0.62, 1.45, 10), mat(), [0, 0, 0], [Math.PI / 2, 0, 0]);
-      add(new THREE.ConeGeometry(0.34, 0.58, 4), mat(0x0891b2), [0, 0.46, -0.06]);
+cybershark: () => {
+      add(new THREE.ConeGeometry(0.62, 1.45, 10), mat(0x334155, { m: 0.7, r: 0.3 }), [0, 0, 0], [Math.PI / 2, 0, 0]);
+      add(new THREE.ConeGeometry(0.34, 0.58, 4), mat(0x0891b2, { ei: 0.7 }), [0, 0.46, -0.06]);
       add(new THREE.BoxGeometry(0.72, 0.12, 0.38), mat(0x164e63), [0, -0.08, -0.62]);
-      visor(0.14, 0.55, 0x00f0ff); add(new THREE.BoxGeometry(0.48, 0.08, 0.12), mat(0xe0f2fe), [0, -0.38, 0.38]);
-      [-0.48, 0.48].forEach(x => add(new THREE.BoxGeometry(0.32, 0.1, 0.44), mat(0x22d3ee), [x, -0.05, -0.05]));
+      add(new THREE.TorusGeometry(0.2, 0.05, 8, 16), mat(0x22d3ee, { ei: 1 }), [0, 0.0, -1.05], [0, Math.PI / 2, 0]);
+      visor(0.14, 0.55, 0x00f0ff);
+      add(new THREE.SphereGeometry(0.07, 8, 8), mat(0xef4444, { ei: 1.5 }), [0.3, 0.26, 0.42]);
+      [-0.48, 0.48].forEach(x => add(new THREE.BoxGeometry(0.32, 0.1, 0.44), mat(0x22d3ee, { ei: 0.8 }), [x, -0.05, -0.05]));
       add(new THREE.TorusGeometry(0.18, 0.04, 8, 18), mat(0x67e8f9), [0.4, 0.38, 0.2]);
+      add(new THREE.BoxGeometry(0.48, 0.08, 0.12), mat(0xe0f2fe), [0, -0.38, 0.38]);
     },
-    goldenchicken: () => {
-      add(new THREE.SphereGeometry(0.64, 16, 14), mat()); wings(0.02, 0xfef08a, 0.42);
-      add(new THREE.ConeGeometry(0.14, 0.28, 6), mat(0xf97316), [0, 0.08, 0.64], [Math.PI / 2, 0, 0]);
-      for (let i = -1; i <= 1; i++) add(new THREE.SphereGeometry(0.11, 8, 8), mat(0xef4444), [i * 0.16, 0.66 + (i === 0 ? 0.1 : 0), 0.04]);
-      eyes(0.26, 0.56, 0.2, 0.8); crown(0.88); feet(0xf97316);
+goldenchicken: () => {
+      add(new THREE.SphereGeometry(0.64, 16, 14), mat(0xfacc15, { ei: 0.5, m: 0.6, r: 0.25 }), [0, -0.05, 0], [0, 0, 0], [1, 1.05, 1.1]);
+      add(new THREE.SphereGeometry(0.36, 14, 12), mat(0xfde047, { m: 0.6 }), [0, 0.52, 0.1]);
+      beak(0.46, 0.4, 0xf97316);
+      for (let i = -1; i <= 1; i++) add(new THREE.SphereGeometry(0.11, 8, 8), mat(0xef4444), [i * 0.16, 0.82 + (i === 0 ? 0.08 : 0), 0.02]);
+      crown(0.98);
+      wings(0.02, 0xfef08a, 0.42);
+      add(new THREE.SphereGeometry(0.16, 12, 10), mat(0xfde047, { ei: 0.4, m: 0.5 }), [0, -0.62, 0.4]);
+      eyes(0.56, 0.4, 0.15, 0.7);
+      feet(0xf97316, -0.62);
     },
-    phantomfox: () => {
-      add(new THREE.OctahedronGeometry(0.66), mat(0xc7d2fe, { emissive: 0x818cf8, ei: 0.9 })); ears(0.72, true, 0x818cf8);
-      add(new THREE.TorusKnotGeometry(0.18, 0.1, 32, 8), mat(0xa5b4fc), [0.7, -0.12, -0.3]);
-      add(new THREE.ConeGeometry(0.24, 0.82, 8), mat(0x6366f1), [0.68, -0.22, -0.58], [0, 0, -0.8]);
-      eyes(0.18, 0.5, 0.22, 0.9, 0x312e81); halo(0.98, 0xc4b5fd);
-      [-0.45, 0.45].forEach(x => add(new THREE.SphereGeometry(0.1, 8, 8), mat(0xffffff), [x, -0.5, 0.1]));
+phantomfox: () => {
+      add(new THREE.OctahedronGeometry(0.66), mat(0xc7d2fe, { emissive: 0x818cf8, ei: 0.9 }));
+      ears(0.72, true, 0x818cf8);
+      snout(-0.04, 0.52, 0xeef2ff, 0.3);
+      add(new THREE.TorusKnotGeometry(0.18, 0.1, 32, 8), mat(0xa5b4fc, { ei: 0.6 }), [0.7, -0.12, -0.3]);
+      add(new THREE.ConeGeometry(0.24, 0.82, 8), mat(0x6366f1, { ei: 0.4 }), [0.68, -0.22, -0.58], [0, 0, -0.8]);
+      for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: 0xc7d2fe, transparent: true, opacity: 0.7 - i * 0.12 }), [0.3 + i * 0.18, -0.4 - i * 0.14, 0.4 - i * 0.1]);
+      eyes(0.18, 0.5, 0.22, 0.9, 0x312e81);
+      halo(0.98, 0xc4b5fd);
     },
 
     // ========== ÉPICOS ==========
-    neondragon: () => {
-      // Dragón de Neón: cuello y cuerpo serpentino neón, hocico con cuernos brillantes, alas de dragón desplegadas y cresta dorsal
-      add(new THREE.TorusKnotGeometry(0.52, 0.17, 64, 12), mat());
-      horns(0.84, 0xfef08a);
+neondragon: () => {
+      add(new THREE.TorusKnotGeometry(0.52, 0.17, 64, 12), mat(0x0ea5e9, { emissive: 0x22d3ee, ei: 1 }));
+      add(new THREE.SphereGeometry(0.4, 14, 12), mat(0x0ea5e9, { ei: 1 }), [0, 0.42, 0.3]);
+      snout(0.3, 0.62, 0x22d3ee, 0.36);
+      horns(0.74, 0xfef08a);
+      for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.08, 0.25, 6), mat(0xfef08a, { ei: 0.8 }), [0, 0.2 + i * 0.2, -0.2 + i * 0.1]);
       wings(0.15, 0xf43f5e, 0.75);
-      // Cresta dorsal
-      for (let i = 0; i < 6; i++) {
-        add(new THREE.ConeGeometry(0.08, 0.25, 6), mat(0xfef08a, { ei: 0.8 }), [0, 0.2 + i * 0.2, -0.2 + i * 0.1]);
-      }
-      eyes(0.18, 0.62, 0.22, 1.1, 0xfef08a);
-      feet(0x881337);
+      eyes(0.52, 0.6, 0.18, 0.9, 0xfef08a);
+      feet(0x881337, -0.55);
     },
-    lavaphoenix: () => {
-      // Fénix de Lava: ave majestuosa naranja/roja con crestas de fuego, alas extendidas ardientes y cola de plumas incandescentes
-      add(new THREE.OctahedronGeometry(0.78), mat());
-      horns(0.86, 0xfef08a);
+lavaphoenix: () => {
+      add(new THREE.OctahedronGeometry(0.78), mat(0xf97316, { emissive: 0xea580c, ei: 1 }));
+      add(new THREE.SphereGeometry(0.4, 14, 12), mat(0xfbbf24, { ei: 0.8 }), [0, 0.46, 0.16]);
+      beak(0.42, 0.5, 0x7c2d12);
+      horns(0.78, 0xfef08a);
       wings(0.18, 0xfb923c, 0.8);
-      // Cola de plumas
-      for (let i = 0; i < 5; i++) {
-        add(new THREE.ConeGeometry(0.12, 0.3, 8), mat(0xf97316, { ei: 0.8 }), [0, -0.1 - i * 0.15, -0.5 - i * 0.15], [0.4, 0, 0]);
-      }
+      for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.12, 0.3, 8), mat(0xf97316, { ei: 0.8 }), [0, -0.1 - i * 0.15, -0.5 - i * 0.15], [0.4, 0, 0]);
       halo(1.08, 0xf97316);
-      eyes(0.2, 0.64, 0.22, 1.1, 0xfef08a);
+      eyes(0.54, 0.5, 0.18, 0.9, 0xfef08a);
     },
-    celestialcapy: () => {
-      // Capybara Celestial: capibara dorado radiante con alas de ángel blancas, corona celestial y doble aureola
-      add(new THREE.DodecahedronGeometry(0.76), mat());
-      ears(0.68, false, 0xfef08a);
-      crown(0.88);
+celestialcapy: () => {
+      add(new THREE.CapsuleGeometry(0.5, 0.52, 8, 16), mat(0xfacc15, { ei: 0.5, m: 0.5, r: 0.3 }), [0, -0.08, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.42, 14, 12), mat(0xfde047, { ei: 0.5, m: 0.5 }), [0, 0.34, 0.16]);
+      ears(0.66, false, 0xeab308);
+      snout(-0.26, 0.58, 0xfde047, 0.42);
+      eyes(0.34, 0.5, 0.16, 0.8, 0x7c2d12);
+      add(new THREE.BoxGeometry(0.16, 0.05, 0.09), mat(0xf97316, { ei: 0.6 }), [0.02, 0.76, 0.04]);
+      add(new THREE.BoxGeometry(0.09, 0.04, 0.05), mat(0x22c55e), [0.09, 0.84, 0.05], [0, 0, -0.3]);
       wings(0.18, 0xfef9c3, 0.75);
-      // Alas de ángel adicionales
-      wings(0.1, 0xfef9c3, 0.55);
+      wings(0.08, 0xfef9c3, 0.5);
+      crown(0.86);
       halo(1.16, 0xfef08a);
-      // Segunda aureola
       halo(1.35, 0xfef9c3);
-      eyes(0.2, 0.68);
-      feet(0xca8a04);
+      feet(0xca8a04, -0.6);
     },
-    diamondgolem: () => {
-      // Golem de Diamante: torso robusto cristalino cian facetado, hombreras y brazos grandes flotantes, corona de cristal
-      add(new THREE.BoxGeometry(1.05, 1.05, 1.05), mat());
-      [-0.75, 0.75].forEach(x => add(new THREE.BoxGeometry(0.34, 0.85, 0.34), mat(0x67e8f9), [x, -0.05, 0]));
-      // Brazos flotantes
-      [-0.95, 0.95].forEach(x => add(new THREE.BoxGeometry(0.28, 0.7, 0.28), mat(0x22d3ee), [x, -0.2, 0.2]));
+diamondgolem: () => {
+      add(new THREE.BoxGeometry(1.05, 1.05, 1.05), mat(0x67e8f9, { emissive: 0x22d3ee, ei: 0.7, r: 0.1 }));
+      [-0.75, 0.75].forEach(x => add(new THREE.BoxGeometry(0.34, 0.85, 0.34), mat(0x22d3ee, { ei: 0.8 }), [x, -0.05, 0]));
+      [-0.95, 0.95].forEach(x => add(new THREE.BoxGeometry(0.28, 0.7, 0.28), mat(0x0ea5e9, { ei: 0.9 }), [x, -0.2, 0.2]));
+      add(new THREE.OctahedronGeometry(0.18), mat(0xffffff, { ei: 1.4 }), [0, 0.1, 0.54]);
       crown(0.74);
       halo(1.05, 0x22d3ee);
       eyes(0.22, 0.56, 0.24, 1.1, 0xffffff);
-      feet(0x0e7490);
+      feet(0x0e7490, -0.6);
     },
-    cyberunicorn: () => {
-      // Unicornio Cyber: cabeza equina magenta con crin neón, cuerno espiral luminoso cian, visor futurista y alas cyber
-      add(new THREE.ConeGeometry(0.7, 1.35, 18), mat());
-      // Crin neón
-      for (let i = 0; i < 6; i++) {
-        add(new THREE.CylinderGeometry(0.05, 0.03, 0.5, 6), mat(0xe879f9, { ei: 1 }), [-0.38, 0.3 + i * 0.15, 0.1], [0.3, 0, 0]);
-      }
-      // Cuerno espiral
-      add(new THREE.ConeGeometry(0.11, 0.68, 10), mat(0x00f0ff, { ei: 1 }), [0, 0.92, 0.28], [0.35, 0, 0]);
-      visor(0.2, 0.56, 0xf0abfc);
-      wings(0.14, 0xe879f9, 0.68);
-      feet(0x701a75);
+cyberunicorn: () => {
+      add(new THREE.CapsuleGeometry(0.4, 0.6, 8, 14), mat(0xf0abfc, { ei: 0.6 }), [0, -0.25, -0.1], [Math.PI / 2.1, 0, 0]);
+      add(new THREE.SphereGeometry(0.4, 14, 12), mat(0xf472b6, { ei: 0.7 }), [0, 0.4, 0.24]);
+      add(new THREE.ConeGeometry(0.2, 0.34, 4), mat(0xf472b6), [0, 0.28, 0.5], [Math.PI / 2, 0, 0], [1, 1, 0.8]);
+      for (let i = 0; i < 6; i++) add(new THREE.CylinderGeometry(0.05, 0.03, 0.5, 6), mat(0xe879f9, { ei: 1 }), [-0.36 + (i % 3) * 0.05, 0.52 + i * 0.12, 0.12 - (i % 2) * 0.1], [0.3, 0, (i % 2 ? 0.3 : -0.3)]);
+      add(new THREE.ConeGeometry(0.11, 0.68, 10), mat(0x00f0ff, { ei: 1 }), [0, 0.82, 0.2], [0.35, 0, 0]);
+      visor(0.5, 0.5, 0xf0abfc);
+      wings(0.1, 0xe879f9, 0.68);
+      add(new THREE.ConeGeometry(0.1, 0.55, 8), mat(0xe879f9, { ei: 0.9 }), [0, -0.1, -0.72], [-Math.PI / 2.4, 0, 0]);
+      feet(0x701a75, -0.62);
     },
-    capyemperor: () => {
-      // Emperador Capibara: capibara gigante dorado con manto imperial púrpura/oro, cetro real, corona y alas doradas
-      add(new THREE.DodecahedronGeometry(0.8), mat());
-      ears(0.7, false, 0xfef08a);
-      crown(0.92);
-      // Manto imperial
-      add(new THREE.ConeGeometry(0.7, 1.1, 12), mat(0x7e22ce, { ei: 0.4 }), [0, 0.2, -0.1]);
+capyemperor: () => {
+      add(new THREE.CapsuleGeometry(0.52, 0.55, 8, 16), mat(0xd97706, { ei: 0.4, m: 0.4 }), [0, -0.08, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.44, 14, 12), mat(0xb45309, { ei: 0.4, m: 0.4 }), [0, 0.36, 0.16]);
+      ears(0.68, false, 0x92400e);
+      snout(-0.24, 0.6, 0x92400e, 0.42);
+      add(new THREE.ConeGeometry(0.74, 1.15, 12), mat(0x7e22ce, { ei: 0.5 }), [0, -0.05, -0.32]);
+      add(new THREE.TorusGeometry(0.5, 0.06, 8, 20), mat(0xfacc15, { ei: 0.8 }), [0, 0.62, -0.18], [1.2, 0, 0]);
+      crown(0.9);
       wings(0.2, 0xfacc15, 0.82);
-      halo(1.2, 0xffffff);
-      // Cetro real
-      add(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 8), mat(0xfacc15, { ei: 0.8 }), [-0.8, -0.1, 0], [0, 0, -0.4]);
-      add(new THREE.SphereGeometry(0.18, 10, 10), mat(0xf472b6, { ei: 1 }), [-0.8, 0.4, 0]);
-      eyes(0.22, 0.7, 0.22, 1.1, 0xef4444);
-            feet(0x854d0e);
+      add(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 8), mat(0xfacc15, { ei: 0.8 }), [-0.82, -0.1, 0.05], [0, 0, -0.35]);
+      add(new THREE.OctahedronGeometry(0.14), mat(0xf472b6, { ei: 1 }), [-0.97, 0.34, 0.05]);
+      eyes(0.36, 0.52, 0.16, 0.8, 0x1c1917);
+      feet(0x854d0e, -0.6);
     },
 
-    stellardragon: () => {
+stellardragon: () => {
       add(new THREE.TorusKnotGeometry(0.48, 0.2, 48, 10), mat(0x7e22ce, { emissive: 0xc084fc, ei: 1 }));
-      horns(0.78, 0xf0abfc); wings(0.18, 0xc084fc, 0.82); visor(0.16, 0.56, 0xfef08a);
+      add(new THREE.SphereGeometry(0.36, 14, 12), mat(0x9333ea, { ei: 0.9 }), [0, 0.4, 0.3]);
+      snout(0.3, 0.58, 0xc084fc, 0.32);
+      horns(0.68, 0xf0abfc);
+      wings(0.18, 0xc084fc, 0.82);
+      visor(0.48, 0.56, 0xfef08a);
       for (let i = 0; i < 5; i++) add(new THREE.OctahedronGeometry(0.1), mat(0xffffff, { ei: 1.2 }), [(i - 2) * 0.34, 0.72 + (i % 2) * 0.18, -0.15]);
-      halo(1.12, 0xe9d5ff); add(new THREE.ConeGeometry(0.12, 0.56, 8), mat(0xc084fc), [0, -0.58, -0.58], [1.1, 0, 0]);
+      halo(1.12, 0xe9d5ff);
+      add(new THREE.ConeGeometry(0.12, 0.56, 8), mat(0xc084fc, { ei: 0.8 }), [0, -0.58, -0.58], [1.1, 0, 0]);
     },
-    mechagolem: () => {
-      add(new THREE.BoxGeometry(1.08, 1.12, 0.82), mat(0x334155));
-      [-0.76, 0.76].forEach(x => add(new THREE.BoxGeometry(0.38, 0.78, 0.48), mat(0x64748b), [x, 0.05, 0]));
-      add(new THREE.BoxGeometry(0.78, 0.34, 0.2), mat(0x0f172a), [0, 0.35, 0.48]); visor(0.34, 0.6, 0x38bdf8);
-      add(new THREE.CylinderGeometry(0.2, 0.2, 0.18, 12), mat(0x22d3ee), [0, -0.3, 0.5], [Math.PI / 2, 0, 0]);
-      feet(0x1e293b); add(new THREE.TorusGeometry(0.62, 0.04, 8, 24), mat(0x38bdf8), [0, 0, -0.55], [0.7, 0, 0]);
+mechagolem: () => {
+      add(new THREE.BoxGeometry(1.08, 1.12, 0.82), mat(0x334155, { m: 0.7, r: 0.3 }));
+      [-0.76, 0.76].forEach(x => add(new THREE.BoxGeometry(0.38, 0.78, 0.48), mat(0x64748b, { m: 0.7 }), [x, 0.05, 0]));
+      add(new THREE.BoxGeometry(0.78, 0.34, 0.2), mat(0x0f172a), [0, 0.35, 0.48]);
+      visor(0.34, 0.6, 0x38bdf8);
+      add(new THREE.CylinderGeometry(0.2, 0.2, 0.18, 12), mat(0x22d3ee, { ei: 1 }), [0, -0.3, 0.5], [Math.PI / 2, 0, 0]);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), mat(0xef4444, { ei: 1.5 }), [0.3, 0.72, 0.1]);
+      add(new THREE.SphereGeometry(0.05, 8, 8), mat(0xef4444, { ei: 1.5 }), [0.3, 0.94, 0.1]);
+      feet(0x1e293b, -0.62);
+      add(new THREE.TorusGeometry(0.62, 0.04, 8, 24), mat(0x38bdf8, { ei: 1 }), [0, 0, -0.55], [0.7, 0, 0]);
     },
-    shadowemperor: () => {
+shadowemperor: () => {
       add(new THREE.ConeGeometry(0.82, 1.42, 8), mat(0x1e1b4b, { emissive: 0xa855f7, ei: 0.9 }), [0, -0.05, 0]);
       add(new THREE.SphereGeometry(0.46, 14, 12), mat(0x312e81), [0, 0.3, 0.18]);
-      crown(0.86); wings(0.2, 0x4c1d95, 0.88); visor(0.23, 0.58, 0xe9d5ff);
+      crown(0.86);
+      wings(0.2, 0x4c1d95, 0.88);
+      visor(0.23, 0.58, 0xe9d5ff);
       add(new THREE.TorusGeometry(1.02, 0.05, 8, 28), new THREE.MeshBasicMaterial({ color: 0xa855f7 }), [0, 0, 0], [Math.PI / 2, 0, 0]);
-      add(new THREE.BoxGeometry(0.12, 0.8, 0.12), mat(0xc084fc), [0.9, -0.15, 0.2], [0, 0, -0.25]);
+      add(new THREE.BoxGeometry(0.12, 0.8, 0.12), mat(0xc084fc, { ei: 0.8 }), [0.9, -0.15, 0.2], [0, 0, -0.25]);
+      add(new THREE.OctahedronGeometry(0.16), mat(0xa855f7, { ei: 1.2 }), [1.0, 0.34, 0.2]);
     },
 
     // ========== MÍTICOS ==========
-    abyssalkraken: () => {
-      // Kraken Abisal: cabeza abisal carmesí con ojos brillantes, corona de espinas y 8 tentáculos largos ondulados
-      add(new THREE.OctahedronGeometry(0.8), mat());
+abyssalkraken: () => {
+      add(new THREE.OctahedronGeometry(0.8), mat(0x881337, { emissive: 0xf43f5e, ei: 0.8 }));
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
         const curve = new THREE.CatmullRomCurve3([
@@ -638,108 +686,106 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
           new THREE.Vector3(Math.cos(a) * 1.2, -1.5, Math.sin(a) * 1.2)
         ]);
         add(new THREE.TubeGeometry(curve, 12, 0.11, 6, false), mat(0xbe123c));
+        for (let j = 1; j <= 2; j++) add(new THREE.SphereGeometry(0.05, 6, 6), mat(0xfda4af), [Math.cos(a) * (0.6 + j * 0.3), -0.6 - j * 0.5, Math.sin(a) * (0.6 + j * 0.3)]);
       }
-      // Corona de espinas
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        add(new THREE.ConeGeometry(0.08, 0.35, 6), mat(0xbe123c), [Math.cos(a) * 0.45, 0.85, Math.sin(a) * 0.45], [0, 0, a]);
+        add(new THREE.ConeGeometry(0.08, 0.35, 6), mat(0xbe123c, { ei: 0.7 }), [Math.cos(a) * 0.45, 0.85, Math.sin(a) * 0.45], [0, 0, a]);
       }
+      add(new THREE.ConeGeometry(0.16, 0.22, 8), mat(0x1c1917), [0, -0.32, 0.5], [Math.PI / 2, 0, 0]);
       horns(0.88, 0xfda4af);
-      halo(1.12, 0xf43f5e);
       eyes(0.2, 0.68, 0.24, 1.15, 0xfef08a);
     },
-    timetitan: () => {
-      // Titán del Tiempo: estructura con reloj de arena dorado brillante en el centro, anillos horarios giratorios y corona temporal
-      add(new THREE.TorusKnotGeometry(0.55, 0.18, 64, 12), mat());
-      // Reloj de arena
+timetitan: () => {
+      add(new THREE.TorusKnotGeometry(0.55, 0.18, 64, 12), mat(0x92400e, { emissive: 0xfbbf24, ei: 0.9 }));
       add(new THREE.ConeGeometry(0.35, 0.5, 16), mat(0xfacc15, { ei: 1 }), [0, 0.45, 0]);
       add(new THREE.ConeGeometry(0.35, 0.5, 16), mat(0xfacc15, { ei: 1 }), [0, -0.45, 0], [Math.PI, 0, 0]);
       add(new THREE.CylinderGeometry(0.08, 0.08, 0.2, 16), mat(0xfef08a), [0, 0, 0]);
-      // Anillos horarios
+      add(new THREE.CircleGeometry(0.3, 20), mat(0xfffbeb, { ei: 0.8 }), [0, 0.05, 0.56]);
+      add(new THREE.BoxGeometry(0.04, 0.2, 0.02), mat(0x1c1917), [0, 0.12, 0.58], [0, 0, 0.3]);
+      add(new THREE.BoxGeometry(0.04, 0.16, 0.02), mat(0x1c1917), [0.07, 0.03, 0.58], [0, 0, -1.0]);
       add(new THREE.TorusGeometry(0.95, 0.04, 8, 32), new THREE.MeshBasicMaterial({ color: 0xfef08a }), [0, 0, 0], [0.4, 0.3, 0]);
       add(new THREE.TorusGeometry(0.95, 0.04, 8, 32), new THREE.MeshBasicMaterial({ color: 0xfacc15 }), [0, 0, 0], [-0.4, 0.3, 0]);
       crown(0.86);
       visor(0.18, 0.64, 0xfef08a);
     },
-    cosmicphoenix: () => {
-      // Fénix Cósmico: fénix estelar con alas de nebulosa carmesí/azul, aureola cósmica y plumas luminosas
-      add(new THREE.DodecahedronGeometry(0.82), mat());
+cosmicphoenix: () => {
+      add(new THREE.DodecahedronGeometry(0.82), mat(0x86198f, { emissive: 0xf43f5e, ei: 0.9 }));
+      add(new THREE.SphereGeometry(0.4, 14, 12), mat(0xe879f9, { ei: 0.9 }), [0, 0.44, 0.18]);
+      beak(0.4, 0.54, 0xfef08a);
       crown(0.92);
       wings(0.2, 0xf43f5e, 0.92);
-      // Alas de nebulosa secundarias
       wings(0.12, 0x38bdf8, 0.68);
+      for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.1, 0.45, 6), mat(0x38bdf8, { ei: 0.9 }), [(i - 1.5) * 0.2, -0.2 - i * 0.12, -0.55 - i * 0.1], [0.5, 0, 0]);
       halo(1.22, 0x38bdf8);
-      // Partículas estelares
-      for (let i = 0; i < 10; i++) {
-        add(new THREE.SphereGeometry(0.06, 8, 8), mat(0xffffff, { ei: 1 }), [(Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5, (Math.random() - 0.5) * 1.5]);
-      }
-      eyes(0.22, 0.72, 0.24, 1.15, 0x38bdf8);
+      for (let i = 0; i < 8; i++) add(new THREE.SphereGeometry(0.06, 8, 8), mat(0xffffff, { ei: 1 }), [Math.cos(i * 0.9) * 0.9, Math.sin(i * 1.3) * 0.8, Math.sin(i * 0.9) * 0.7]);
+      eyes(0.52, 0.46, 0.18, 0.9, 0x38bdf8);
     },
-    voiddragon: () => {
-      // Dragón del Vacío: dragón oscuro con grietas de energía carmesí, cuatro alas, cuernos largos y anillo del vacío
+voiddragon: () => {
       add(new THREE.TorusKnotGeometry(0.56, 0.19, 64, 12), mat(0x1e1b4b, { emissive: 0xf43f5e, ei: 1.1 }));
-      horns(0.9, 0xf43f5e);
-      // Cuatro alas
+      add(new THREE.SphereGeometry(0.42, 14, 12), mat(0x312e81, { emissive: 0xf43f5e, ei: 0.7 }), [0, 0.44, 0.28]);
+      snout(0.32, 0.6, 0x4c1d95, 0.36);
+      add(new THREE.BoxGeometry(0.1, 0.16, 0.04), mat(0xffffff), [0.12, 0.14, 0.76]);
+      add(new THREE.BoxGeometry(0.1, 0.16, 0.04), mat(0xffffff), [-0.12, 0.14, 0.76]);
+      horns(0.78, 0xf43f5e);
       wings(0.2, 0x4c1d95, 0.95);
       wings(0.12, 0xf43f5e, 0.7);
       halo(1.2, 0xf43f5e);
-      // Anillo del vacío
       add(new THREE.TorusGeometry(1.15, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: 0xf43f5e }), [0, 0, 0], [Math.PI / 2, 0, 0]);
-      eyes(0.2, 0.66, 0.24, 1.2, 0xf43f5e);
+      eyes(0.56, 0.56, 0.18, 0.95, 0xf43f5e);
     },
 
-    chronoleviathan: () => {
+chronoleviathan: () => {
       add(new THREE.CapsuleGeometry(0.54, 1.2, 8, 16), mat(0x881337), [0, -0.05, 0], [Math.PI / 2, 0, 0]);
       add(new THREE.ConeGeometry(0.52, 0.8, 8), mat(0xfb7185), [0, 0.02, 0.98], [Math.PI / 2, 0, 0]);
-      [-0.6, 0.6].forEach(x => add(new THREE.BoxGeometry(0.65, 0.12, 0.42), mat(0xf43f5e), [x, 0.1, -0.1], [0, 0, x < 0 ? 0.4 : -0.4]));
-      horns(0.72, 0xfda4af); eyes(0.22, 0.72, 0.2, 1, 0xfef08a);
-      add(new THREE.TorusGeometry(0.88, 0.045, 8, 28), mat(0xfbbf24), [0, 0, 0], [0.5, 0.4, 0]);
-      add(new THREE.ConeGeometry(0.2, 0.7, 8), mat(0xbe123c), [0, -0.48, -0.92], [1.2, 0, 0]);
+      add(new THREE.CircleGeometry(0.2, 16), mat(0xfff1f2, { ei: 0.9 }), [0, 0.24, 1.2]);
+      add(new THREE.BoxGeometry(0.03, 0.14, 0.02), mat(0x1c1917), [0, 0.3, 1.22], [0, 0, 0.4]);
+      add(new THREE.BoxGeometry(0.03, 0.1, 0.02), mat(0x1c1917), [0.06, 0.22, 1.22], [0, 0, -1.1]);
+      [-0.6, 0.6].forEach(x => add(new THREE.BoxGeometry(0.65, 0.12, 0.42), mat(0xf43f5e, { ei: 0.8 }), [x, 0.1, -0.1], [0, 0, x < 0 ? 0.4 : -0.4]));
+      horns(0.72, 0xfda4af);
+      eyes(0.26, 1.02, 0.2, 0.9, 0xfef08a);
+      add(new THREE.TorusGeometry(0.88, 0.045, 8, 28), mat(0xfbbf24, { ei: 0.7 }), [0, 0, 0], [0.5, 0.4, 0]);
+      add(new THREE.ConeGeometry(0.2, 0.7, 8), mat(0xbe123c, { ei: 0.7 }), [0, -0.48, -0.92], [1.2, 0, 0]);
     },
-    solarseraph: () => {
+solarseraph: () => {
       add(new THREE.SphereGeometry(0.58, 16, 14), mat(0xffedd5, { emissive: 0xfb923c, ei: 1 }));
-      wings(0.2, 0xfbbf24, 0.92); wings(0.12, 0xffedd5, 0.68); halo(1.12, 0xfef08a);
+      wings(0.2, 0xfbbf24, 0.92);
+      wings(0.12, 0xffedd5, 0.68);
+      wings(0.05, 0xffffff, 0.5);
+      halo(1.12, 0xfef08a);
       add(new THREE.SphereGeometry(0.18, 10, 10), mat(0xffffff, { ei: 1.3 }), [0, 0.02, 0.58]);
-      add(new THREE.ConeGeometry(0.13, 0.4, 8), mat(0xf97316), [0, 0.78, 0]);
-      for (let i = 0; i < 8; i++) add(new THREE.ConeGeometry(0.08, 0.34, 6), mat(0xfacc15, { ei: 1 }), [Math.cos(i * Math.PI / 4) * 0.78, Math.sin(i * Math.PI / 4) * 0.78, 0]);
+      add(new THREE.ConeGeometry(0.13, 0.4, 8), mat(0xf97316, { ei: 0.8 }), [0, 0.78, 0]);
+      for (let i = 0; i < 8; i++) add(new THREE.ConeGeometry(0.08, 0.34, 6), mat(0xfacc15, { ei: 1 }), [Math.cos(i * Math.PI / 4) * 0.78, Math.sin(i * Math.PI / 4) * 0.78, 0], [0, 0, i * Math.PI / 4 + Math.PI]);
+      for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.06, 0.26, 5), mat(0xfde68a, { ei: 0.9 }), [(i - 2) * 0.24, -0.55 - (i % 2) * 0.1, 0.1], [Math.PI, 0, 0]);
       eyes(0.16, 0.54, 0.2, 0.7);
     },
 
     // ========== SECRETOS ==========
-    matrixcat: () => {
-      // Gato Matrix Glitch: gato negro cibernético con bordes neón cian, visor con código verde Matrix, orejas digitales y partículas/cubos glitch flotando
+matrixcat: () => {
       add(new THREE.BoxGeometry(1.02, 1.02, 1.02), mat(0x020617, { emissive: 0x00f0ff, ei: 1.25 }));
       ears(0.76, true, 0x00f0ff);
       visor(0.2, 0.56, 0x22c55e);
-      // Código Matrix en el visor
-      for (let i = 0; i < 5; i++) {
-        add(new THREE.BoxGeometry(0.25, 0.04, 0.02), new THREE.MeshBasicMaterial({ color: 0x22c55e }), [0, 0.22 + i * 0.06, 0.65]);
-      }
-      // Partículas glitch
-      for (let i = 0; i < 6; i++) {
-        add(new THREE.BoxGeometry(0.08, 0.08, 0.08), mat(0x00f0ff, { ei: 1.5 }), [(Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2], [Math.random(), Math.random(), Math.random()]);
-      }
+      for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(0.25, 0.04, 0.02), new THREE.MeshBasicMaterial({ color: 0x22c55e }), [0, 0.22 + i * 0.06, 0.65]);
+      for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.1, 0.1, 0.1), mat(0x00f0ff, { ei: 1.5 }), [0, -0.2 - i * 0.2, -0.65], [0, 0, i * 0.5]);
+      for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(0.08, 0.08, 0.08), mat(0x00f0ff, { ei: 1.5 }), [(Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2], [Math.random(), Math.random(), Math.random()]);
       feet(0x00f0ff);
     },
-    omnicapy: () => {
-      // Rey Capibara Omnipotente: capibara divino cian/oro con 4 alas celestiales, tridente flotante a un lado, corona suprema y anillos de poder
-      add(new THREE.SphereGeometry(0.82, 22, 20), mat());
-      ears(0.72, false, 0x00f0ff);
+omnicapy: () => {
+      add(new THREE.SphereGeometry(0.82, 22, 20), mat(0x67e8f9, { ei: 0.7, m: 0.3 }));
+      add(new THREE.SphereGeometry(0.3, 12, 10), mat(0xa5f3fc, { ei: 0.8 }), [0, -0.05, 0.72], [0, 0, 0], [1, 0.75, 0.9]);
+      ears(0.72, false, 0x22d3ee);
       crown(0.96);
-      // 4 alas celestiales
       wings(0.22, 0x00f0ff, 1.0);
       wings(0.14, 0xfef08a, 0.7);
       halo(1.26, 0xfef08a);
-      // Anillos de poder
       add(new THREE.TorusGeometry(1.05, 0.045, 8, 32), new THREE.MeshBasicMaterial({ color: 0x00f0ff }), [0, 0, 0], [Math.PI / 3, 0, 0]);
       add(new THREE.TorusGeometry(1.05, 0.045, 8, 32), new THREE.MeshBasicMaterial({ color: 0xfef08a }), [0, 0, 0], [-Math.PI / 3, 0, 0]);
-      // Tridente flotante
       add(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 8), mat(0x00f0ff, { ei: 1 }), [1.1, 0.2, 0], [0, 0, 0.3]);
       add(new THREE.BoxGeometry(0.4, 0.06, 0.06), mat(0x00f0ff, { ei: 1 }), [1.1, 0.8, 0], [0, 0, 0.3]);
       add(new THREE.BoxGeometry(0.4, 0.06, 0.06), mat(0x00f0ff, { ei: 1 }), [1.1, 0.6, 0], [0, 0, 0.3]);
       add(new THREE.BoxGeometry(0.4, 0.06, 0.06), mat(0x00f0ff, { ei: 1 }), [1.1, 0.4, 0], [0, 0, 0.3]);
-      eyes(0.22, 0.76, 0.24, 1.2, 0xfef08a);
-      feet(0x00f0ff);
+      eyes(0.24, 0.78, 0.22, 1.1, 0xfef08a);
+      feet(0x22d3ee);
     },
     orbcreator: () => {
       // El Creador de Orbes: entidad cósmica oscura con un gran ojo central brillante, 3 anillos orbitales inclinados con mini-orbes de colores girando alrededor, alas divinas y corona suprema
@@ -773,188 +819,213 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
     },
 
     // ========== NUEVOS COMUNES ==========
-    oldshoe: () => {
-      // Zapato Viejo: zapato marrón gastado con suela desgastada, cordones sueltos y un agujero
+oldshoe: () => {
       add(new THREE.BoxGeometry(1.0, 0.34, 0.6), mat(0x92400e), [0, -0.26, 0.05]);
       add(new THREE.SphereGeometry(0.34, 12, 10), mat(0xa16207), [0.32, -0.18, 0.05], [0, 0, 0], [1, 0.7, 1]);
       add(new THREE.BoxGeometry(1.04, 0.12, 0.64), mat(0x57534e), [0, -0.44, 0.05]);
       for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.3, 0.05, 0.05), mat(0xe5e7eb), [-0.1 + i * 0.12, -0.04 + i * 0.06, 0.32]);
-      add(new THREE.SphereGeometry(0.1, 8, 8), mat(0x1c1917), [0.2, -0.16, 0.3]);
-      eyes(0.12, 0.3, 0.18, 0.7);
+      add(new THREE.TorusGeometry(0.09, 0.03, 6, 12), mat(0xe5e7eb), [-0.28, 0.02, 0.34]);
+      add(new THREE.SphereGeometry(0.12, 10, 8), mat(0x1c1917), [0.3, -0.1, 0.28], [0, 0, 0], [1, 0.7, 1]);
+      add(new THREE.BoxGeometry(0.16, 0.16, 0.02), mat(0x38bdf8), [-0.3, -0.2, 0.33], [0, 0, 0.5]);
+      eyes(0.02, 0.44, 0.18, 0.7);
       feet(0x44403c, -0.5);
     },
-    crushedcan: () => {
-      // Lata Aplastada: cilindro metálico aplastado con abolladuras y tapa desprendida
+crushedcan: () => {
       add(new THREE.CylinderGeometry(0.4, 0.44, 0.9, 14), mat(0x9ca3af), [0, 0, 0], [0, 0, 0.12], [1, 0.82, 1]);
       add(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14), mat(0x6b7280), [0, 0.42, 0]);
       add(new THREE.SphereGeometry(0.12, 8, 8), mat(0x4b5563), [-0.2, 0.1, 0.36]);
       add(new THREE.SphereGeometry(0.1, 8, 8), mat(0x4b5563), [0.24, -0.12, 0.34]);
+      add(new THREE.SphereGeometry(0.08, 8, 8), mat(0x4b5563), [0.05, 0.3, 0.38]);
       add(new THREE.BoxGeometry(0.5, 0.16, 0.06), mat(0xef4444), [0, 0.06, 0.42]);
+      add(new THREE.TorusGeometry(0.1, 0.025, 6, 12), mat(0xe5e7eb), [0.12, 0.4, 0.3], [1.2, 0, 0]);
       eyes(0.16, 0.4, 0.2, 0.9);
       feet(0x374151, -0.5);
     },
-    dirtySock: () => {
-      // Calcetín Perdido: calcetín blanco roto con manchas, doblado en L y agujero en el talón
+dirtySock: () => {
       add(new THREE.CylinderGeometry(0.26, 0.28, 0.9, 12), mat(0xe5e7eb), [0, 0.18, 0]);
       add(new THREE.SphereGeometry(0.3, 12, 10), mat(0xe5e7eb), [0, -0.28, 0.14], [0, 0, 0], [1, 0.8, 1.2]);
       add(new THREE.CylinderGeometry(0.28, 0.26, 0.2, 12), mat(0xd1d5db), [0, 0.6, 0]);
       add(new THREE.SphereGeometry(0.08, 8, 8), mat(0x9ca3af), [0.1, -0.05, 0.3]);
       add(new THREE.SphereGeometry(0.06, 8, 8), mat(0x9ca3af), [-0.14, 0.2, 0.26]);
+      add(new THREE.BoxGeometry(0.18, 0.18, 0.02), mat(0x84cc16), [0.12, 0.4, 0.28], [0, 0, 0.3]);
+      for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.08 + i * 0.03, 0.015, 6, 12), new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.5 - i * 0.12 }), [0, 0.9 + i * 0.12, 0], [Math.PI / 2, 0, 0]);
       eyes(0.24, 0.26, 0.14, 0.7);
       feet(0xd1d5db, -0.5);
     },
-    boringrock: () => {
-      // Piedra Aburrida: roca gris lisa con cara de aburrimiento (ojos entrecerrados) y una mosca
+boringrock: () => {
       add(new THREE.DodecahedronGeometry(0.66, 0), mat(0x6b7280), [0, 0, 0], [0.3, 0.5, 0.1], [1.1, 0.9, 1]);
       const bored = new THREE.MeshBasicMaterial({ color: 0x1f2937 });
       [-0.2, 0.2].forEach(x => add(new THREE.BoxGeometry(0.16, 0.03, 0.02), bored, [x, 0.1, 0.56]));
       add(new THREE.BoxGeometry(0.24, 0.03, 0.02), bored, [0, -0.14, 0.58]);
+      for (let i = 0; i < 3; i++) add(new THREE.ConeGeometry(0.05, 0.16, 5), mat(0x4d7c0f), [0.2 + i * 0.1, 0.52 + (i % 2) * 0.06, -0.1], [-0.4, 0, (i - 1) * 0.3]);
       add(new THREE.SphereGeometry(0.05, 6, 6), mat(0x111827), [0.5, 0.5, 0.2]);
+      add(new THREE.SphereGeometry(0.05, 6, 6), mat(0x111827), [0.58, 0.58, 0.3]);
       feet(0x4b5563, -0.5);
     },
 
     // ========== NUEVOS NO COMUNES ==========
-    brokenumbrella: () => {
-      // Paraguas Roto: cúpula deformada con varillas salientes y mango torcido
+brokenumbrella: () => {
       add(new THREE.SphereGeometry(0.72, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x0ea5e9), [0, 0.3, 0]);
       add(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), mat(0x475569), [0, -0.2, 0]);
       add(new THREE.CylinderGeometry(0.05, 0.05, 0.4, 8), mat(0x475569), [0.12, -0.75, 0], [0, 0, 0.6]);
-      for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), mat(0x94a3b8), [(i - 1) * 0.3, 0.5, 0.2], [0.4, 0, (i - 1) * 0.4]);
-      eyes(0.12, 0.4, 0.2, 0.85);
+      for (let i = 0; i < 4; i++) add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), mat(0x94a3b8), [(i - 1) * 0.3, 0.5, 0.2], [0.4, 0, (i - 1) * 0.4 + 0.3]);
+      for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.75 }), [-0.7 + i * 0.45, -0.5 - (i % 2) * 0.25, 0.5]);
+      eyes(0.02, 0.42, 0.2, 0.85);
       feet(0x334155, -0.55);
     },
-    burnttoast: () => {
-      // Tostada Quemada: rebanada carbonizada negra con humo gris y ojos tristes
+burnttoast: () => {
       add(new THREE.BoxGeometry(0.96, 1.0, 0.34), mat(0x1c1917), [0, 0, 0]);
       add(new THREE.BoxGeometry(1.0, 1.04, 0.05), mat(0x0a0a0a), [0, 0, 0.19]);
+      add(new THREE.SphereGeometry(0.14, 8, 8), mat(0x292524), [0.24, 0.32, 0.2]);
+      add(new THREE.SphereGeometry(0.1, 8, 8), mat(0x292524), [-0.26, -0.14, 0.2]);
       for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.1 + i * 0.03, 8, 8), new THREE.MeshBasicMaterial({ color: 0x9ca3af, transparent: true, opacity: 0.5 - i * 0.12 }), [0.1 * (i - 1), 0.7 + i * 0.2, 0]);
       eyes(0.18, 0.24, 0.24, 0.9, 0xef4444);
       add(new THREE.BoxGeometry(0.24, 0.04, 0.02), new THREE.MeshBasicMaterial({ color: 0xef4444 }), [0, -0.14, 0.22]);
       feet(0x0a0a0a, -0.5);
     },
-    flatball: () => {
-      // Pelota Ponchada: balón desinflado y aplastado con parche y cara decaída
+flatball: () => {
       add(new THREE.SphereGeometry(0.7, 16, 12), mat(0xcbd5e1), [0, -0.1, 0], [0, 0, 0], [1.15, 0.5, 1.05]);
-      add(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 8), mat(0x475569), [0.2, 0.12, 0.3], [Math.PI / 2, 0, 0]);
+      add(new THREE.BoxGeometry(0.24, 0.14, 0.02), mat(0xdc2626), [0.22, 0.16, 0.36], [0, 0, 0.3]);
       add(new THREE.TorusGeometry(0.2, 0.03, 6, 16), mat(0x1f2937), [-0.1, 0.05, 0.42]);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), mat(0x64748b), [0.62, 0.32, 0.2], [0.7, 0, 0]);
+      for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.6 }), [0.8 + i * 0.1, 0.5 + i * 0.1, 0.2]);
       eyes(0.06, 0.5, 0.22, 0.9, 0x1f2937);
       feet(0x64748b, -0.36);
     },
-    emptymug: () => {
-      // Taza Vacía: taza blanca con asa, interior oscuro vacío y una mosca
+emptymug: () => {
       add(new THREE.CylinderGeometry(0.4, 0.34, 0.7, 16), mat(0xf1f5f9), [0, 0, 0]);
       add(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 16), mat(0x1e293b), [0, 0.34, 0]);
       add(new THREE.TorusGeometry(0.2, 0.07, 8, 16), mat(0xf1f5f9), [0.42, 0.02, 0], [0, Math.PI / 2, 0]);
+      add(new THREE.TorusGeometry(0.14, 0.02, 6, 14, Math.PI * 0.7), mat(0xd6c7a8), [0.05, 0.36, 0.2], [1.4, 0, 0.4]);
+      add(new THREE.BoxGeometry(0.1, 0.22, 0.02), mat(0xfacc15), [0.08, 0.24, 0.3], [0, 0, 0.2]);
+      add(new THREE.TorusGeometry(0.1, 0.015, 6, 14), mat(0x92400e, { ei: 0.2, m: 0.2 }), [0.24, -0.2, 0.33], [1.2, 0, 0.3]);
       add(new THREE.SphereGeometry(0.05, 6, 6), mat(0x111827), [0.5, 0.6, 0.2]);
       eyes(0.16, 0.36, 0.2, 0.85);
       feet(0xcbd5e1, -0.4);
     },
 
     // ========== NUEVOS RAROS ==========
-    rustybucket: () => {
-      // Cubeta Oxidada: cubeta metálica oxidada con asa oxidada y óxido desprendiéndose
+rustybucket: () => {
       add(new THREE.CylinderGeometry(0.44, 0.34, 0.8, 14), mat(0xb45309), [0, 0, 0]);
       add(new THREE.TorusGeometry(0.42, 0.05, 6, 18, Math.PI), mat(0x57534e), [0, 0.42, 0]);
       add(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 14), mat(0x92400e), [0, 0.42, 0]);
       for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.07, 6, 6), mat(0x78350f), [(i - 1.5) * 0.16, -0.1 + (i % 2) * 0.3, 0.34]);
+      add(new THREE.SphereGeometry(0.07, 6, 6), mat(0x78350f), [0.3, -0.32, 0.2]);
+      add(new THREE.ConeGeometry(0.1, 0.34, 6), mat(0xe2e8f0), [0.18, 0.5, 0.1], [0.5, 0, -0.5]);
+      for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.1, 0.02, 0.06), mat(0xf8fafc), [0.14 - i * 0.06, 0.72 + i * 0.12, 0.16]);
       eyes(0.1, 0.4, 0.2, 0.9);
       feet(0x44403c, -0.44);
     },
-    meltedcone: () => {
-      // Helado Derretido: cono de barquillo con bola rosada derritiéndose en gotas
+meltedcone: () => {
       add(new THREE.ConeGeometry(0.34, 0.8, 12), mat(0xd97706), [0, -0.2, 0], [Math.PI, 0, 0]);
       add(new THREE.SphereGeometry(0.4, 14, 12), mat(0xfbcfe8), [0, 0.28, 0]);
+      add(new THREE.SphereGeometry(0.3, 12, 10), mat(0xfff7ed), [0, 0.62, 0]);
+      add(new THREE.SphereGeometry(0.06, 6, 6), mat(0xef4444), [0, 0.88, 0.05]);
       for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.1, 8, 8), mat(0xf9a8d4), [(i - 1.5) * 0.16, -0.05 - (i % 2) * 0.1, 0.3]);
-      add(new THREE.SphereGeometry(0.06, 6, 6), mat(0xef4444), [0.1, 0.62, 0.1]);
-      eyes(0.24, 0.34, 0.2, 0.85);
+      add(new THREE.SphereGeometry(0.08, 8, 8), mat(0xf9a8d4), [0.34, 0.05, 0.18], [0, 0, 0], [1, 1.4, 1]);
+      eyes(0.3, 0.34, 0.2, 0.85);
       feet(0xb45309, -0.55);
     },
-    squarewheel: () => {
-      // Rueda Cuadrada: rueda cuadrada negra con eje y cara mareada
+squarewheel: () => {
       add(new THREE.BoxGeometry(0.9, 0.9, 0.24), mat(0x1f2937), [0, 0, 0], [0, 0, 0.2]);
       add(new THREE.CylinderGeometry(0.12, 0.12, 0.4, 12), mat(0x6b7280), [0, 0, 0], [Math.PI / 2, 0, 0]);
       add(new THREE.TorusGeometry(0.16, 0.04, 6, 14), mat(0x9ca3af), [0, 0, 0.2]);
+      for (let i = 0; i < 8; i++) add(new THREE.BoxGeometry(0.08, 0.05, 0.06), mat(0x111827), [-0.3 + (i % 4) * 0.2, i < 4 ? -0.46 : 0.46, 0.13]);
+      for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.3, 0.03, 0.02), mat(0x94a3b8), [0.55 + i * 0.12, 0.1 + i * 0.14, 0.1], [0, 0, 0.5]);
       eyes(0.1, 0.16, 0.22, 0.85, 0x111827);
       feet(0x111827, -0.5);
     },
-    brokentv: () => {
-      // Tele Sin Señal: televisor viejo con pantalla de estática y antena torcida
+brokentv: () => {
       add(new THREE.BoxGeometry(1.0, 0.82, 0.7), mat(0x475569), [0, 0, 0]);
       add(new THREE.BoxGeometry(0.8, 0.6, 0.06), new THREE.MeshBasicMaterial({ color: 0x0f172a }), [0, 0.04, 0.38]);
       for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(0.7, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: i % 2 ? 0xe2e8f0 : 0x94a3b8 }), [0, -0.2 + i * 0.1, 0.42]);
       add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), mat(0x9ca3af), [0.2, 0.6, 0], [0, 0, 0.5]);
       add(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), mat(0x9ca3af), [-0.2, 0.6, 0], [0, 0, -0.5]);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), mat(0xe2e8f0), [0.62, -0.12, 0.36], [Math.PI / 2, 0, 0]);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), mat(0x94a3b8), [0.62, -0.26, 0.36], [Math.PI / 2, 0, 0]);
+      add(new THREE.BoxGeometry(0.3, 0.18, 0.06), mat(0x1c1917), [0.45, 0.55, 0.3], [0, 0, 0.4]);
+      add(new THREE.CircleGeometry(0.09, 12), mat(0x38bdf8, { ei: 1 }), [0.45, 0.68, 0.35], [-1.2, 0.4, 0]);
+      eyes(0.12, 0.38, 0.2, 0.8);
       feet(0x334155, -0.45);
     },
 
     // ========== NUEVOS ÉPICOS ==========
-    neonphoenix: () => {
-      // Fénix Neón: ave neón cian con alas desplegadas, cresta de fuego y aureola
+neonphoenix: () => {
       add(new THREE.OctahedronGeometry(0.76), mat(0x22d3ee, { emissive: 0x22d3ee, ei: 1 }));
+      add(new THREE.SphereGeometry(0.38, 14, 12), mat(0x67e8f9, { ei: 1 }), [0, 0.44, 0.14]);
+      beak(0.4, 0.48, 0xfef08a);
       wings(0.18, 0x22d3ee, 0.85);
-      horns(0.84, 0xfef08a);
       for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.1, 0.32, 6), mat(0x67e8f9, { ei: 1 }), [(i - 2) * 0.16, 0.5 + (i % 2) * 0.12, -0.1]);
+      for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.09, 0.4, 6), mat(0x38bdf8, { ei: 0.9 }), [(i - 1.5) * 0.18, -0.15 - i * 0.12, -0.5 - i * 0.12], [0.5, 0, 0]);
       halo(1.1, 0x22d3ee);
-      eyes(0.18, 0.6, 0.22, 1.05, 0xfef08a);
-      feet(0x0e7490, -0.5);
+      eyes(0.5, 0.42, 0.16, 0.85, 0xfef08a);
     },
-    crystalhydra: () => {
-      // Hidra de Cristal: cuerpo cristalino con 3 cabezas de dragón facetadas y cristales
+crystalhydra: () => {
       add(new THREE.DodecahedronGeometry(0.7), mat(0x67e8f9, { emissive: 0x22d3ee, ei: 0.9 }));
       for (let h = -1; h <= 1; h++) {
-        add(new THREE.ConeGeometry(0.2, 0.5, 6), mat(0x22d3ee, { ei: 1 }), [h * 0.44, 0.5, 0.1], [0, 0, h * -0.4]);
-        add(new THREE.OctahedronGeometry(0.16), mat(0xffffff, { ei: 1.2 }), [h * 0.6, 0.78, 0.12]);
+        add(new THREE.CylinderGeometry(0.14, 0.2, 0.5, 8), mat(0x0ea5e9, { ei: 0.8 }), [h * 0.44, 0.42, 0.05], [0, 0, h * -0.35]);
+        add(new THREE.ConeGeometry(0.2, 0.5, 6), mat(0x22d3ee, { ei: 1 }), [h * 0.56, 0.78, 0.12], [0, 0, h * -0.4]);
+        add(new THREE.OctahedronGeometry(0.16), mat(0xffffff, { ei: 1.2 }), [h * 0.72, 1.02, 0.14]);
       }
       for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.08, 0.3, 5), mat(0xa5f3fc, { ei: 1 }), [(i - 1.5) * 0.2, 0.2, -0.4], [0.3, 0, 0]);
       wings(0.1, 0x22d3ee, 0.6);
       halo(1.15, 0x67e8f9);
       feet(0x0e7490, -0.5);
     },
-    thunderknight: () => {
-      // Caballero Relámpago: armadura dorada con yelmo, rayos y aureola eléctrica
-      add(new THREE.BoxGeometry(0.86, 1.0, 0.6), mat(0xfde047, { emissive: 0xfacc15, ei: 0.8 }));
-      add(new THREE.SphereGeometry(0.34, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xfacc15), [0, 0.5, 0]);
+thunderknight: () => {
+      add(new THREE.BoxGeometry(0.86, 1.0, 0.6), mat(0xfde047, { emissive: 0xfacc15, ei: 0.8, m: 0.5 }));
+      add(new THREE.SphereGeometry(0.34, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xfacc15, { m: 0.5 }), [0, 0.5, 0]);
       visor(0.16, 0.34, 0xffffff);
       add(new THREE.ConeGeometry(0.1, 0.4, 5), mat(0x38bdf8, { ei: 1.2 }), [0, 0.86, 0]);
+      add(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8), mat(0x92400e), [0.72, -0.1, 0.15], [0, 0, -0.5]);
+      add(new THREE.BoxGeometry(0.4, 0.08, 0.1), mat(0xfbbf24, { ei: 0.8 }), [0.96, -0.55, 0.15]);
+      add(new THREE.ConeGeometry(0.09, 0.5, 4), mat(0xe2e8f0, { m: 0.8 }), [1.1, -0.3, 0.15], [0, 0, Math.PI]);
+      add(new THREE.CircleGeometry(0.32, 16), mat(0xfacc15, { ei: 0.5, m: 0.4 }), [-0.78, -0.15, 0.25], [0, 1.2, 0]);
       for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.06, 0.3, 0.06), mat(0x38bdf8, { ei: 1.2 }), [(i - 1) * 0.5, 0.1, -0.2], [0, 0, (i - 1) * 0.5]);
-      wings(0.2, 0xfde047, 0.7);
       halo(1.18, 0xfef08a);
-      feet(0x92400e, -0.5);
+      feet(0x92400e, -0.55);
     },
 
     // ========== NUEVOS MÍTICOS ==========
-    galaxytitan: () => {
-      // Titán Galáctico: cuerpo cósmico con anillos galácticos, estrellas y aura
+galaxytitan: () => {
       add(new THREE.DodecahedronGeometry(0.82), mat(0x1e1b4b, { emissive: 0xf43f5e, ei: 1 }));
       for (let i = 0; i < 10; i++) add(new THREE.SphereGeometry(0.06, 6, 6), mat(0xffffff, { ei: 1.2 }), [(Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4, (Math.random() - 0.5) * 1.4]);
       add(new THREE.TorusGeometry(1.0, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: 0xf43f5e }), [0, 0, 0], [Math.PI / 2.4, 0, 0]);
       add(new THREE.TorusGeometry(1.0, 0.05, 8, 32), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }), [0, 0, 0], [-Math.PI / 2.4, 0, 0]);
+      add(new THREE.TorusGeometry(0.7, 0.06, 8, 24), mat(0x4c1d95, { ei: 0.9 }), [0, -0.15, 0.45], [1.35, 0, 0]);
       horns(0.9, 0xf43f5e);
       wings(0.2, 0x4c1d95, 0.9);
       halo(1.25, 0xf43f5e);
       eyes(0.2, 0.66, 0.24, 1.15, 0xfef08a);
     },
-    infernooverlord: () => {
-      // Señor del Inframundo: ente de fuego con cuernos, llamas y aura carmesí
-      add(new THREE.ConeGeometry(0.8, 1.4, 8), mat(0x7f1d1d, { emissive: 0xf43f5e, ei: 1 }), [0, -0.05, 0]);
-      horns(0.9, 0xf97316);
-      for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.12, 0.4, 6), mat(0xf97316, { ei: 1.1 }), [Math.cos(i * Math.PI / 3) * 0.5, 0.2 + (i % 2) * 0.2, Math.sin(i * Math.PI / 3) * 0.5]);
-      wings(0.2, 0xdc2626, 0.92);
-      halo(1.2, 0xf97316);
-      visor(0.2, 0.56, 0xfef08a);
-      crown(1.0);
+infernooverlord: () => {
+      add(new THREE.SphereGeometry(0.4, 14, 12), mat(0x7f1d1d, { emissive: 0xef4444, ei: 0.6 }), [0, 0.4, 0.06]);
+      horns(0.66, 0xf97316);
+      add(new THREE.SphereGeometry(0.06, 8, 8), mat(0xfef08a, { ei: 1.5 }), [-0.3, 0.46, 0.36]);
+      add(new THREE.SphereGeometry(0.06, 8, 8), mat(0xfef08a, { ei: 1.5 }), [0.3, 0.46, 0.36]);
+      add(new THREE.BoxGeometry(0.72, 0.66, 0.44), mat(0x111827, { m: 0.3, r: 0.6 }), [0, -0.14, 0.02]);
+      add(new THREE.BoxGeometry(0.26, 0.3, 0.05), mat(0xf8fafc), [0, 0.0, 0.25]);
+      add(new THREE.BoxGeometry(0.1, 0.26, 0.04), mat(0xdc2626), [0, -0.04, 0.27], [0, 0, 0.15]);
+      [-0.26, 0.26].forEach(x => add(new THREE.BoxGeometry(0.2, 0.36, 0.24), mat(0x1e293b), [x, -0.62, 0.05]));
+      [-0.26, 0.26].forEach(x => add(new THREE.BoxGeometry(0.22, 0.1, 0.36), mat(0x0c0a09), [x, -0.8, 0.12]));
+      wings(0.1, 0x450a0a, 0.85);
+      for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.1, 0.3 + (i % 3) * 0.12, 6), mat(0xf97316, { ei: 1.2 }), [Math.cos(i * 1.05) * 0.5, 0.72 + (i % 3) * 0.15, Math.sin(i * 1.05) * 0.4]);
+      eyes(0.44, 0.4, 0.2, 0.85, 0xfef08a);
     },
-    celestialdragon: () => {
-      // Dragón Celestial Supremo: dragón dorado/celeste con 4 alas, dobles aureolas y cristales
+celestialdragon: () => {
       add(new THREE.TorusKnotGeometry(0.54, 0.19, 64, 12), mat(0xfbbf24, { emissive: 0xf43f5e, ei: 1 }));
-      horns(0.9, 0xfef08a);
+      add(new THREE.SphereGeometry(0.42, 14, 12), mat(0xfde047, { ei: 0.8 }), [0, 0.44, 0.3]);
+      snout(0.34, 0.62, 0xfde047, 0.38);
+      add(new THREE.BoxGeometry(0.4, 0.03, 0.05), mat(0xfef08a, { ei: 0.9 }), [0.12, 0.2, 0.85], [0, 0, 0.4]);
+      add(new THREE.BoxGeometry(0.4, 0.03, 0.05), mat(0xfef08a, { ei: 0.9 }), [-0.12, 0.2, 0.85], [0, 0, -0.4]);
+      horns(0.78, 0xfef08a);
       wings(0.2, 0xfbbf24, 0.95);
       wings(0.12, 0x38bdf8, 0.7);
       halo(1.22, 0xfef08a);
       halo(1.4, 0x38bdf8);
       for (let i = 0; i < 5; i++) add(new THREE.OctahedronGeometry(0.1), mat(0xffffff, { ei: 1.2 }), [(i - 2) * 0.34, 0.7 + (i % 2) * 0.16, -0.1]);
-      visor(0.18, 0.6, 0xfef08a);
-      crown(1.02);
+      crown(0.98);
+      eyes(0.54, 0.56, 0.18, 0.9, 0xf43f5e);
     },
 
     // ========== NUEVOS SECRETOS ==========
@@ -978,25 +1049,209 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       halo(1.3, 0xffffff);
       horns(0.84, 0x00f0ff);
     },
-    blueberryblob: () => { add(new THREE.SphereGeometry(0.65, 16, 14), mat(), [0, -0.05, 0], [0, 0, 0], [1, 0.8, 1]); add(new THREE.SphereGeometry(0.2, 10, 8), mat(0x312e81), [0, 0.55, 0]); eyes(0.12, 0.55); feet(0x4338ca); },
-    cheesemouse: () => { add(new THREE.ConeGeometry(0.72, 1.1, 6), mat(), [0, 0, 0], [0, Math.PI / 6, 0]); ears(0.55, false, 0xf472b6); add(new THREE.CylinderGeometry(0.03, 0.06, 0.8, 7), mat(0xf472b6), [0, -0.25, -0.65], [1.2, 0, 0]); eyes(0.12, 0.46); feet(0xfacc15); },
-    sleepycloud: () => { add(new THREE.SphereGeometry(0.48, 12, 10), mat(), [-0.38, 0, 0]); add(new THREE.SphereGeometry(0.58, 12, 10), mat(), [0.15, 0.08, 0]); add(new THREE.SphereGeometry(0.4, 12, 10), mat(), [0.55, -0.02, 0]); add(new THREE.BoxGeometry(0.36, 0.04, 0.04), mat(0x475569), [0, 0.08, 0.49]); halo(0.85, 0x7dd3fc); },
-    tinycoconut: () => { add(new THREE.SphereGeometry(0.62, 14, 12), mat(), [0, 0, 0], [0, 0, 0], [0.9, 1.1, 0.9]); add(new THREE.SphereGeometry(0.42, 12, 10), mat(0xfef3c7), [0, 0.1, 0.27]); add(new THREE.ConeGeometry(0.12, 0.3, 5), mat(0x22c55e), [0.15, 0.73, 0]); eyes(0.1, 0.58); feet(0x78350f); },
-    bubblejelly: () => { add(new THREE.SphereGeometry(0.62, 14, 12), mat(), [0, 0.35, 0]); for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(0.06, 0.12, 0.6, 7), mat(), [(i - 2) * 0.22, -0.38, 0]); for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.12, 8, 8), mat(0xe9d5ff), [Math.cos(i * 1.57) * 0.8, 0.2 + i * 0.12, Math.sin(i * 1.57) * 0.8]); eyes(0.3, 0.53); },
-    robobee: () => { add(new THREE.SphereGeometry(0.62, 12, 10), mat(), [0, 0, 0], [0, 0, 0], [1, 0.8, 1]); for (const z of [-0.18, 0.12, 0.42]) add(new THREE.BoxGeometry(1.08, 0.15, 0.15), mat(0x111827), [0, -0.08, z]); wings(0.42, 0xffffff, 0.42); horns(0.65, 0x111827); eyes(0.15, 0.55); },
-    pancakepup: () => { for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.58, 0.58, 0.19, 16), mat(i ? 0xfbbf24 : 0xfde68a), [0, -0.25 + i * 0.2, 0]); ears(0.42, true, 0x92400e); add(new THREE.SphereGeometry(0.08, 8, 8), mat(0xf97316), [0, 0.1, 0.6]); eyes(0.2, 0.56); feet(0x92400e, -0.65); },
-    moonmoth: () => { add(new THREE.SphereGeometry(0.42, 12, 10), mat(), [0, 0, 0]); wings(0.1, 0x818cf8, 1.1); add(new THREE.CylinderGeometry(0.035, 0.04, 0.58, 6), mat(0xfef08a), [-0.16, 0.53, 0]); add(new THREE.CylinderGeometry(0.035, 0.04, 0.58, 6), mat(0xfef08a), [0.16, 0.53, 0]); halo(0.9, 0xfef08a); eyes(0.1, 0.37); },
-    coralwyrm: () => { add(new THREE.TorusKnotGeometry(0.48, 0.18, 48, 8), mat()); horns(0.78, 0xfda4af); wings(0.15, 0xfb7185, 0.72); eyes(0.2, 0.6); },
-    clockworkowl: () => { add(new THREE.SphereGeometry(0.62, 12, 10), mat()); ears(0.72, true, 0xfacc15); add(new THREE.TorusGeometry(0.28, 0.06, 8, 20), mat(0xfacc15), [-0.25, 0.15, 0.48]); add(new THREE.TorusGeometry(0.28, 0.06, 8, 20), mat(0xfacc15), [0.25, 0.15, 0.48]); eyes(0.18, 0.54); wings(0.02, 0x7c3aed, 0.4); },
-    stormram: () => { add(new THREE.SphereGeometry(0.65, 12, 10), mat()); horns(0.48, 0xe0f2fe); add(new THREE.TorusGeometry(0.18, 0.06, 8, 16), mat(0x38bdf8), [-0.48, 0.48, 0.03], [0, 0, 0.8]); add(new THREE.TorusGeometry(0.18, 0.06, 8, 16), mat(0x38bdf8), [0.48, 0.48, 0.03], [0, 0, -0.8]); eyes(0.14, 0.56); feet(0x475569); },
-    crystalfox: () => { add(new THREE.OctahedronGeometry(0.72), mat()); ears(0.74, true, 0x67e8f9); add(new THREE.ConeGeometry(0.18, 0.85, 6), mat(0x67e8f9), [0, -0.2, -0.72], [Math.PI / 2, 0, 0]); halo(1.1, 0xffffff); eyes(0.2, 0.58); feet(0x155e75); },
-    aurorastag: () => { add(new THREE.SphereGeometry(0.62, 14, 12), mat()); horns(0.82, 0x34d399); for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.1, 0.52, 5), mat(0xa7f3d0), [(i - 1.5) * 0.22, 1.1 + (i % 2) * 0.2, 0]); halo(1.42, 0x6ee7b7); eyes(0.16, 0.6); },
-    tidecolossus: () => { add(new THREE.BoxGeometry(0.95, 1.25, 0.8), mat(), [0, -0.02, 0]); add(new THREE.SphereGeometry(0.48, 12, 10), mat(0x7dd3fc), [0, 0.62, 0]); for (let i = 0; i < 3; i++) add(new THREE.ConeGeometry(0.12, 0.48, 5), mat(0x38bdf8), [(i - 1) * 0.42, 0.95, 0]); wings(0.22, 0x0ea5e9, 0.8); eyes(0.48, 0.42); },
-    starglassgolem: () => { add(new THREE.IcosahedronGeometry(0.78, 0), mat()); for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.14), mat(0xffffff), [Math.cos(i) * 0.78, Math.sin(i * 2) * 0.48, Math.sin(i) * 0.45]); visor(0.15, 0.58, 0xe879f9); halo(1.15, 0xffffff); },
-    eclipsehydra: () => { add(new THREE.DodecahedronGeometry(0.63), mat()); for (let i = 0; i < 3; i++) { add(new THREE.ConeGeometry(0.21, 0.75, 6), mat(0x7c3aed), [(i - 1) * 0.45, 0.78, 0]); add(new THREE.SphereGeometry(0.15, 8, 8), mat(0xfef08a), [(i - 1) * 0.45, 1.15, 0.05]); } wings(0.12, 0x6d28d9, 0.9); },
-    timelessphoenix: () => { add(new THREE.TorusKnotGeometry(0.55, 0.19, 56, 10), mat()); wings(0.28, 0xfb923c, 1.0); for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.12, 0.55, 5), mat(0xfde047), [(i - 2) * 0.25, 0.8 + (i % 2) * 0.1, -0.2]); halo(1.25, 0xfef08a); },
-    nebulaempress: () => { add(new THREE.SphereGeometry(0.64, 14, 12), mat()); crown(0.85); wings(0.2, 0xc084fc, 1.05); for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.8 + i * 0.14, 0.035, 8, 28), mat([0xe879f9, 0x818cf8, 0x67e8f9][i]), [0, 0, 0], [Math.PI / 2, i * 0.55, 0]); },
-    prismsovereign: () => { add(new THREE.OctahedronGeometry(0.78, 1), mat()); for (let i = 0; i < 6; i++) add(new THREE.ConeGeometry(0.13, 0.62, 5), mat([0xef4444, 0xfacc15, 0x22c55e, 0x38bdf8, 0x6366f1, 0xec4899][i]), [Math.cos(i) * 0.65, 0.25, Math.sin(i) * 0.65]); crown(0.95); halo(1.3, 0xffffff); },
+blueberryblob: () => {
+      add(new THREE.SphereGeometry(0.65, 16, 14), mat(), [0, -0.05, 0], [0, 0, 0], [1, 0.8, 1]);
+      add(new THREE.SphereGeometry(0.2, 10, 8), mat(0x312e81), [0, 0.55, 0]);
+      add(new THREE.ConeGeometry(0.09, 0.2, 6), mat(0x4d7c0f), [0.05, 0.72, 0], [0, 0, 0.4]);
+      add(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }), [-0.2, 0.28, 0.44]);
+      for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.07, 8, 8), mat(0x4c1d95), [0.55 + i * 0.12, -0.3 - i * 0.1, 0.2]);
+      eyes(0.12, 0.55);
+      feet(0x4338ca);
+    },
+cheesemouse: () => {
+      add(new THREE.ConeGeometry(0.72, 1.1, 6), mat(), [0, 0, 0], [0, Math.PI / 6, 0]);
+      add(new THREE.SphereGeometry(0.09, 8, 8), mat(0xfde68a), [0.1, -0.1, 0.5]);
+      add(new THREE.SphereGeometry(0.07, 8, 8), mat(0xfde68a), [-0.05, 0.15, 0.48]);
+      ears(0.55, false, 0xf472b6);
+      for (const s of [-1, 1]) for (let i = 0; i < 2; i++) add(new THREE.BoxGeometry(0.3, 0.02, 0.02), mat(0xf8fafc), [s * 0.3, 0.04 - i * 0.1, 0.52], [0, 0, s * (0.25 - i * 0.3)]);
+      add(new THREE.CylinderGeometry(0.03, 0.06, 0.8, 7), mat(0xf472b6), [0, -0.25, -0.65], [1.2, 0, 0]);
+      eyes(0.12, 0.46);
+      feet(0xfacc15);
+    },
+sleepycloud: () => {
+      add(new THREE.SphereGeometry(0.48, 12, 10), mat(), [-0.38, 0, 0]);
+      add(new THREE.SphereGeometry(0.58, 12, 10), mat(), [0.15, 0.08, 0]);
+      add(new THREE.SphereGeometry(0.4, 12, 10), mat(), [0.55, -0.02, 0]);
+      add(new THREE.ConeGeometry(0.34, 0.5, 12), mat(0xdc2626), [0.1, 0.66, 0], [0, 0, 0.3]);
+      add(new THREE.SphereGeometry(0.09, 8, 8), mat(0xf8fafc), [0.24, 0.92, 0]);
+      for (let i = 0; i < 2; i++) add(new THREE.BoxGeometry(0.16, 0.05, 0.03), mat(0x94a3b8), [-0.1 - i * 0.2, 0.5 + i * 0.22, 0.4], [0, 0, -0.5 + i * 0.9]);
+      add(new THREE.BoxGeometry(0.36, 0.04, 0.04), mat(0x475569), [0, 0.08, 0.49]);
+      halo(0.85, 0x7dd3fc);
+    },
+tinycoconut: () => {
+      add(new THREE.SphereGeometry(0.62, 14, 12), mat(), [0, 0, 0], [0, 0, 0], [0.9, 1.1, 0.9]);
+      add(new THREE.SphereGeometry(0.42, 12, 10), mat(0xfef3c7), [0, 0.1, 0.27]);
+      add(new THREE.ConeGeometry(0.12, 0.3, 5), mat(0x22c55e), [0.15, 0.73, 0]);
+      [-1, 1].forEach(s => {
+        add(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 6), mat(0x92400e), [s * 0.72, -0.1, 0.1], [0, 0, s * 0.5]);
+        add(new THREE.SphereGeometry(0.12, 8, 8), mat(0xfacc15), [s * 0.84, 0.1, 0.1]);
+      });
+      add(new THREE.CylinderGeometry(0.4, 0.44, 0.1, 12), mat(0xd97706), [0, 0.62, 0]);
+      add(new THREE.ConeGeometry(0.34, 0.34, 12), mat(0xfbbf24), [0, 0.78, 0]);
+      eyes(0.1, 0.58);
+      feet(0x78350f);
+    },
+bubblejelly: () => {
+      add(new THREE.SphereGeometry(0.62, 14, 12), mat(0xc4b5fd, { ei: 0.5, r: 0.1 }), [0, 0.35, 0], [0, 0, 0], [1, 0.85, 1]);
+      add(new THREE.SphereGeometry(0.2, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }), [0, 0.42, 0.18]);
+      for (let i = 0; i < 5; i++) add(new THREE.CylinderGeometry(0.06, 0.12, 0.6, 7), mat(0xa78bfa, { ei: 0.4 }), [(i - 2) * 0.22, -0.38, 0]);
+      for (let i = 0; i < 5; i++) add(new THREE.SphereGeometry(0.07 + (i % 2) * 0.04, 8, 8), new THREE.MeshBasicMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0.8 }), [Math.cos(i * 1.4) * (0.55 + (i % 2) * 0.25), 0.1 + (i % 3) * 0.3, Math.sin(i * 1.4) * 0.5]);
+      eyes(0.3, 0.53);
+    },
+robobee: () => {
+      add(new THREE.SphereGeometry(0.62, 12, 10), mat(0xfacc15, { ei: 0.4 }), [0, 0, 0], [0, 0, 0], [1, 0.8, 1]);
+      for (const z of [-0.18, 0.12, 0.42]) add(new THREE.BoxGeometry(1.08, 0.15, 0.15), mat(0x111827), [0, -0.08, z]);
+      wings(0.42, 0xe0f2fe, 0.42);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 5), mat(0x0f172a), [-0.12, 0.5, 0.3], [0, 0, 0.3]);
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 5), mat(0x0f172a), [0.12, 0.5, 0.3], [0, 0, -0.3]);
+      add(new THREE.SphereGeometry(0.05, 8, 8), mat(0xef4444, { ei: 1.5 }), [-0.12, 0.66, 0.34]);
+      add(new THREE.SphereGeometry(0.05, 8, 8), mat(0xef4444, { ei: 1.5 }), [0.12, 0.66, 0.34]);
+      add(new THREE.ConeGeometry(0.08, 0.3, 8), mat(0x64748b, { m: 0.8, r: 0.2 }), [0, -0.6, 0], [Math.PI, 0, 0]);
+      eyes(0.15, 0.55);
+    },
+pancakepup: () => {
+      for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(0.58, 0.58, 0.19, 16), mat(i ? 0xfbbf24 : 0xfde68a), [0, -0.25 + i * 0.2, 0]);
+      add(new THREE.BoxGeometry(0.2, 0.08, 0.14), mat(0xfef08a, { ei: 0.6 }), [0.06, 0.36, 0]);
+      for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.06, 8, 8), mat(0xd97706, { ei: 0.3 }), [-0.3 + i * 0.16, 0.22, 0.5]);
+      ears(0.42, true, 0x92400e);
+      add(new THREE.SphereGeometry(0.08, 8, 8), mat(0x1c1917), [0, 0.1, 0.6]);
+      add(new THREE.TorusGeometry(0.14, 0.05, 8, 14, Math.PI), mat(0x92400e), [0, 0.05, -0.58], [0, 1.2, 0]);
+      eyes(0.2, 0.56);
+      feet(0x92400e, -0.65);
+    },
+moonmoth: () => {
+      add(new THREE.CapsuleGeometry(0.22, 0.5, 8, 12), mat(), [0, -0.05, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.3, 12, 10), mat(0xc7d2fe), [0, 0.4, 0.08]);
+      wings(0.1, 0x818cf8, 1.1);
+      [-0.16, 0.16].forEach(x => add(new THREE.CylinderGeometry(0.035, 0.04, 0.58, 6), mat(0xfef08a), [x, 0.68, 0.06], [0, 0, x < 0 ? 0.35 : -0.35]));
+      add(new THREE.TorusGeometry(0.16, 0.05, 8, 16, Math.PI), mat(0xfef9c3, { ei: 1 }), [0, 0.86, -0.2], [0, 0, Math.PI]);
+      for (let i = 0; i < 5; i++) add(new THREE.OctahedronGeometry(0.05), mat(0xffffff, { ei: 1.2 }), [Math.cos(i * 1.8) * 0.7, 0.2 + (i % 2) * 0.35, Math.sin(i * 1.8) * 0.5]);
+      eyes(0.44, 0.3, 0.18, 0.9, 0x1e1b4b);
+      feet(0x818cf8, -0.55);
+    },
+coralwyrm: () => {
+      add(new THREE.TorusKnotGeometry(0.48, 0.18, 48, 8), mat(0xf43f5e, { emissive: 0xfb7185, ei: 0.7 }));
+      add(new THREE.SphereGeometry(0.34, 14, 12), mat(0xfb7185, { ei: 0.8 }), [0, 0.38, 0.3]);
+      snout(0.28, 0.58, 0xff7a9c, 0.3);
+      for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.09, 0.3, 5), mat(0xffb4c2, { ei: 0.8 }), [(i - 2) * 0.16, 0.24 + (i % 2) * 0.2, -0.25], [0.4, 0, 0]);
+      [-0.5, 0.5].forEach(x => add(new THREE.ConeGeometry(0.12, 0.4, 6), mat(0xfda4af, { ei: 0.8 }), [x, 0.1, -0.1], [0, 0, x < 0 ? 1.2 : -1.2]));
+      eyes(0.46, 0.56, 0.16, 0.85, 0x881337);
+      feet(0xbe123c, -0.5);
+    },
+clockworkowl: () => {
+      add(new THREE.SphereGeometry(0.62, 14, 12), mat(0xb45309, { m: 0.6, r: 0.35 }), [0, -0.02, 0], [0, 0, 0], [1, 1.1, 0.95]);
+      ears(0.66, true, 0x92400e);
+      add(new THREE.CircleGeometry(0.24, 20), mat(0xfef3c7, { ei: 0.6 }), [0, -0.05, 0.58]);
+      add(new THREE.BoxGeometry(0.04, 0.18, 0.02), mat(0x1c1917), [0, 0.0, 0.6], [0, 0, 0.4]);
+      add(new THREE.BoxGeometry(0.04, 0.14, 0.02), mat(0x1c1917), [0.07, -0.1, 0.6], [0, 0, -1.1]);
+      add(new THREE.TorusGeometry(0.2, 0.05, 8, 18), mat(0xfacc15, { m: 0.7, r: 0.3 }), [-0.24, 0.22, 0.45]);
+      add(new THREE.TorusGeometry(0.2, 0.05, 8, 18), mat(0xfacc15, { m: 0.7, r: 0.3 }), [0.24, 0.22, 0.45]);
+      [-0.24, 0.24].forEach(x => add(new THREE.SphereGeometry(0.06, 8, 8), mat(0x0f172a), [x, 0.22, 0.55]));
+      beak(0.1, 0.6, 0xf59e0b);
+      wings(0.0, 0x92400e, 0.45);
+      for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(0.12, 0.03, 6, 14), mat(0xfbbf24, { ei: 0.5 }), [0, -0.3 - i * 0.12, 0.3], [0, 0, 0], [1, 1, 0.4]);
+      feet(0xf59e0b, -0.62);
+    },
+stormram: () => {
+      add(new THREE.SphereGeometry(0.65, 14, 12), mat(0x64748b, { ei: 0.3 }), [0, -0.05, 0], [0, 0, 0], [1, 1.05, 1.1]);
+      add(new THREE.SphereGeometry(0.36, 14, 12), mat(0x94a3b8), [0, 0.42, 0.18]);
+      snout(0.24, 0.5, 0xcbd5e1, 0.3);
+      [-0.3, 0.3].forEach((x, i) => add(new THREE.TorusGeometry(0.22, 0.07, 8, 18, Math.PI * 1.2), mat(0xe0f2fe, { ei: 0.9 }), [x, 0.6, 0.08], [0.3, 0, i ? -2.2 : 2.2]));
+      add(new THREE.ConeGeometry(0.07, 0.36, 5), mat(0x38bdf8, { ei: 1.3 }), [0.3, 0.86, 0.1], [0, 0, -0.6]);
+      add(new THREE.ConeGeometry(0.07, 0.36, 5), mat(0x38bdf8, { ei: 1.3 }), [-0.3, 0.86, 0.1], [0, 0, 0.6]);
+      for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.06, 0.24, 5), mat(0x38bdf8, { ei: 1.1 }), [(i - 1.5) * 0.24, -0.3 + (i % 2) * 0.15, -0.6], [-0.5, 0, 0]);
+      eyes(0.48, 0.44, 0.15, 0.7, 0x0c4a6e);
+      feet(0x475569, -0.6);
+    },
+crystalfox: () => {
+      add(new THREE.OctahedronGeometry(0.72), mat(0x67e8f9, { emissive: 0x22d3ee, ei: 0.8, r: 0.05 }), [0, -0.02, 0], [0, 0, 0], [1, 0.95, 1.15]);
+      ears(0.66, true, 0xa5f3fc);
+      snout(0.06, 0.6, 0xe0f2fe, 0.3);
+      add(new THREE.ConeGeometry(0.16, 0.9, 6), mat(0x22d3ee, { ei: 0.8, r: 0.05 }), [0, -0.15, -0.75], [Math.PI / 2, 0, 0]);
+      for (let i = 0; i < 5; i++) add(new THREE.OctahedronGeometry(0.08), mat(0xffffff, { ei: 1.2 }), [Math.cos(i * 1.9) * 0.55, 0.15 + (i % 3) * 0.3, Math.sin(i * 1.9) * 0.45]);
+      halo(1.1, 0xffffff);
+      eyes(0.2, 0.56, 0.18, 0.8, 0x155e75);
+      feet(0x0e7490, -0.55);
+    },
+aurorastag: () => {
+      add(new THREE.CapsuleGeometry(0.44, 0.6, 8, 14), mat(0xe0f2fe, { ei: 0.5 }), [0, -0.15, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.36, 14, 12), mat(0xf8fafc, { ei: 0.5 }), [0, 0.4, 0.2]);
+      snout(-0.16, 0.52, 0xdbafe5, 0.3);
+      [-0.24, 0.24].forEach(x => {
+        add(new THREE.CylinderGeometry(0.035, 0.05, 0.55, 6), mat(0xa5b4fc, { ei: 0.9 }), [x, 0.75, 0.05], [0, 0, x < 0 ? 0.35 : -0.35]);
+        add(new THREE.CylinderGeometry(0.025, 0.035, 0.3, 6), mat(0x67e8f9, { ei: 1 }), [x * 1.6, 0.98, 0.05], [0, 0, x < 0 ? 0.7 : -0.7]);
+        add(new THREE.CylinderGeometry(0.025, 0.035, 0.26, 6), mat(0xf0abfc, { ei: 1 }), [x * 1.2, 1.06, 0.05], [0, 0, x < 0 ? 0.1 : -0.1]);
+      });
+      for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.05), new THREE.MeshBasicMaterial({ color: [0x67e8f9, 0xf0abfc, 0xa5b4fc][i % 3] }), [Math.cos(i) * 0.5, 0.15 + (i % 3) * 0.3, Math.sin(i) * 0.4]);
+      eyes(0.46, 0.46, 0.16, 0.75, 0x1e1b4b);
+      feet(0x94a3b8, -0.6);
+    },
+tidecolossus: () => {
+      add(new THREE.SphereGeometry(0.78, 16, 14), mat(0x0369a1, { emissive: 0x0ea5e9, ei: 0.8 }), [0, -0.05, 0], [0, 0, 0], [1, 1.05, 1]);
+      for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.55 + i * 0.14, 0.09, 10, 24), mat(0x38bdf8, { ei: 0.9 }), [0, -0.25 + i * 0.28, 0.05], [1.4, 0, 0], [1, 1, 0.6]);
+      [-0.72, 0.72].forEach(x => add(new THREE.OctahedronGeometry(0.26), mat(0x0ea5e9, { ei: 1 }), [x, 0.25, 0]));
+      add(new THREE.ConeGeometry(0.14, 0.4, 6), mat(0xfb7185), [-0.3, 0.86, 0]);
+      add(new THREE.ConeGeometry(0.14, 0.5, 6), mat(0xf43f5e), [0.05, 0.92, 0]);
+      add(new THREE.ConeGeometry(0.12, 0.34, 6), mat(0xfb7185), [0.36, 0.84, 0]);
+      add(new THREE.SphereGeometry(0.14, 10, 8), mat(0x67e8f9, { ei: 1.3 }), [0, 0.15, 0.7]);
+      eyes(0.35, 0.6, 0.22, 1.0, 0xffffff);
+      feet(0x075985, -0.7);
+    },
+starglassgolem: () => {
+      add(new THREE.BoxGeometry(0.95, 1.1, 0.7), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.5, transparent: true, opacity: 0.72, roughness: 0.05, metalness: 0.2 }), [0, -0.02, 0]);
+      add(new THREE.OctahedronGeometry(0.2), mat(0xfef08a, { ei: 1.4 }), [0, 0.05, 0.42]);
+      [-0.72, 0.72].forEach(x => add(new THREE.BoxGeometry(0.3, 0.75, 0.3), new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.6, transparent: true, opacity: 0.75, roughness: 0.05 }), [x, 0.0, 0]));
+      for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.06), mat(0xffffff, { ei: 1.3 }), [Math.cos(i * 1.1) * 0.6, -0.2 + (i % 3) * 0.35, 0.45]);
+      halo(1.2, 0xfef08a);
+      eyes(0.3, 0.42, 0.22, 1.0, 0x0c4a6e);
+      feet(0x7dd3fc, -0.62);
+    },
+eclipsehydra: () => {
+      add(new THREE.DodecahedronGeometry(0.66), mat(0x0f172a, { emissive: 0xf59e0b, ei: 0.5 }), [0, -0.1, 0]);
+      for (let h = -1; h <= 1; h++) {
+        add(new THREE.CylinderGeometry(0.13, 0.19, 0.46, 8), mat(0x1e293b), [h * 0.42, 0.32, 0.05], [0, 0, h * -0.3]);
+        add(new THREE.SphereGeometry(0.24, 12, 10), mat(0x020617, { emissive: 0xf59e0b, ei: 0.4 }), [h * 0.52, 0.62, 0.12]);
+        add(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }), [h * 0.52 - 0.1, 0.66, 0.32]);
+        add(new THREE.SphereGeometry(0.05, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfbbf24 }), [h * 0.52 + 0.1, 0.66, 0.32]);
+      }
+      add(new THREE.TorusGeometry(1.05, 0.1, 10, 32), new THREE.MeshBasicMaterial({ color: 0xf59e0b }), [0, 0.35, -0.3], [0.5, 0, 0]);
+      add(new THREE.SphereGeometry(0.75, 16, 12), new THREE.MeshBasicMaterial({ color: 0x020617 }), [0, 0.35, -0.3], [0, 0, 0], [1, 1, 0.5]);
+      wings(0.0, 0x1e1b4b, 0.85);
+      feet(0x0f172a, -0.55);
+    },
+timelessphoenix: () => {
+      add(new THREE.OctahedronGeometry(0.78), mat(0xfde047, { emissive: 0x22d3ee, ei: 0.8 }));
+      add(new THREE.SphereGeometry(0.38, 14, 12), mat(0xfef9c3, { ei: 0.9 }), [0, 0.44, 0.14]);
+      beak(0.4, 0.48, 0xf59e0b);
+      wings(0.18, 0x22d3ee, 0.85);
+      wings(0.1, 0xfef08a, 0.6);
+      for (let i = 0; i < 4; i++) add(new THREE.ConeGeometry(0.09, 0.42, 6), mat(i % 2 ? 0x22d3ee : 0xfde047, { ei: 1 }), [(i - 1.5) * 0.2, -0.15 - i * 0.12, -0.5 - i * 0.1], [0.5, 0, 0]);
+      add(new THREE.TorusGeometry(0.8, 0.05, 8, 28), new THREE.MeshBasicMaterial({ color: 0x22d3ee }), [0, 0.4, 0], [0.6, 0.4, 0]);
+      add(new THREE.TorusGeometry(0.65, 0.04, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a }), [0, 0.4, 0], [-0.7, -0.5, 0]);
+      halo(1.15, 0x22d3ee);
+      eyes(0.5, 0.42, 0.16, 0.85, 0x0e7490);
+    },
+nebulaempress: () => {
+      add(new THREE.SphereGeometry(0.6, 16, 14), mat(0x86198f, { emissive: 0xd946ef, ei: 0.9 }), [0, -0.05, 0], [0, 0, 0], [1, 1.1, 1]);
+      add(new THREE.ConeGeometry(0.62, 1.0, 12, 1, true), mat(0x701a75, { ei: 0.5, r: 0.4 }), [0, -0.2, -0.15], [0.35, 0, 0]);
+      add(new THREE.SphereGeometry(0.34, 14, 12), mat(0xf0abfc, { ei: 0.9 }), [0, 0.6, 0.1]);
+      crown(0.92);
+      for (let i = 0; i < 12; i++) add(new THREE.SphereGeometry(0.05, 6, 6), new THREE.MeshBasicMaterial({ color: [0xf0abfc, 0x67e8f9, 0xffffff][i % 3] }), [Math.cos(i) * 0.95, Math.sin(i * 1.3) * 0.9, Math.sin(i) * 0.8]);
+      wings(0.15, 0xd946ef, 0.9);
+      halo(1.3, 0xf0abfc);
+      eyes(0.66, 0.4, 0.16, 0.8, 0x4a044e);
+      feet(0x701a75, -0.62);
+    },
+prismsovereign: () => {
+      add(new THREE.OctahedronGeometry(0.72), mat(0xe0f2fe, { emissive: 0x38bdf8, ei: 0.9, r: 0.05 }), [0, 0, 0], [0, 0, 0], [0.8, 1.3, 0.8]);
+      add(new THREE.OctahedronGeometry(0.2), mat(0xffffff, { ei: 1.5 }), [0, 0.1, 0.4]);
+      [0x38bdf8, 0xf0abfc, 0xfef08a].forEach((c, i) => add(new THREE.ConeGeometry(0.07, 0.9, 6), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55 }), [0, 0.1, 0.5], [1.2, 0, (i - 1) * 0.7]));
+      crown(0.98);
+      halo(1.3, 0xffffff);
+      for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: [0x38bdf8, 0xf0abfc, 0xfef08a][i % 3] }), [Math.cos(i * 1.05) * 0.8, Math.sin(i * 1.05) * 0.5, Math.sin(i * 1.05) * 0.6]);
+      eyes(0.2, 0.5, 0.2, 1.0, 0x0c4a6e);
+      feet(0x7dd3fc, -0.7);
+    },
     infinityoracle: () => { add(new THREE.SphereGeometry(0.48, 16, 14), mat(0x312e81)); add(new THREE.SphereGeometry(0.24, 14, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }), [0, 0.1, 0.44]); add(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf0abfc }), [0, 0.1, 0.64]); for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.75 + i * 0.16, 0.04, 8, 32), mat([0x67e8f9, 0xf0abfc, 0xfef08a][i]), [0, 0, 0], [Math.PI / 2, i * 0.7, 0]); horns(0.82, 0xf0abfc); }
   };
 

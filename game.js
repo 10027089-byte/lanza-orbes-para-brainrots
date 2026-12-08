@@ -365,7 +365,7 @@ for (let i = 0; i < 16; i++) {
   scene.add(cloud);
 }
 
-const BASE_SECOND_FLOOR_Y = 3.6;
+const BASE_SECOND_FLOOR_Y = 4.6;
 const BASE_SCALE = 1.2;
 const myBaseSlots = [];
 let myBaseWalkable = null;
@@ -1491,20 +1491,20 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   if (isMine) myBaseSignSprite = sign;
 
   const slotOffsets = [
-    [-5.32, -2.8], [0, -2.8], [5.32, -2.8],
-    [-5.32, 2.8],  [0, 2.8],  [5.32, 2.8]
+    [-6.1, -3.2], [0, -3.2], [6.1, -3.2],
+    [-6.1, 3.2],  [0, 3.2],  [6.1, 3.2]
   ];
   const addPedestal = (sx, sz, floorY, unlockRebirth) => {
     const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.33, 1.61, 0.84, 16),
+      new THREE.CylinderGeometry(1.75, 2.1, 1.1, 20),
       new THREE.MeshStandardMaterial({ color: 0x0f172a })
     );
-    pedestal.position.set(sx, floorY + 0.84, sz);
+    pedestal.position.set(sx, floorY + 1.1, sz);
     pedestal.castShadow = true;
     group.add(pedestal);
 
     if (!isMine) return;
-    const localVec = new THREE.Vector3(sx, floorY + 2.24, sz);
+    const localVec = new THREE.Vector3(sx, floorY + 2.95, sz);
     localVec.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY).multiplyScalar(BASE_SCALE);
     myBaseSlots.push({
       worldPos: new THREE.Vector3(x + localVec.x, localVec.y, z + localVec.z),

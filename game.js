@@ -364,6 +364,7 @@ for (let i = 0; i < 16; i++) {
 }
 
 const BASE_SECOND_FLOOR_Y = 3.6;
+const BASE_SCALE = 1.2;
 const myBaseSlots = [];
 let myBaseWalkable = null;
 
@@ -468,14 +469,14 @@ function buildWorld() {
   const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
   const laneEndZ = LANE_START_Z - totalLaneLength;
   const mapNorthZ = laneEndZ;
-  const mapSouthZ = 70;
+  const mapSouthZ = 80;
   const mapCenterZ = (mapNorthZ + mapSouthZ) / 2;
   const mapLength = mapSouthZ - mapNorthZ;
 
   // Suelo verde césped estilo Roblox
   const grassTex = makeGrassTexture();
   const baseAreaFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(220, 2, mapLength),
+    new THREE.BoxGeometry(260, 2, mapLength),
     new THREE.MeshStandardMaterial({ map: grassTex, color: 0x4ade80, roughness: 0.95 })
   );
   baseAreaFloor.position.set(0, -1, mapCenterZ);
@@ -498,13 +499,14 @@ function buildWorld() {
     path.receiveShadow = true;
     world.add(path);
   }
-  addStonePath(0, 15, 10, 34);
-  addStonePath(0, 15, 56, 10);
-  addStonePath(-52, 20, 42, 10);
-  addStonePath(52, 20, 42, 10);
-  addStonePath(40, -2, 36, 9);
-  addStonePath(-40, 8, 9, 24);
-  addStonePath(0, 44, 84, 8);
+  addStonePath(0, 30, 10, 60);
+  addStonePath(0, 26, 118, 10);
+  addStonePath(40, 2, 40, 9);
+  addStonePath(-40, 2, 40, 9);
+  addStonePath(40, 44, 40, 9);
+  addStonePath(-40, 44, 40, 9);
+  addStonePath(33, 50, 9, 48);
+  addStonePath(-33, 50, 9, 48);
 
   // ---------- Murallas perimetrales ----------
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -539,18 +541,18 @@ function buildWorld() {
     world.add(battlements);
   }
 
-  addWall(-110, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(-110, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(110, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(110, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(0, mapSouthZ, 220, wallHeight, 1);
-  addBattlements(0, mapSouthZ - 0.6, 220, 1);
-  addWall(0, mapNorthZ, 220, wallHeight, 1);
-  addBattlements(0, mapNorthZ + 0.6, 220, 1);
+  addWall(-130, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(-130, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(130, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(130, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(0, mapSouthZ, 260, wallHeight, 1);
+  addBattlements(0, mapSouthZ - 0.6, 260, 1);
+  addWall(0, mapNorthZ, 260, wallHeight, 1);
+  addBattlements(0, mapNorthZ + 0.6, 260, 1);
 
   const towerPos = [
-    [-110, mapNorthZ], [110, mapNorthZ],
-    [-110, mapSouthZ], [110, mapSouthZ]
+    [-130, mapNorthZ], [130, mapNorthZ],
+    [-130, mapSouthZ], [130, mapSouthZ]
   ];
   for (const [tx, tz] of towerPos) {
     const tower = new THREE.Group();
@@ -878,16 +880,16 @@ function buildWorld() {
 
   // ---------- Bases ----------
   const baseConfigs = [
-    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -52, z: 8,  rotY: Math.PI / 2, isMine: true },
-    { label: "Base 2",        color: 0x38bdf8, x: -52, z: 32, rotY: Math.PI / 2, isMine: false },
+    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -66, z: 2,  rotY: Math.PI / 2, isMine: true },
+    { label: "Base 2",        color: 0x38bdf8, x: -66, z: 44, rotY: Math.PI / 2, isMine: false },
 
-    { label: "Base 3", color: 0xa855f7, x: -33, z: 52, rotY: Math.PI, isMine: false },
-    { label: "Base 4", color: 0xf59e0b, x: -11, z: 52, rotY: Math.PI, isMine: false },
-    { label: "Base 5", color: 0xef4444, x: 11, z: 52, rotY: Math.PI, isMine: false },
-    { label: "Base 6", color: 0xec4899, x: 33, z: 52, rotY: Math.PI, isMine: false },
+    { label: "Base 3", color: 0xa855f7, x: -50, z: 66, rotY: Math.PI, isMine: false },
+    { label: "Base 4", color: 0xf59e0b, x: -17, z: 66, rotY: Math.PI, isMine: false },
+    { label: "Base 5", color: 0xef4444, x: 17, z: 66, rotY: Math.PI, isMine: false },
+    { label: "Base 6", color: 0xec4899, x: 50, z: 66, rotY: Math.PI, isMine: false },
 
-    { label: "Base 7", color: 0x14b8a6, x: 52, z: 8,  rotY: -Math.PI / 2, isMine: false },
-    { label: "Base 8", color: 0x6366f1, x: 52, z: 32, rotY: -Math.PI / 2, isMine: false }
+    { label: "Base 7", color: 0x14b8a6, x: 66, z: 2,  rotY: -Math.PI / 2, isMine: false },
+    { label: "Base 8", color: 0x6366f1, x: 66, z: 44, rotY: -Math.PI / 2, isMine: false }
   ];
 
   for (const cfg of baseConfigs) {
@@ -1026,14 +1028,29 @@ function buildWorld() {
 
   // Huellas reservadas de las 8 bases de 2 pisos (con margen de 2m incluido)
   const baseReservedRects = [
-    { x: -52, z: 8, hx: 10.4, hz: 11.1 },
-    { x: -52, z: 32, hx: 10.4, hz: 11.1 },
-    { x: 52, z: 8, hx: 10.4, hz: 11.1 },
-    { x: 52, z: 32, hx: 10.4, hz: 11.1 },
-    { x: -33, z: 52, hx: 11.1, hz: 10.4 },
-    { x: -11, z: 52, hx: 11.1, hz: 10.4 },
-    { x: 11, z: 52, hx: 11.1, hz: 10.4 },
-    { x: 33, z: 52, hx: 11.1, hz: 10.4 }
+    { x: -66, z: 2, hx: 12.5, hz: 13.3 },
+    { x: -66, z: 44, hx: 12.5, hz: 13.3 },
+    { x: 66, z: 2, hx: 12.5, hz: 13.3 },
+    { x: 66, z: 44, hx: 12.5, hz: 13.3 },
+    { x: -50, z: 66, hx: 13.3, hz: 12.5 },
+    { x: -17, z: 66, hx: 13.3, hz: 12.5 },
+    { x: 17, z: 66, hx: 13.3, hz: 12.5 },
+    { x: 50, z: 66, hx: 13.3, hz: 12.5 },
+    { x: 0, z: -2, hx: 19, hz: 5 },
+    { x: -15, z: 5, hx: 8.5, hz: 5.5 },
+    { x: 15, z: 5, hx: 8.5, hz: 5.5 },
+    { x: -21, z: 15, hx: 5, hz: 5 },
+    { x: 0, z: 16, hx: 5, hz: 5 },
+    { x: 13, z: 14, hx: 5, hz: 5 },
+    { x: 48, z: -8, hx: 6.5, hz: 6.5 },
+    { x: -34, z: 12, hx: 5.2, hz: 5.2 },
+    { x: 34, z: 12, hx: 5.2, hz: 5.2 },
+    { x: -46, z: 36, hx: 5.2, hz: 5.2 },
+    { x: 46, z: 36, hx: 5.2, hz: 5.2 },
+    { x: -58, z: -14, hx: 5.2, hz: 5.2 },
+    { x: 58, z: -14, hx: 5.2, hz: 5.2 },
+    { x: -10, z: 44, hx: 5.2, hz: 5.2 },
+    { x: 10, z: 44, hx: 5.2, hz: 5.2 }
   ];
   function isPlazaAreaFree(x, z, radius = 2) {
     for (const rect of baseReservedRects) {
@@ -1073,21 +1090,21 @@ function buildWorld() {
     return group;
   }
 
-  addTree(-46, 4, 1.1); addTree(46, 4, 1.1);
-  addTree(-46, 20, 1.1); addTree(46, 20, 1.1);
-  addTree(-42, 36, 1.0); addTree(42, 36, 1.0);
-  addTree(-58, 12, 1.1); addTree(58, 12, 1.1);
-  addTree(-62, 34, 1.3); addTree(62, 34, 1.3);
-  addTree(-30, 42, 1.2); addTree(30, 42, 1.2);
-  addTree(-64, -10, 1.4); addTree(64, -10, 1.4);
-  addTree(-14, 34, 1.0); addTree(14, 34, 1.0);
-  addTree(-58, 44, 1.3); addTree(58, 44, 1.3);
-  addLamp(-40, 8); addLamp(40, 8);
-  addLamp(-52, 18); addLamp(52, 18);
-  addLamp(-42, 32); addLamp(42, 32);
-  addLamp(-24, 12); addLamp(24, 12);
-  addLamp(-12, 28); addLamp(12, 28);
-  addLamp(-60, 2); addLamp(60, 2);
+  addTree(-78, -20, 1.3); addTree(78, -20, 1.3);
+  addTree(-86, 10, 1.2); addTree(86, 10, 1.2);
+  addTree(-86, 44, 1.2); addTree(86, 44, 1.2);
+  addTree(-72, 68, 1.3); addTree(72, 68, 1.3);
+  addTree(-30, -20, 1.2); addTree(30, -20, 1.2);
+  addTree(-62, -30, 1.4); addTree(62, -30, 1.4);
+  addTree(-20, 44, 1.0); addTree(20, 44, 1.0);
+  addTree(0, 74, 1.1);
+  addLamp(-7.5, 20); addLamp(7.5, 20);
+  addLamp(-7.5, 34); addLamp(7.5, 34);
+  addLamp(-26, 8); addLamp(26, 8);
+  addLamp(-46, 12); addLamp(46, 12);
+  addLamp(-72, 58); addLamp(72, 58);
+  addLamp(-48, -18); addLamp(48, -18);
+  addLamp(0, 68);
 
   scene.add(world);
   setTimeout(buildRemainingStages, 0);
@@ -1348,6 +1365,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.rotation.y = rotY;
+  group.scale.setScalar(BASE_SCALE);
 
   if (isMine) myBaseWalkable = { x, z, cos: Math.cos(rotY), sin: Math.sin(rotY) };
   {
@@ -1468,7 +1486,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
 
     if (!isMine) return;
     const localVec = new THREE.Vector3(sx, floorY + 2.24, sz);
-    localVec.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+    localVec.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY).multiplyScalar(BASE_SCALE);
     myBaseSlots.push({
       worldPos: new THREE.Vector3(x + localVec.x, localVec.y, z + localVec.z),
       unlockRebirth,
@@ -1491,19 +1509,19 @@ function getGroundSurface(x, z, previousGroundY) {
   if (!myBaseWalkable) return { height: 0, type: 'ground' };
   const dx = x - myBaseWalkable.x;
   const dz = z - myBaseWalkable.z;
-  const localX = dx * myBaseWalkable.cos - dz * myBaseWalkable.sin;
-  const localZ = dx * myBaseWalkable.sin + dz * myBaseWalkable.cos;
+  const localX = (dx * myBaseWalkable.cos - dz * myBaseWalkable.sin) / BASE_SCALE;
+  const localZ = (dx * myBaseWalkable.sin + dz * myBaseWalkable.cos) / BASE_SCALE;
 
   if (localX >= -8.4 && localX <= -1.68 && localZ >= -8.19 && localZ <= -6.23) {
     const stepIndex = Math.min(5, Math.floor((localX + 8.4) / 1.12));
-    return { height: (stepIndex + 1) * 0.6, type: 'stairs' };
+    return { height: (stepIndex + 1) * 0.6 * BASE_SCALE, type: 'stairs' };
   }
   if (localX >= -8.4 && localX <= -1.68 && localZ >= -5.91 && localZ <= -4.73) {
-    const height = THREE.MathUtils.clamp((localX + 8.4) / 6.72, 0, 1) * BASE_SECOND_FLOOR_Y;
+    const height = THREE.MathUtils.clamp((localX + 8.4) / 6.72, 0, 1) * BASE_SECOND_FLOOR_Y * BASE_SCALE;
     return { height, type: 'ramp' };
   }
-  if (previousGroundY >= BASE_SECOND_FLOOR_Y - 0.4 && Math.abs(localX) <= 8.89 && Math.abs(localZ) <= 8.19) {
-    return { height: BASE_SECOND_FLOOR_Y, type: 'platform' };
+  if (previousGroundY >= BASE_SECOND_FLOOR_Y * BASE_SCALE - 0.4 && Math.abs(localX) <= 8.89 && Math.abs(localZ) <= 8.19) {
+    return { height: BASE_SECOND_FLOOR_Y * BASE_SCALE, type: 'platform' };
   }
   return { height: 0, type: 'ground' };
 }
@@ -5473,10 +5491,10 @@ function animate() {
   }
 
   // Limites del mapa central (plaza ampliada): el jugador se mantiene dentro del area jugable
-  const MAP_MIN_X = -109.5;
-  const MAP_MAX_X = 109.5;
+  const MAP_MIN_X = -129.5;
+  const MAP_MAX_X = 129.5;
   const MAP_MIN_Z = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 0.5;
-  const MAP_MAX_Z = 68;
+  const MAP_MAX_Z = 78;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 
@@ -5731,9 +5749,10 @@ function animate() {
 // ============================================================
 const gymPads = [];
 const GYM_POSITIONS = [
-  [-27.9, 6], [-46.1, 23],
-  [-28, 23.8], [-10, 23.8], [10, 23.8], [28, 23.8],
-  [27.9, 6], [46.1, 23]
+  [-34, 12], [34, 12],
+  [-46, 36], [46, 36],
+  [-58, -14], [58, -14],
+  [-10, 44], [10, 44]
 ];
 
 for (const [gx, gz] of GYM_POSITIONS) {

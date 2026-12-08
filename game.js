@@ -586,12 +586,12 @@ function buildWorld() {
   }
 
   for (const sx of [-29, 29]) {
-    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(14, 9, 1.8), stoneDarkMat);
+    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(14, 9, 5), stoneDarkMat);
     sideWall.position.set(sx, 4.5, -3);
     sideWall.castShadow = true;
     sideWall.receiveShadow = true;
     world.add(sideWall);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(15, 0.7, 2.4), stoneMat);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(15, 0.7, 5.6), stoneMat);
     cap.position.set(sx, 9.2, -3);
     cap.castShadow = true;
     world.add(cap);
@@ -1083,8 +1083,8 @@ function buildWorld() {
     { x: 34, z: -16, hx: 5.2, hz: 5.2 },
     { x: -10, z: 46, hx: 5.2, hz: 5.2 },
     { x: 10, z: 46, hx: 5.2, hz: 5.2 },
-    { x: -29, z: -3, hx: 9, hz: 3.5 },
-    { x: 29, z: -3, hx: 9, hz: 3.5 }
+    { x: -29, z: -3, hx: 9, hz: 5.1 },
+    { x: 29, z: -3, hx: 9, hz: 5.1 }
   ];
   function isPlazaAreaFree(x, z, radius = 2) {
     for (const rect of baseReservedRects) {
@@ -5511,8 +5511,8 @@ function animate() {
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 
   const wallColliders = [
-    { x: -29, z: -3, hx: 7, hz: 0.9 },
-    { x: 29, z: -3, hx: 7, hz: 0.9 }
+    { x: -29, z: -3, hx: 7, hz: 2.5 },
+    { x: 29, z: -3, hx: 7, hz: 2.5 }
   ];
   const playerRadius = 0.55;
   for (const wc of wallColliders) {

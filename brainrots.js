@@ -178,6 +178,25 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
   const crown = (y = 0.85) => { add(new THREE.CylinderGeometry(0.34, 0.28, 0.24, 8), mat(0xfacc15, { ei: 0.55 }), [0, y, 0]); add(new THREE.SphereGeometry(0.08, 8, 8), mat(0xef4444, { ei: 0.8 }), [0, y + 0.14, 0.28]); };
   const halo = (y = 1.05, col = 0xfef08a) => add(new THREE.TorusGeometry(0.42, 0.045, 10, 24), new THREE.MeshBasicMaterial({ color: col }), [0, y, 0], [Math.PI / 2, 0, 0]);
   const feet = (col = 0x1e293b, y = -0.68) => [-0.26, 0.26].forEach(x => add(new THREE.BoxGeometry(0.24, 0.16, 0.36), mat(col, { ei: 0.1 }), [x, y, 0.08]));
+  const glasses = (y = 0.2, z = 0.55, col = 0x1c1917, lens = 0x38bdf8) => {
+    const frame = new THREE.MeshStandardMaterial({ color: col, metalness: 0.6, roughness: 0.3 });
+    [-0.2, 0.2].forEach(x => {
+      add(new THREE.TorusGeometry(0.13, 0.028, 8, 18), frame, [x, y, z + 0.05]);
+      add(new THREE.CircleGeometry(0.11, 16), new THREE.MeshBasicMaterial({ color: lens, transparent: true, opacity: 0.45 }), [x, y, z + 0.07]);
+    });
+    add(new THREE.BoxGeometry(0.15, 0.028, 0.028), frame, [0, y, z + 0.05]);
+  };
+  const snout = (y = -0.12, z = 0.5, col = 0xffffff, w = 0.34) => {
+    add(new THREE.SphereGeometry(w / 2, 10, 8), mat(col), [0, y, z], [0, 0, 0], [1.25, 0.8, 0.9]);
+    add(new THREE.SphereGeometry(0.05, 8, 8), mat(0x1e293b), [0, y + 0.05, z + w * 0.6]);
+  };
+  const beak = (y = 0.02, z = 0.5, col = 0xf97316) => add(new THREE.ConeGeometry(0.13, 0.34, 8), mat(col), [0, y, z + 0.14], [Math.PI / 2, 0, 0]);
+  const tail = (col = 0xd97706, len = 0.7) => add(new THREE.CylinderGeometry(0.045, 0.08, len, 8), mat(col), [0, -0.28, -0.6], [1.2, 0, 0]);
+  const headband = (y = 0.45, col = 0x111827) => {
+    add(new THREE.TorusGeometry(0.42, 0.055, 8, 22), mat(col), [0, y, 0], [Math.PI / 2.4, 0, 0]);
+    add(new THREE.BoxGeometry(0.1, 0.5, 0.03), mat(col), [0.32, y - 0.32, -0.12], [0, 0, 0.4]);
+    add(new THREE.BoxGeometry(0.1, 0.4, 0.03), mat(col), [-0.34, y - 0.28, -0.12], [0, 0, -0.35]);
+  };
 
   // ========== COMUNES ==========
   const builders = {
@@ -192,16 +211,15 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       feet(0xb45309);
     },
     capy: () => {
-      // Capibara Dormido: cuerpo ovalado horizontal marrón, hocico cuadrado más oscuro, orejitas redondas, ojos cerrados dormidos (─ ─) y mandarina naranja con hoja verde encima de la cabeza
-      add(new THREE.CapsuleGeometry(0.52, 0.55, 8, 16), mat(), [0, -0.05, 0], [Math.PI / 2.2, 0, 0]);
-      ears(0.52, false);
-      add(new THREE.BoxGeometry(0.38, 0.22, 0.42), mat(0x451a03), [0, -0.18, 0.52]);
-      add(new THREE.BoxGeometry(0.14, 0.04, 0.08), mat(0xf97316), [0.05, 0.68, 0.1]);
-      add(new THREE.BoxGeometry(0.08, 0.03, 0.05), mat(0x22c55e), [0.12, 0.78, 0.12], [0, 0, -0.3]);
-      // Ojos cerrados dormidos
-      const closedEye = new THREE.MeshBasicMaterial({ color: 0x1e293b });
-      [-0.18, 0.18].forEach(x => add(new THREE.BoxGeometry(0.18, 0.03, 0.02), closedEye, [x, 0.18, 0.65], [0, 0, 0]));
-      feet(0x451a03, -0.58);
+      add(new THREE.CapsuleGeometry(0.5, 0.52, 8, 16), mat(0xa16207), [0, -0.08, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.42, 14, 12), mat(0x92400e), [0, 0.34, 0.16], [0, 0, 0], [1, 0.92, 1.08]);
+      ears(0.66, false, 0x78350f);
+      snout(-0.26, 0.58, 0x78350f, 0.42);
+      glasses(0.32, 0.54, 0x1c1917, 0x93c5fd);
+      eyes(0.32, 0.48, 0.16, 0.72, 0x1e1b4b);
+      add(new THREE.BoxGeometry(0.16, 0.05, 0.09), mat(0xf97316), [0.02, 0.74, 0.04]);
+      add(new THREE.BoxGeometry(0.09, 0.04, 0.05), mat(0x22c55e), [0.09, 0.82, 0.05], [0, 0, -0.3]);
+      feet(0x78350f, -0.6);
     },
     taco: () => {
       // Pancho el Taco: tortilla doblada en U amarilla con relleno visible de lechuga verde, carne marrón y tomate rojo + gafas negras
@@ -213,17 +231,16 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       feet(0x92400e, -0.45);
     },
     rat: () => {
-      // Rata de Ohio: cuerpo cónico gris, hocico puntiagudo con nariz rosa, bigotes laterales, orejas redondas rosas y cola larga curva
-      add(new THREE.ConeGeometry(0.62, 1.25, 16), mat(), [0, 0.05, 0]);
-      ears(0.58, false, 0xf472b6);
-      add(new THREE.SphereGeometry(0.1, 8, 8), mat(0xf472b6), [0, -0.1, 0.62]);
-      add(new THREE.CylinderGeometry(0.04, 0.07, 0.75, 8), mat(0xf472b6), [0, -0.35, -0.65], [1.1, 0, 0]);
-      // Bigotes
-      const whiskerMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
-      [-0.25, 0.25].forEach(x => {
-        for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.015, 0.01, 0.35), whiskerMat, [x, -0.05 + i * 0.08, 0.55], [0, 0, x > 0 ? -0.15 : 0.15]);
-      });
-      eyes(0.15, 0.45);
+      add(new THREE.ConeGeometry(0.6, 1.2, 14), mat(0x94a3b8), [0, 0.02, 0]);
+      add(new THREE.SphereGeometry(0.24, 12, 10), mat(0xc7b8a8), [0, -0.28, 0.42], [0, 0, 0], [1.2, 0.9, 1]);
+      add(new THREE.SphereGeometry(0.05, 8, 8), mat(0xfb7185), [0, -0.22, 0.64]);
+      add(new THREE.BoxGeometry(0.08, 0.12, 0.04), mat(0xffffff), [0.05, -0.36, 0.52]);
+      add(new THREE.BoxGeometry(0.08, 0.12, 0.04), mat(0xffffff), [-0.05, -0.36, 0.52]);
+      ears(0.5, false, 0x94a3b8);
+      add(new THREE.CircleGeometry(0.14, 12), mat(0xf9a8d4), [0.34, 0.5, 0.12], [0, 0.5, 0]);
+      add(new THREE.CircleGeometry(0.14, 12), mat(0xf9a8d4), [-0.34, 0.5, 0.12], [0, -0.5, 0]);
+      tail(0xfb7185, 0.75);
+      eyes(0.16, 0.46);
       feet(0x475569);
     },
     pigeon: () => {
@@ -238,32 +255,34 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       feet(0xf97316);
     },
     frog: () => {
-      // Rana Chill: cuerpo verde ancho aplanado, ojos saltones muy arriba de la cabeza y sonrisa ancha relajada
-      add(new THREE.SphereGeometry(0.72, 18, 16), mat(), [0, -0.05, 0], [0, 0, 0], [1.15, 0.88, 1]);
-      eyes(0.62, 0.38, 0.28, 1.45, 0x052e16);
-      add(new THREE.BoxGeometry(0.55, 0.06, 0.1), mat(0x14532d), [0, -0.05, 0.72]);
-      feet(0x15803d, -0.62);
+      add(new THREE.SphereGeometry(0.6, 14, 12), mat(0x22c55e), [0, -0.05, 0], [0, 0, 0], [1.15, 0.85, 1.1]);
+      add(new THREE.SphereGeometry(0.14, 10, 8), mat(0x16a34a), [0.3, 0.44, 0.28]);
+      add(new THREE.SphereGeometry(0.14, 10, 8), mat(0x16a34a), [-0.3, 0.44, 0.28]);
+      eyes(0.46, 0.32, 0.3, 0.9);
+      add(new THREE.TorusGeometry(0.2, 0.035, 8, 16, Math.PI), mat(0x15803d), [0, 0.12, 0.56], [0, 0, Math.PI]);
+      for (const side of [-1, 1]) add(new THREE.SphereGeometry(0.18, 10, 8), mat(0x16a34a), [side * 0.5, -0.42, 0.15], [0, 0, 0], [1.3, 0.7, 1.4]);
+      feet(0x16a34a, -0.6);
     },
     helmetchicken: () => {
-      // Pollo con Casco: cuerpo blanco/amarillo, cresta roja asomando, pico naranja, casco de batalla metálico y alas pequeñas
-      add(new THREE.SphereGeometry(0.68, 16, 16), mat());
-      add(new THREE.SphereGeometry(0.52, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x475569), [0, 0.34, 0]);
-      add(new THREE.ConeGeometry(0.14, 0.3, 6), mat(0xf97316), [0, 0.02, 0.74], [Math.PI / 2, 0, 0]);
-      add(new THREE.BoxGeometry(0.12, 0.25, 0.12), mat(0xdc2626), [0, 0.58, 0.1], [0, 0, 0]);
-      wings(0.05, 0xfef08a, 0.48);
-      eyes(0.18, 0.6);
-      feet(0xf97316);
+      add(new THREE.SphereGeometry(0.54, 14, 12), mat(0xfef3c7), [0, -0.05, 0], [0, 0, 0], [1, 1.05, 1.1]);
+      add(new THREE.SphereGeometry(0.38, 14, 12), mat(0xfffbeb), [0, 0.5, 0.12]);
+      for (let i = 0; i < 3; i++) add(new THREE.SphereGeometry(0.09, 8, 8), mat(0xdc2626), [(i - 1) * 0.12, 0.92, -0.02 - i * 0.04]);
+      beak(0.44, 0.42, 0xf59e0b);
+      add(new THREE.SphereGeometry(0.07, 8, 8), mat(0xef4444), [0, 0.24, 0.56]);
+      add(new THREE.SphereGeometry(0.44, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x4d7c0f), [0, 0.56, 0.1]);
+      add(new THREE.TorusGeometry(0.43, 0.035, 8, 22), mat(0x3f6212), [0, 0.56, 0.1], [Math.PI / 2, 0, 0]);
+      add(new THREE.BoxGeometry(0.5, 0.05, 0.05), mat(0x3f6212), [0, 0.44, 0.42]);
+      eyes(0.52, 0.4, 0.15, 0.75);
+      wings(-0.05, 0xfffbeb, 0.62);
+      feet(0xf59e0b, -0.62);
     },
     toast: () => {
-      // Tostada Loca: rebanada de pan cuadrada con borde tostado marrón oscuro, ojos locos asimétricos y gafas
-      add(new THREE.BoxGeometry(0.96, 1.05, 0.34), mat(), [0, 0, 0]);
-      add(new THREE.BoxGeometry(1.0, 1.08, 0.04), mat(0x78350f), [0, 0, 0.19]);
-      add(new THREE.BoxGeometry(1.0, 0.04, 0.38), mat(0x78350f), [0, 0.52, 0]);
-      add(new THREE.BoxGeometry(1.0, 0.04, 0.38), mat(0x78350f), [0, -0.52, 0]);
-      add(new THREE.BoxGeometry(0.04, 1.08, 0.38), mat(0x78350f), [0.5, 0, 0]);
-      add(new THREE.BoxGeometry(0.04, 1.08, 0.38), mat(0x78350f), [-0.5, 0, 0]);
-      shades(0.24, 0.22);
-      feet(0x78350f);
+      add(new THREE.BoxGeometry(0.98, 1.1, 0.2), mat(0x8b5a2b), [0, 0, 0]);
+      add(new THREE.BoxGeometry(0.78, 0.9, 0.22), mat(0xd9a066), [0, 0, 0.02]);
+      add(new THREE.TorusGeometry(0.16, 0.045, 8, 16, Math.PI), mat(0xc2410c), [0, -0.08, 0.14], [0, 0, Math.PI]);
+      eyes(0.22, 0.12, 0.2, 1.1);
+      add(new THREE.BoxGeometry(0.3, 0.14, 0.1), mat(0xfde047), [0.05, 0.62, 0.05], [0, 0, 0.2]);
+      feet(0x8b5a2b, -0.62);
     },
     papaya: () => {
       add(new THREE.BoxGeometry(0.9, 0.62, 0.58), mat(0xf97316), [0, -0.22, 0]);
@@ -289,22 +308,23 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
 
     // ========== NO COMUNES ==========
     mewing: () => {
-      // Gato Mewing: cabeza de gato celeste con mandíbula marcada/afilada, orejas puntiagudas, bigotes y gafas oscuras
-      add(new THREE.OctahedronGeometry(0.74), mat());
-      ears(0.68, true);
-      add(new THREE.BoxGeometry(0.45, 0.16, 0.2), mat(0x0284c7), [0, -0.22, 0.55]);
-      shades(0.2, 0.58);
-      // Mandíbula marcada
-      add(new THREE.BoxGeometry(0.35, 0.08, 0.15), mat(0x0ea5e9), [0, -0.35, 0.4]);
-      feet(0x0f172a);
+      add(new THREE.CapsuleGeometry(0.46, 0.5, 8, 16), mat(0x94a3b8), [0, -0.15, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.5, 14, 12), mat(0xa8b6c8), [0, 0.42, 0.1], [0, 0, 0], [1, 0.92, 1.05]);
+      ears(0.78, true, 0x94a3b8);
+      add(new THREE.ConeGeometry(0.2, 0.24, 4), mat(0x7c8ba1), [0, 0.1, 0.54], [Math.PI / 2, 0, 0]);
+      shades(0.5, 0.56, 0x0b1220);
+      add(new THREE.TorusGeometry(0.55, 0.045, 8, 20, Math.PI * 0.9), mat(0x64748b), [0, -0.1, -0.55], [1.35, 0, 0.4]);
+      add(new THREE.TorusGeometry(0.42, 0.04, 8, 18, Math.PI * 0.8), mat(0x94a3b8), [0, -0.2, -0.62], [1.35, 0, 0.4]);
+      feet(0x475569, -0.62);
     },
     duck: () => {
-      // Pato Sigma: cuerpo amarillo, pico plano naranja ancho, cejas serias/gafas negras y alas
-      add(new THREE.SphereGeometry(0.7, 16, 16), mat());
-      add(new THREE.BoxGeometry(0.4, 0.12, 0.36), mat(0xf97316), [0, -0.04, 0.76]);
-      shades(0.22, 0.62);
-      wings(0.05, 0xfde047, 0.5);
-      feet(0xf97316);
+      add(new THREE.SphereGeometry(0.52, 14, 12), mat(0xfacc15), [0, -0.1, 0], [0, 0, 0], [1, 0.95, 1.15]);
+      add(new THREE.SphereGeometry(0.36, 14, 12), mat(0xfde047), [0, 0.52, 0.16]);
+      add(new THREE.ConeGeometry(0.09, 0.18, 6), mat(0xfacc15), [0.08, 0.84, 0.08], [0, 0, -0.5]);
+      beak(0.46, 0.4, 0xf97316);
+      shades(0.58, 0.38, 0x0b1220);
+      wings(0.02, 0xfde047, 0.6);
+      feet(0xf97316, -0.58);
     },
     ninja_raccoon: () => {
       // Mapache Ninja: cuerpo gris con antifaz negro en los ojos, cinta ninja roja con tiras atrás y cola anillada gris/negra
@@ -321,17 +341,14 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       }
     },
     skibidi: () => {
-      // Tostadora Skibidi: cuerpo metálico de tostadora con ranuras superiores, dos panes asomando arriba, antena brillante y pantalla facial
-      add(new THREE.BoxGeometry(1.0, 0.92, 0.78), mat());
-      add(new THREE.BoxGeometry(0.72, 0.52, 0.12), mat(0x0f172a), [0, 0.1, 0.42]);
-      add(new THREE.BoxGeometry(0.22, 0.22, 0.06), mat(0xfef08a), [-0.25, 0.5, 0.4]);
-      add(new THREE.BoxGeometry(0.22, 0.22, 0.06), mat(0xfef08a), [0.25, 0.5, 0.4]);
-      add(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 8), mat(0x94a3b8), [0, 0.68, 0]);
-      add(new THREE.SphereGeometry(0.11, 10, 10), mat(0x22d3ee, { ei: 1 }), [0, 0.95, 0]);
-      // Pantalla facial
-      add(new THREE.BoxGeometry(0.5, 0.35, 0.06), mat(0x0f172a, { emissive: 0x22d3ee, ei: 0.8 }), [0, 0.05, 0.45]);
-      eyes(0.14, 0.46);
-      feet(0x334155);
+      add(new THREE.BoxGeometry(0.9, 0.75, 0.65), mat(0x64748b, { m: 0.7, r: 0.25 }), [0, -0.3, 0]);
+      add(new THREE.BoxGeometry(0.74, 0.08, 0.1), mat(0x0f172a), [0, 0.1, 0]);
+      add(new THREE.SphereGeometry(0.3, 14, 12), mat(0xfcd5ce), [0, 0.38, 0]);
+      add(new THREE.SphereGeometry(0.22, 14, 12), mat(0xfcd5ce), [0, 0.72, 0], [0, 0, 0], [1, 0.7, 1]);
+      eyes(0.44, 0.22, 0.12, 0.85);
+      add(new THREE.TorusGeometry(0.13, 0.03, 8, 14, Math.PI), mat(0x7f1d1d), [0, 0.3, 0.26], [0, 0, Math.PI]);
+      add(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 8), mat(0xdc2626), [0.42, -0.2, 0.25], [0, 0, Math.PI / 2]);
+      feet(0x334155, -0.72);
     },
     doge: () => {
       // Doge Flotante: cuerpo Shiba dorado, hocico crema, orejas triangulares, ojos de reojo y aureola dorada flotante
@@ -344,41 +361,34 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       feet(0xb45309);
     },
     axolotl: () => {
-      // Ajolote Hacker: cuerpo rosado, 6 branquias plumosas brillantes a los lados de la cabeza, cola larga y visor cibernético neón
-      add(new THREE.DodecahedronGeometry(0.72), mat());
-      // Branquias
-      [-0.68, 0.68].forEach(x => {
-        for (let i = 0; i < 3; i++) {
-          add(new THREE.BoxGeometry(0.32, 0.08, 0.08), mat(0xec4899, { ei: 0.7 }), [x, -0.15 + i * 0.3, 0], [0, 0, x > 0 ? 0.3 : -0.3]);
-        }
-      });
-      // Cola
-      add(new THREE.ConeGeometry(0.22, 0.6, 8), mat(), [0, -0.2, -0.7], [-0.4, 0, 0]);
-      visor(0.2, 0.64, 0x22d3ee);
-      feet(0xdb2777);
+      add(new THREE.SphereGeometry(0.5, 14, 12), mat(0xf9a8d4), [0, -0.1, 0], [0, 0, 0], [1, 1, 1.2]);
+      add(new THREE.SphereGeometry(0.42, 14, 12), mat(0xfbcfe8), [0, 0.44, 0.1]);
+      for (const side of [-1, 1]) for (let i = 0; i < 3; i++) add(new THREE.ConeGeometry(0.07, 0.42, 6), mat(0xec4899), [side * 0.4, 0.5 + i * 0.16, -0.05 - i * 0.08], [0, 0, side * (0.9 + i * 0.35)]);
+      add(new THREE.SphereGeometry(0.5, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2.2), mat(0x1e293b), [0, 0.54, -0.08]);
+      visor(0.5, 0.32, 0x22d3ee);
+      add(new THREE.ConeGeometry(0.2, 0.6, 8), mat(0xf9a8d4), [0, 0.05, -0.72], [-Math.PI / 2.6, 0, 0]);
+      feet(0xec4899, -0.6);
     },
     turboturtle: () => {
-      // Tortuga Turbo: caparazón verde hexagonal con propulsores/escapes turbo atrás echando fuego cian y visor de velocidad
-      add(new THREE.SphereGeometry(0.68, 16, 14), mat());
-      add(new THREE.SphereGeometry(0.65, 14, 10), mat(0x047857), [0, 0.05, -0.45], [0, 0, 0], [1, 0.65, 0.85]);
-      // Propulsores turbo
-      add(new THREE.CylinderGeometry(0.12, 0.08, 0.4, 6), mat(0x00f0ff, { ei: 1.2 }), [0, -0.1, -0.8], [-0.3, 0, 0]);
-      add(new THREE.ConeGeometry(0.1, 0.25, 6), mat(0x22d3ee, { ei: 1 }), [0, -0.15, -1.1], [-0.3, 0, 0]);
-      visor(0.2, 0.62, 0x34d399);
-      feet(0x065f46);
+      add(new THREE.SphereGeometry(0.52, 14, 12), mat(0x15803d), [0, 0.05, -0.05], [0, 0, 0], [1, 0.8, 1.1]);
+      for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(0.16 + i * 0.13, 0.03, 8, 20), mat(0x166534), [0, 0.44, -0.05 - i * 0.02], [Math.PI / 2, 0, 0], [1, 1, 0.75]);
+      add(new THREE.SphereGeometry(0.34, 14, 12), mat(0x86efac), [0, 0.1, 0.52]);
+      visor(0.2, 0.66, 0x38bdf8);
+      add(new THREE.CylinderGeometry(0.06, 0.08, 0.4, 8), mat(0x94a3b8), [0.28, -0.1, -0.6], [1.35, 0, 0]);
+      add(new THREE.CylinderGeometry(0.06, 0.08, 0.4, 8), mat(0x94a3b8), [-0.28, -0.1, -0.6], [1.35, 0, 0]);
+      eyes(0.28, 0.62, 0.13, 0.7);
+      feet(0x166534, -0.5);
     },
     ninja: () => {
-      // Hamster Ninja: cuerpo gordito azulado con cachetes inflados, cinta ninja roja y una katana/estrella ninja en la espalda
-      add(new THREE.SphereGeometry(0.72, 18, 16), mat());
-      ears(0.65, false, 0x93c5fd);
-      add(new THREE.SphereGeometry(0.22, 10, 10), mat(0x93c5fd), [-0.48, 0.1, 0.2]);
-      add(new THREE.SphereGeometry(0.22, 10, 10), mat(0x93c5fd), [0.48, 0.1, 0.2]);
-      add(new THREE.CylinderGeometry(0.74, 0.74, 0.15, 18), mat(0xef4444), [0, 0.34, 0]);
-      // Katana en la espalda
-      add(new THREE.BoxGeometry(0.06, 0.7, 0.06), mat(0x94a3b8), [0, 0.05, -0.45], [0.3, 0, 0]);
-      add(new THREE.BoxGeometry(0.2, 0.06, 0.1), mat(0xfacc15), [0, 0.38, -0.45], [0.3, 0, 0]);
-      eyes(0.16, 0.66);
-      feet(0x1d4ed8);
+      add(new THREE.SphereGeometry(0.55, 14, 12), mat(0xcaa271), [0, -0.08, 0], [0, 0, 0], [1, 0.95, 1.05]);
+      add(new THREE.SphereGeometry(0.44, 14, 12), mat(0xd9b380), [0, 0.48, 0.1]);
+      ears(0.82, false, 0xcaa271);
+      headband(0.64, 0x111827);
+      add(new THREE.BoxGeometry(0.09, 0.14, 0.05), mat(0xffffff), [0.05, 0.28, 0.48]);
+      add(new THREE.BoxGeometry(0.09, 0.14, 0.05), mat(0xffffff), [-0.06, 0.28, 0.48]);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), mat(0xe2e8f0, { m: 0.8, r: 0.2 }), [0.5, 0.5, -0.25], [0.5, 0, 1.1]);
+      eyes(0.52, 0.4, 0.15, 0.75);
+      feet(0x92694a, -0.6);
     },
     astrocapy: () => {
       add(new THREE.SphereGeometry(0.64, 16, 14), mat(0x92400e));
@@ -418,110 +428,81 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
       feet(0x3b0764);
     },
     banana: () => {
-      // Banana Glitch: plátano curvo amarillo brillante con cubos/fragmentos glitch cian y magenta flotando alrededor + gafas
-      add(new THREE.TorusGeometry(0.56, 0.22, 12, 24, Math.PI * 1.25), mat(), [0, 0, 0], [0, 0, -0.4]);
-      // Fragmentos glitch
-      const glitchColors = [0x22d3ee, 0xf472b6, 0xfacc15];
-      for (let i = 0; i < 8; i++) {
-        const angle = (i / 8) * Math.PI * 2;
-        const r = 0.9 + Math.random() * 0.4;
-        add(new THREE.BoxGeometry(0.14, 0.14, 0.14), mat(glitchColors[i % 3], { ei: 1 }), [Math.cos(angle) * r, (Math.random() - 0.5) * 0.8, Math.sin(angle) * r], [Math.random(), Math.random(), Math.random()]);
-      }
-      shades(0.15, 0.36);
-      halo(0.95, 0x22d3ee);
-      feet(0xa16207);
+      add(new THREE.TorusGeometry(0.55, 0.16, 10, 20, Math.PI * 0.85), mat(0xfde047), [0, 0, 0], [0, Math.PI / 2, Math.PI * 0.1]);
+      for (const side of [-1, 1]) add(new THREE.ConeGeometry(0.12, 0.3, 6), mat(0x65a30d), [side * 0.12, 0.62, 0.02], [0, 0, side * 0.5]);
+      add(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.3 }), [0.04, 0.05, 0.16]);
+      add(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshBasicMaterial({ color: 0xec4899, transparent: true, opacity: 0.3 }), [-0.04, 0, 0.18]);
+      eyes(0.1, 0.18, 0.16, 0.9);
     },
     djoctopus: () => {
-      // Pulpo DJ: cabeza morada con audífonos grandes de DJ con luces neón, gafas y 6 tentáculos alrededor
-      add(new THREE.SphereGeometry(0.7, 18, 16), mat(), [0, 0.12, 0]);
-      // Audífonos
-      [-0.65, 0.65].forEach(x => {
-        add(new THREE.TorusGeometry(0.28, 0.08, 10, 20), mat(0x7e22ce, { ei: 0.6 }), [x, 0.28, 0], [Math.PI / 2, 0, 0]);
-        add(new THREE.SphereGeometry(0.1, 10, 10), mat(0x00f0ff, { ei: 1 }), [x, 0.28, 0]);
-      });
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        add(new THREE.CylinderGeometry(0.1, 0.06, 0.55, 8), mat(0xa21caf), [Math.cos(a) * 0.45, -0.48, Math.sin(a) * 0.45], [0, 0, a + Math.PI / 2]);
+      add(new THREE.SphereGeometry(0.5, 14, 12), mat(0xa855f7), [0, 0.25, 0], [0, 0, 0], [1, 0.9, 1]);
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        add(new THREE.CylinderGeometry(0.09, 0.04, 0.62, 8), mat(0x9333ea), [Math.cos(angle) * 0.42, -0.35, Math.sin(angle) * 0.42], [Math.sin(angle) * 0.9, 0, -Math.cos(angle) * 0.9]);
       }
-      shades(0.22, 0.62, 0x00f0ff);
-      halo(1.0, 0xf0abfc);
+      add(new THREE.TorusGeometry(0.52, 0.055, 8, 24), mat(0x0f172a), [0, 0.32, 0.02], [Math.PI / 2.3, 0, 0]);
+      add(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), mat(0x0f172a), [0.5, 0.35, 0.1], [0, 0, Math.PI / 2]);
+      add(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), mat(0x0f172a), [-0.5, 0.35, 0.1], [0, 0, Math.PI / 2]);
+      visor(0.28, 0.48, 0xd946ef);
+      add(new THREE.BoxGeometry(0.7, 0.08, 0.45), mat(0x0f172a), [0, -0.72, 0.15]);
+      add(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 16), mat(0xe2e8f0), [0, -0.66, 0.15], [Math.PI / 2, 0, 0], [1, 1, 0.5]);
     },
     penguin: () => {
-      // Pingüino Turbo: cuerpo negro con panza blanca, pico naranja, aletas laterales y mochila propulsora azul en la espalda
-      add(new THREE.DodecahedronGeometry(0.74), mat());
-      add(new THREE.SphereGeometry(0.55, 12, 12), mat(0xffffff), [0, -0.05, 0.34]);
-      add(new THREE.BoxGeometry(0.32, 0.12, 0.3), mat(0xf97316), [0, 0.02, 0.76]);
-      wings(0.08, 0x1d4ed8, 0.58);
-      // Mochila propulsora
-      add(new THREE.CylinderGeometry(0.18, 0.22, 0.35, 8), mat(0x1d4ed8, { ei: 0.6 }), [0, 0.1, -0.55]);
-      add(new THREE.ConeGeometry(0.14, 0.2, 6), mat(0x34d399, { ei: 1 }), [0, -0.05, -0.75]);
-      eyes(0.24, 0.62);
-      feet(0xf97316);
+      add(new THREE.CapsuleGeometry(0.48, 0.55, 8, 16), mat(0x1e293b), [0, -0.05, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.3, 12, 10), mat(0xf8fafc), [0, -0.1, 0.36], [0, 0, 0], [1, 1.35, 0.7]);
+      add(new THREE.SphereGeometry(0.36, 14, 12), mat(0x1e293b), [0, 0.52, 0.06]);
+      add(new THREE.SphereGeometry(0.24, 12, 10), mat(0xf8fafc), [0, 0.5, 0.26], [0, 0, 0], [1, 1.1, 0.75]);
+      beak(0.44, 0.38, 0xf97316);
+      visor(0.68, 0.22, 0x38bdf8);
+      wings(0.05, 0x0f172a, 0.55);
+      feet(0xf97316, -0.66);
     },
     slime: () => {
-      // Slime Cósmico: cúpula gelatinosa translúcida/brillante con estrellas interiores, corona dorada y aureola
-      add(new THREE.SphereGeometry(0.76, 20, 18), mat(), [0, -0.06, 0], [0, 0, 0], [1.1, 0.9, 1.1]);
-      // Estrellas interiores
-      for (let i = 0; i < 12; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const r = 0.3 + Math.random() * 0.3;
-        add(new THREE.SphereGeometry(0.05, 8, 8), mat(0xffffff, { ei: 1 }), [Math.cos(angle) * r, (Math.random() - 0.5) * 0.5, Math.sin(angle) * r]);
-      }
-      crown(0.78);
-      halo(1.08, 0xf472b6);
-      eyes(0.16, 0.72, 0.24, 1.1, 0x00f0ff);
+      add(new THREE.SphereGeometry(0.62, 16, 14), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x7c3aed, emissiveIntensity: 0.5, transparent: true, opacity: 0.88, roughness: 0.15, metalness: 0.1 }), [0, -0.05, 0], [0, 0, 0], [1, 0.82, 1]);
+      for (let i = 0; i < 5; i++) add(new THREE.OctahedronGeometry(0.06), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }), [Math.cos(i * 2.2) * 0.3, 0.05 + (i % 2) * 0.22, Math.sin(i * 2.2) * 0.28]);
+      add(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), [-0.18, 0.18, 0.5]);
+      add(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), [0.18, 0.18, 0.5]);
+      add(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1e1b4b }), [-0.18, 0.18, 0.6]);
+      add(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1e1b4b }), [0.18, 0.18, 0.6]);
+      add(new THREE.SphereGeometry(0.16, 10, 8), mat(0x8b5cf6), [0, 0.52, 0], [0, 0, 0], [1, 0.6, 1]);
     },
     kingrat: () => {
-      // Rey Rata Dorada: rata dorada brillante con capa roja en la espalda, corona real con gemas y cola larga
-      add(new THREE.ConeGeometry(0.68, 1.32, 18), mat());
-      ears(0.6, false, 0xfef08a);
-      // Capa roja
-      add(new THREE.ConeGeometry(0.55, 0.8, 12), mat(0xdc2626, { ei: 0.3 }), [0, 0.1, -0.25]);
-      crown(0.84);
-      // Gemas en la corona
-      add(new THREE.SphereGeometry(0.06, 8, 8), mat(0x00f0ff, { ei: 1 }), [0.2, 0.98, 0.1]);
-      add(new THREE.SphereGeometry(0.06, 8, 8), mat(0xf472b6, { ei: 1 }), [-0.2, 0.98, 0.1]);
-      eyes(0.14, 0.52);
+      add(new THREE.ConeGeometry(0.58, 1.2, 14), mat(0xfacc15), [0, 0.02, 0]);
+      ears(0.56, false, 0xeab308);
+      add(new THREE.SphereGeometry(0.1, 8, 8), mat(0xfb7185), [0, -0.06, 0.6]);
+      crown(0.88);
+      add(new THREE.BoxGeometry(0.85, 0.9, 0.08), mat(0xdc2626), [0, -0.1, -0.42], [0.15, 0, 0]);
+      tail(0xeab308, 0.75);
+      eyes(0.14, 0.44);
       feet(0xb45309);
-      // Cola larga
-      add(new THREE.CylinderGeometry(0.05, 0.08, 0.9, 8), mat(), [0, -0.3, -0.7], [1.1, 0, 0]);
     },
     galaxywolf: () => {
-      // Lobo Galáctico: hocico alargado de lobo índigo, orejas puntiagudas, melena estelar y anillo galáctico
-      add(new THREE.ConeGeometry(0.7, 1.34, 18), mat());
-      ears(0.66, true, 0x818cf8);
-      halo(1.04, 0xc7d2fe);
-      // Melena estelar
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        add(new THREE.ConeGeometry(0.06, 0.35, 6), mat(0x4f46e5, { ei: 0.6 }), [Math.cos(a) * 0.4, 0.05, Math.sin(a) * 0.4], [0, 0, a]);
-      }
-      add(new THREE.BoxGeometry(0.28, 0.2, 0.42), mat(0x4f46e5), [0, 0.02, 0.62]);
-      eyes(0.2, 0.54, 0.2, 1, 0x38bdf8);
-      feet(0x312e81);
-      // Anillo galáctico
-      add(new THREE.TorusGeometry(0.85, 0.03, 8, 32), new THREE.MeshBasicMaterial({ color: 0xc7d2fe }), [0, 0.1, 0], [Math.PI / 2, 0, 0]);
+      add(new THREE.CapsuleGeometry(0.44, 0.5, 8, 16), mat(0x4338ca), [0, -0.12, 0], [Math.PI / 2.2, 0, 0]);
+      add(new THREE.SphereGeometry(0.42, 14, 12), mat(0x4f46e5), [0, 0.46, 0.12]);
+      ears(0.76, true, 0x4338ca);
+      add(new THREE.ConeGeometry(0.18, 0.4, 4), mat(0x4f46e5), [0, 0.28, 0.52], [Math.PI / 2.4, 0, 0], [1, 1, 0.8]);
+      add(new THREE.SphereGeometry(0.2, 10, 8), mat(0xc7d2fe), [0, 0.3, 0.6], [0, 0, 0], [1, 0.7, 0.8]);
+      const eyeGlow = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
+      [-0.16, 0.16].forEach(x => add(new THREE.SphereGeometry(0.06, 8, 8), eyeGlow, [x, 0.54, 0.44]));
+      for (let i = 0; i < 4; i++) add(new THREE.OctahedronGeometry(0.05), new THREE.MeshBasicMaterial({ color: 0xffffff }), [Math.cos(i * 1.9) * 0.5, 0.1 + (i % 3) * 0.28, Math.sin(i * 1.9) * 0.4]);
+      add(new THREE.TorusGeometry(0.5, 0.04, 8, 20), mat(0x818cf8), [0, 0.46, 0.28], [0, 0, 0]);
+      wings(0.18, 0x6366f1, 0.9);
+      add(new THREE.ConeGeometry(0.14, 0.5, 6), mat(0x4338ca), [0, 0.05, -0.74], [-Math.PI / 2.4, 0, 0]);
+      feet(0x312e81, -0.6);
     },
     shark: () => {
-      // Tiburón con Tenis: cuerpo hidrodinámico azul de tiburón con aleta dorsal arriba, cola de tiburón atrás, boca con dientes blancos y dos tenis deportivos azules con suela blanca y agujetas abajo
-      add(new THREE.ConeGeometry(0.66, 1.4, 18), mat(), [0, 0.08, 0], [0.22, 0, 0]);
-      add(new THREE.ConeGeometry(0.22, 0.52, 6), mat(0x0369a1), [0, 0.72, -0.18], [-0.35, 0, 0]);
-      // Aleta dorsal
-      add(new THREE.BoxGeometry(0.12, 0.45, 0.35), mat(0x0284c7), [0, 0.6, -0.05], [0, 0, 0]);
-      // Cola caudal
-      add(new THREE.BoxGeometry(0.55, 0.08, 0.4), mat(), [0, 0.05, -0.65], [0, 0, 0], [1, 0.6, 1]);
-      // Boca con dientes
-      add(new THREE.BoxGeometry(0.4, 0.06, 0.1), mat(0xffffff), [0, -0.1, 0.62]);
-      // Tenis deportivos
-      [-0.3, 0.3].forEach(x => {
-        add(new THREE.BoxGeometry(0.32, 0.22, 0.52), mat(0x38bdf8), [x, -0.68, 0.14]);
-        add(new THREE.BoxGeometry(0.34, 0.07, 0.54), new THREE.MeshBasicMaterial({ color: 0xffffff }), [x, -0.78, 0.14]);
-        // Agujetas
-        for (let i = 0; i < 3; i++) {
-          add(new THREE.BoxGeometry(0.02, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0xffffff }), [x - 0.1 + i * 0.1, -0.7, 0.35]);
-        }
-      });
-      eyes(0.22, 0.54);
+      add(new THREE.CapsuleGeometry(0.42, 0.75, 8, 16), mat(0x64748b), [0, 0, -0.1], [Math.PI / 2.15, 0, 0]);
+      add(new THREE.CapsuleGeometry(0.3, 0.5, 8, 14), mat(0xf1f5f9), [0, -0.18, 0.02], [Math.PI / 2.15, 0, 0]);
+      add(new THREE.ConeGeometry(0.24, 0.5, 4), mat(0x64748b), [0, 0.55, -0.15], [0, Math.PI / 4, 0]);
+      add(new THREE.ConeGeometry(0.2, 0.55, 4), mat(0x64748b), [0, 0.05, -0.75], [-Math.PI / 1.7, 0, 0]);
+      add(new THREE.ConeGeometry(0.16, 0.34, 4), mat(0x64748b), [0.42, 0.28, -0.15], [0, 0, -1.2]);
+      add(new THREE.ConeGeometry(0.16, 0.34, 4), mat(0x64748b), [-0.42, 0.28, -0.15], [0, 0, 1.2]);
+      shades(0.12, 0.6, 0x0b1220);
+      for (const side of [-1, 1]) {
+        add(new THREE.BoxGeometry(0.24, 0.16, 0.44), mat(0xf8fafc), [side * 0.26, -0.5, 0.5]);
+        add(new THREE.BoxGeometry(0.26, 0.06, 0.46), mat(0xdc2626), [side * 0.26, -0.6, 0.5]);
+      }
+      eyes(0.1, 0.56, 0.2, 0.8);
     },
     cybershark: () => {
       add(new THREE.ConeGeometry(0.62, 1.45, 10), mat(), [0, 0, 0], [Math.PI / 2, 0, 0]);

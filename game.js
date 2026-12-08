@@ -370,6 +370,33 @@ const BASE_SCALE = 1.2;
 const myBaseSlots = [];
 let myBaseWalkable = null;
 
+const BASE_CONFIGS = [
+  { number: 1, color: 0x22c55e, x: -76, z: 0,  rotY: Math.PI / 2 },
+  { number: 2, color: 0x38bdf8, x: -76, z: 46, rotY: Math.PI / 2 },
+  { number: 3, color: 0xa855f7, x: -50, z: 74, rotY: Math.PI },
+  { number: 4, color: 0xf59e0b, x: -17, z: 74, rotY: Math.PI },
+  { number: 5, color: 0xef4444, x: 17, z: 74, rotY: Math.PI },
+  { number: 6, color: 0xec4899, x: 50, z: 74, rotY: Math.PI },
+  { number: 7, color: 0x14b8a6, x: 76, z: 0,  rotY: -Math.PI / 2 },
+  { number: 8, color: 0x6366f1, x: 76, z: 46, rotY: -Math.PI / 2 }
+];
+function getBaseForJoinOrder(joinIndex) {
+  return BASE_CONFIGS[(Math.max(1, joinIndex) - 1) % BASE_CONFIGS.length];
+}
+function baseLocalToWorld(cfg, lx, lz) {
+  const c = Math.cos(cfg.rotY);
+  const s = Math.sin(cfg.rotY);
+  return [cfg.x + lx * c + lz * s, cfg.z - lx * s + lz * c];
+}
+const myBaseConfig = getBaseForJoinOrder(1);
+const BASE_SPAWN_LOCAL = [0, 22];
+const BASE_GYM_LOCAL = [-9.5, 15.5];
+const GYM_POSITIONS = BASE_CONFIGS.map(cfg => baseLocalToWorld(cfg, BASE_GYM_LOCAL[0], BASE_GYM_LOCAL[1]));
+function getBaseSpawnPosition() {
+  const [sx, sz] = baseLocalToWorld(myBaseConfig, BASE_SPAWN_LOCAL[0], BASE_SPAWN_LOCAL[1]);
+  return [sx, 0, sz];
+}
+
 const STAGE_COUNT = 50;
 const STAGE_LENGTH = 15;
 const LANE_START_Z = -4;
@@ -898,22 +925,17 @@ function buildWorld() {
     if (nextStage <= STAGE_COUNT) setTimeout(buildRemainingStages, 0);
   }
 
-  // ---------- Bases ----------
-  const baseConfigs = [
-    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -76, z: 0,  rotY: Math.PI / 2, isMine: true },
-    { label: "Base 2",        color: 0x38bdf8, x: -76, z: 46, rotY: Math.PI / 2, isMine: false },
-
-    { label: "Base 3", color: 0xa855f7, x: -50, z: 74, rotY: Math.PI, isMine: false },
-    { label: "Base 4", color: 0xf59e0b, x: -17, z: 74, rotY: Math.PI, isMine: false },
-    { label: "Base 5", color: 0xef4444, x: 17, z: 74, rotY: Math.PI, isMine: false },
-    { label: "Base 6", color: 0xec4899, x: 50, z: 74, rotY: Math.PI, isMine: false },
-
-    { label: "Base 7", color: 0x14b8a6, x: 76, z: 0,  rotY: -Math.PI / 2, isMine: false },
-    { label: "Base 8", color: 0x6366f1, x: 76, z: 46, rotY: -Math.PI / 2, isMine: false }
-  ];
-
-  for (const cfg of baseConfigs) {
-    world.add(createPlayerBase(cfg));
+  // ---------- Bases (asignadas por orden de llegada: 1, 2, 3... 8) ----------
+  for (const cfg of BASE_CONFIGS) {
+    const isMine = cfg.number === myBaseConfig.number;
+    world.add(createPlayerBase({
+      x: cfg.x,
+      z: cfg.z,
+      rotY: cfg.rotY,
+      color: cfg.color,
+      isMine,
+      label: isMine ? `⭐ TU BASE (${cfg.number})` : `Base ${cfg.number}`
+    }));
   }
 
   // ---------- Altar de Fusión 3D ----------
@@ -1048,14 +1070,14 @@ function buildWorld() {
 
   // Huellas reservadas de las 8 bases de 2 pisos (con margen de 2m incluido)
   const baseReservedRects = [
-    { x: -76, z: 0, hx: 12.5, hz: 13.3 },
-    { x: -76, z: 46, hx: 12.5, hz: 13.3 },
-    { x: 76, z: 0, hx: 12.5, hz: 13.3 },
-    { x: 76, z: 46, hx: 12.5, hz: 13.3 },
-    { x: -50, z: 74, hx: 13.3, hz: 12.5 },
-    { x: -17, z: 74, hx: 13.3, hz: 12.5 },
-    { x: 17, z: 74, hx: 13.3, hz: 12.5 },
-    { x: 50, z: 74, hx: 13.3, hz: 12.5 },
+    { x: -76, z: 0, hx: 13.2, hz: 14 },
+    { x: -76, z: 46, hx: 13.2, hz: 14 },
+    { x: 76, z: 0, hx: 13.2, hz: 14 },
+    { x: 76, z: 46, hx: 13.2, hz: 14 },
+    { x: -50, z: 74, hx: 14, hz: 13.2 },
+    { x: -17, z: 74, hx: 14, hz: 13.2 },
+    { x: 17, z: 74, hx: 14, hz: 13.2 },
+    { x: 50, z: 74, hx: 14, hz: 13.2 },
     { x: 0, z: -2, hx: 19, hz: 5 },
     { x: -15, z: 5, hx: 8.5, hz: 5.5 },
     { x: 15, z: 5, hx: 8.5, hz: 5.5 },
@@ -1063,14 +1085,7 @@ function buildWorld() {
     { x: -22, z: 36, hx: 5, hz: 5 },
     { x: 13, z: 14, hx: 5, hz: 5 },
     { x: 48, z: -20, hx: 6.5, hz: 6.5 },
-    { x: -34, z: 14, hx: 5.2, hz: 5.2 },
-    { x: 34, z: 14, hx: 5.2, hz: 5.2 },
-    { x: -46, z: 38, hx: 5.2, hz: 5.2 },
-    { x: 46, z: 38, hx: 5.2, hz: 5.2 },
-    { x: -34, z: -16, hx: 5.2, hz: 5.2 },
-    { x: 34, z: -16, hx: 5.2, hz: 5.2 },
-    { x: -10, z: 46, hx: 5.2, hz: 5.2 },
-    { x: 10, z: 46, hx: 5.2, hz: 5.2 },
+    ...GYM_POSITIONS.map(([gx, gz]) => ({ x: gx, z: gz, hx: 4.5, hz: 4.5 }))
   ];
   function isPlazaAreaFree(x, z, radius = 2) {
     for (const rect of baseReservedRects) {
@@ -1389,7 +1404,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   if (isMine) myBaseWalkable = { x, z, cos: Math.cos(rotY), sin: Math.sin(rotY) };
   {
     const deck = new THREE.Mesh(
-      new THREE.BoxGeometry(18.2, 0.36, 16.8),
+      new THREE.BoxGeometry(19.2, 0.36, 17.8),
       new THREE.MeshPhysicalMaterial({
         color: 0x164e63,
         emissive: 0x0891b2,
@@ -1419,19 +1434,19 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
       group.add(rail);
     };
     const railHeight = BASE_SECOND_FLOOR_Y + 0.62;
-    addRail(17.4, 0.12, 0.12, [0, railHeight, -8.26]);
-    addRail(17.4, 0.12, 0.12, [0, railHeight, 8.26]);
-    addRail(0.12, 0.12, 16.5, [-8.96, railHeight, 0]);
-    addRail(0.12, 0.12, 16.5, [8.96, railHeight, 0]);
-    for (const railX of [-8.89, 8.89]) {
-      for (let railZ = -8.26; railZ <= 8.26; railZ += 3.29) {
+    addRail(18.4, 0.12, 0.12, [0, railHeight, -8.76]);
+    addRail(18.4, 0.12, 0.12, [0, railHeight, 8.76]);
+    addRail(0.12, 0.12, 17.5, [-9.46, railHeight, 0]);
+    addRail(0.12, 0.12, 17.5, [9.46, railHeight, 0]);
+    for (const railX of [-9.39, 9.39]) {
+      for (let railZ = -8.76; railZ <= 8.76; railZ += 3.29) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.12), neonMaterial);
         post.position.set(railX, BASE_SECOND_FLOOR_Y + 0.5, railZ);
         group.add(post);
       }
     }
-    for (const railZ of [-8.26, 8.26]) {
-      for (let railX = -8.68; railX <= 8.68; railX += 3.36) {
+    for (const railZ of [-8.76, 8.76]) {
+      for (let railX = -9.18; railX <= 9.18; railX += 3.36) {
         const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.12), neonMaterial);
         post.position.set(railX, BASE_SECOND_FLOOR_Y + 0.5, railZ);
         group.add(post);
@@ -1469,7 +1484,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   }
 
   const pad = new THREE.Mesh(
-    new THREE.BoxGeometry(18.2, 0.35, 16.8),
+    new THREE.BoxGeometry(19.2, 0.35, 17.8),
     new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.6 })
   );
   pad.position.y = 0.17;
@@ -1477,7 +1492,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
   group.add(pad);
 
   const frame = new THREE.Mesh(
-    new THREE.BoxGeometry(18.9, 0.25, 17.5),
+    new THREE.BoxGeometry(19.9, 0.25, 18.5),
     new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45 })
   );
   frame.position.y = 0.08;
@@ -1504,7 +1519,7 @@ function createPlayerBase({ label, color, x, z, rotY, isMine }) {
     group.add(pedestal);
 
     if (!isMine) return;
-    const localVec = new THREE.Vector3(sx, floorY + 2.95, sz);
+    const localVec = new THREE.Vector3(sx, floorY + 3.07, sz);
     localVec.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY).multiplyScalar(BASE_SCALE);
     myBaseSlots.push({
       worldPos: new THREE.Vector3(x + localVec.x, localVec.y, z + localVec.z),
@@ -1539,7 +1554,7 @@ function getGroundSurface(x, z, previousGroundY) {
     const height = THREE.MathUtils.clamp((localX + 8.4) / 6.72, 0, 1) * BASE_SECOND_FLOOR_Y * BASE_SCALE;
     return { height, type: 'ramp' };
   }
-  if (previousGroundY >= BASE_SECOND_FLOOR_Y * BASE_SCALE - 0.4 && Math.abs(localX) <= 8.89 && Math.abs(localZ) <= 8.19) {
+  if (previousGroundY >= BASE_SECOND_FLOOR_Y * BASE_SCALE - 0.4 && Math.abs(localX) <= 9.39 && Math.abs(localZ) <= 8.69) {
     return { height: BASE_SECOND_FLOOR_Y * BASE_SCALE, type: 'platform' };
   }
   return { height: 0, type: 'ground' };
@@ -1659,7 +1674,7 @@ let swingTime = 0;
 let auraMesh = null;
 let supremeAuraMesh = null;
 
-player.position.set(0, 0, -2);
+player.position.set(...getBaseSpawnPosition());
 player.rotation.y = 0;
 let identityTag = createBillboard('Invitado', 'Boxity', '#38bdf8');
 identityTag.position.set(0, 2.7, 0);
@@ -2529,9 +2544,10 @@ function setSlotItem(slot, item) {
     if (!b) return;
     const mesh = createBrainrotMesh(b, item.golden, item.mutation);
     mesh.position.copy(slot.worldPos);
+    mesh.scale.setScalar(1.15);
     const tag = createBillboard(itemLabel(item), itemTagSub(item), item.golden ? '#ffd700' : b.color);
     tag.scale.set(3.4, 1.1, 1);
-    tag.position.set(slot.worldPos.x, slot.worldPos.y + 1.5, slot.worldPos.z);
+    tag.position.set(slot.worldPos.x, slot.worldPos.y + 1.75, slot.worldPos.z);
     scene.add(mesh, tag);
     slot.mesh = mesh;
     slot.tag = tag;
@@ -5371,7 +5387,7 @@ function setAdPaused(paused) {
 }
 
 function resetCharacter() {
-  player.position.set(0, 0, -2);
+  player.position.set(...getBaseSpawnPosition());
   groundY = 0;
   player.rotation.y = 0;
   player.rotation.x = 0;
@@ -5749,12 +5765,6 @@ function animate() {
 // ZONAS AMARILLAS DE ENTRENAMIENTO CON PESA
 // ============================================================
 const gymPads = [];
-const GYM_POSITIONS = [
-  [-34, 14], [34, 14],
-  [-46, 38], [46, 38],
-  [-34, -16], [34, -16],
-  [-10, 46], [10, 46]
-];
 
 for (const [gx, gz] of GYM_POSITIONS) {
   const gGroup = new THREE.Group();

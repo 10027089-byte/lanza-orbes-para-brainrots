@@ -469,7 +469,7 @@ function buildWorld() {
   const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
   const laneEndZ = LANE_START_Z - totalLaneLength;
   const mapNorthZ = laneEndZ;
-  const mapSouthZ = 84;
+  const mapSouthZ = 88;
   const mapCenterZ = (mapNorthZ + mapSouthZ) / 2;
   const mapLength = mapSouthZ - mapNorthZ;
 
@@ -501,12 +501,12 @@ function buildWorld() {
   }
   addStonePath(0, 32, 10, 64);
   addStonePath(0, 26, 152, 10);
-  addStonePath(51, 2, 50, 9);
-  addStonePath(-51, 2, 50, 9);
-  addStonePath(51, 44, 50, 9);
-  addStonePath(-51, 44, 50, 9);
-  addStonePath(33, 50, 9, 48);
-  addStonePath(-33, 50, 9, 48);
+  addStonePath(58, 0, 40, 9);
+  addStonePath(-58, 0, 40, 9);
+  addStonePath(58, 46, 40, 9);
+  addStonePath(-58, 46, 40, 9);
+  addStonePath(33, 52, 9, 46);
+  addStonePath(-33, 52, 9, 46);
 
   // ---------- Murallas perimetrales ----------
   const stoneMat = new THREE.MeshStandardMaterial({
@@ -912,16 +912,16 @@ function buildWorld() {
 
   // ---------- Bases ----------
   const baseConfigs = [
-    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -76, z: 2,  rotY: Math.PI / 2, isMine: true },
-    { label: "Base 2",        color: 0x38bdf8, x: -76, z: 44, rotY: Math.PI / 2, isMine: false },
+    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -76, z: 0,  rotY: Math.PI / 2, isMine: true },
+    { label: "Base 2",        color: 0x38bdf8, x: -76, z: 46, rotY: Math.PI / 2, isMine: false },
 
-    { label: "Base 3", color: 0xa855f7, x: -50, z: 70, rotY: Math.PI, isMine: false },
-    { label: "Base 4", color: 0xf59e0b, x: -17, z: 70, rotY: Math.PI, isMine: false },
-    { label: "Base 5", color: 0xef4444, x: 17, z: 70, rotY: Math.PI, isMine: false },
-    { label: "Base 6", color: 0xec4899, x: 50, z: 70, rotY: Math.PI, isMine: false },
+    { label: "Base 3", color: 0xa855f7, x: -50, z: 74, rotY: Math.PI, isMine: false },
+    { label: "Base 4", color: 0xf59e0b, x: -17, z: 74, rotY: Math.PI, isMine: false },
+    { label: "Base 5", color: 0xef4444, x: 17, z: 74, rotY: Math.PI, isMine: false },
+    { label: "Base 6", color: 0xec4899, x: 50, z: 74, rotY: Math.PI, isMine: false },
 
-    { label: "Base 7", color: 0x14b8a6, x: 76, z: 2,  rotY: -Math.PI / 2, isMine: false },
-    { label: "Base 8", color: 0x6366f1, x: 76, z: 44, rotY: -Math.PI / 2, isMine: false }
+    { label: "Base 7", color: 0x14b8a6, x: 76, z: 0,  rotY: -Math.PI / 2, isMine: false },
+    { label: "Base 8", color: 0x6366f1, x: 76, z: 46, rotY: -Math.PI / 2, isMine: false }
   ];
 
   for (const cfg of baseConfigs) {
@@ -937,7 +937,7 @@ function buildWorld() {
 
   // ---------- Zona de Códigos (próxima actualización) ----------
   codeZoneGroup = new THREE.Group();
-  codeZoneGroup.position.set(48, 0, -8);
+  codeZoneGroup.position.set(48, 0, -20);
   const codePad = new THREE.Mesh(
     new THREE.CylinderGeometry(4.2, 4.5, 0.35, 12),
     new THREE.MeshStandardMaterial({
@@ -1060,29 +1060,31 @@ function buildWorld() {
 
   // Huellas reservadas de las 8 bases de 2 pisos (con margen de 2m incluido)
   const baseReservedRects = [
-    { x: -76, z: 2, hx: 12.5, hz: 13.3 },
-    { x: -76, z: 44, hx: 12.5, hz: 13.3 },
-    { x: 76, z: 2, hx: 12.5, hz: 13.3 },
-    { x: 76, z: 44, hx: 12.5, hz: 13.3 },
-    { x: -50, z: 70, hx: 13.3, hz: 12.5 },
-    { x: -17, z: 70, hx: 13.3, hz: 12.5 },
-    { x: 17, z: 70, hx: 13.3, hz: 12.5 },
-    { x: 50, z: 70, hx: 13.3, hz: 12.5 },
+    { x: -76, z: 0, hx: 12.5, hz: 13.3 },
+    { x: -76, z: 46, hx: 12.5, hz: 13.3 },
+    { x: 76, z: 0, hx: 12.5, hz: 13.3 },
+    { x: 76, z: 46, hx: 12.5, hz: 13.3 },
+    { x: -50, z: 74, hx: 13.3, hz: 12.5 },
+    { x: -17, z: 74, hx: 13.3, hz: 12.5 },
+    { x: 17, z: 74, hx: 13.3, hz: 12.5 },
+    { x: 50, z: 74, hx: 13.3, hz: 12.5 },
     { x: 0, z: -2, hx: 19, hz: 5 },
     { x: -15, z: 5, hx: 8.5, hz: 5.5 },
     { x: 15, z: 5, hx: 8.5, hz: 5.5 },
     { x: -21, z: 15, hx: 5, hz: 5 },
     { x: -22, z: 36, hx: 5, hz: 5 },
     { x: 13, z: 14, hx: 5, hz: 5 },
-    { x: 48, z: -8, hx: 6.5, hz: 6.5 },
-    { x: -34, z: 12, hx: 5.2, hz: 5.2 },
-    { x: 34, z: 12, hx: 5.2, hz: 5.2 },
-    { x: -46, z: 36, hx: 5.2, hz: 5.2 },
-    { x: 46, z: 36, hx: 5.2, hz: 5.2 },
-    { x: -58, z: -14, hx: 5.2, hz: 5.2 },
-    { x: 58, z: -14, hx: 5.2, hz: 5.2 },
-    { x: -10, z: 44, hx: 5.2, hz: 5.2 },
-    { x: 10, z: 44, hx: 5.2, hz: 5.2 }
+    { x: 48, z: -20, hx: 6.5, hz: 6.5 },
+    { x: -34, z: 14, hx: 5.2, hz: 5.2 },
+    { x: 34, z: 14, hx: 5.2, hz: 5.2 },
+    { x: -46, z: 38, hx: 5.2, hz: 5.2 },
+    { x: 46, z: 38, hx: 5.2, hz: 5.2 },
+    { x: -34, z: -16, hx: 5.2, hz: 5.2 },
+    { x: 34, z: -16, hx: 5.2, hz: 5.2 },
+    { x: -10, z: 46, hx: 5.2, hz: 5.2 },
+    { x: 10, z: 46, hx: 5.2, hz: 5.2 },
+    { x: -23, z: -3, hx: 3.5, hz: 9 },
+    { x: 23, z: -3, hx: 3.5, hz: 9 }
   ];
   function isPlazaAreaFree(x, z, radius = 2) {
     for (const rect of baseReservedRects) {
@@ -1123,20 +1125,20 @@ function buildWorld() {
   }
 
   addTree(-78, -20, 1.3); addTree(78, -20, 1.3);
-  addTree(-94, 10, 1.2); addTree(94, 10, 1.2);
-  addTree(-94, 44, 1.2); addTree(94, 44, 1.2);
+  addTree(-100, 10, 1.2); addTree(100, 10, 1.2);
+  addTree(-100, 44, 1.2); addTree(100, 44, 1.2);
   addTree(-72, 68, 1.3); addTree(72, 68, 1.3);
   addTree(-30, -20, 1.2); addTree(30, -20, 1.2);
-  addTree(-62, -30, 1.4); addTree(62, -30, 1.4);
+  addTree(-58, -32, 1.4); addTree(58, -32, 1.4);
   addTree(-20, 54, 1.0); addTree(20, 54, 1.0);
-  addTree(0, 74, 1.1);
+  addTree(0, 76, 1.1);
   addLamp(-7.5, 20); addLamp(7.5, 20);
   addLamp(-7.5, 34); addLamp(7.5, 34);
   addLamp(-26, 10); addLamp(26, 10);
   addLamp(-46, 12); addLamp(46, 12);
-  addLamp(-58, 52); addLamp(58, 52);
-  addLamp(-48, -18); addLamp(48, -18);
-  addLamp(0, 68);
+  addLamp(-58, 56); addLamp(58, 56);
+  addLamp(-60, -22); addLamp(60, -22);
+  addLamp(0, 80);
 
   scene.add(world);
   setTimeout(buildRemainingStages, 0);
@@ -5526,7 +5528,7 @@ function animate() {
   const MAP_MIN_X = -129.5;
   const MAP_MAX_X = 129.5;
   const MAP_MIN_Z = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 0.5;
-  const MAP_MAX_Z = 82;
+  const MAP_MAX_Z = 86;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 
@@ -5781,10 +5783,10 @@ function animate() {
 // ============================================================
 const gymPads = [];
 const GYM_POSITIONS = [
-  [-34, 12], [34, 12],
-  [-46, 36], [46, 36],
-  [-58, -14], [58, -14],
-  [-10, 44], [10, 44]
+  [-34, 14], [34, 14],
+  [-46, 38], [46, 38],
+  [-34, -16], [34, -16],
+  [-10, 46], [10, 46]
 ];
 
 for (const [gx, gz] of GYM_POSITIONS) {

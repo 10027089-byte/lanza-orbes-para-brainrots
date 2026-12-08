@@ -585,20 +585,6 @@ function buildWorld() {
     world.add(tower);
   }
 
-  for (const sx of [-27, 27]) {
-    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 9, 30), stoneDarkMat);
-    sideWall.position.set(sx, 4.5, -9);
-    sideWall.castShadow = true;
-    sideWall.receiveShadow = true;
-    world.add(sideWall);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 31), stoneMat);
-    cap.position.set(sx, 9.2, -9);
-    cap.castShadow = true;
-    world.add(cap);
-    const torch = new THREE.PointLight(0xffb84d, 1.4, 16);
-    torch.position.set(sx, 8.4, -9);
-    world.add(torch);
-  }
 
   // ---------- Línea de tiro ----------
   const throwLine = new THREE.Mesh(new THREE.BoxGeometry(29.6, 0.35, 0.9), new THREE.MeshStandardMaterial({
@@ -1083,8 +1069,6 @@ function buildWorld() {
     { x: 34, z: -16, hx: 5.2, hz: 5.2 },
     { x: -10, z: 46, hx: 5.2, hz: 5.2 },
     { x: 10, z: 46, hx: 5.2, hz: 5.2 },
-    { x: -27, z: -9, hx: 3.5, hz: 17 },
-    { x: 27, z: -9, hx: 3.5, hz: 17 }
   ];
   function isPlazaAreaFree(x, z, radius = 2) {
     for (const rect of baseReservedRects) {
@@ -5510,19 +5494,6 @@ function animate() {
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 
-  const wallColliders = [
-    { x: -27, z: -9, hx: 0.9, hz: 15 },
-    { x: 27, z: -9, hx: 0.9, hz: 15 }
-  ];
-  const playerRadius = 0.55;
-  for (const wc of wallColliders) {
-    const ox = (wc.hx + playerRadius) - Math.abs(player.position.x - wc.x);
-    const oz = (wc.hz + playerRadius) - Math.abs(player.position.z - wc.z);
-    if (ox > 0 && oz > 0) {
-      if (ox < oz) player.position.x += player.position.x > wc.x ? ox : -ox;
-      else player.position.z += player.position.z > wc.z ? oz : -oz;
-    }
-  }
 
   const wasGrounded = player.position.y <= groundY + 0.05 && playerVelY <= 0;
   const groundSurface = getGroundSurface(player.position.x, player.position.z, groundY);

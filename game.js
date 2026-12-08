@@ -585,7 +585,7 @@ function buildWorld() {
     world.add(tower);
   }
 
-  for (const sx of [-23, 23]) {
+  for (const sx of [-27, 27]) {
     const sideWall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 9, 14), stoneDarkMat);
     sideWall.position.set(sx, 4.5, -3);
     sideWall.castShadow = true;
@@ -1083,8 +1083,8 @@ function buildWorld() {
     { x: 34, z: -16, hx: 5.2, hz: 5.2 },
     { x: -10, z: 46, hx: 5.2, hz: 5.2 },
     { x: 10, z: 46, hx: 5.2, hz: 5.2 },
-    { x: -23, z: -3, hx: 3.5, hz: 9 },
-    { x: 23, z: -3, hx: 3.5, hz: 9 }
+    { x: -27, z: -3, hx: 3.5, hz: 9 },
+    { x: 27, z: -3, hx: 3.5, hz: 9 }
   ];
   function isPlazaAreaFree(x, z, radius = 2) {
     for (const rect of baseReservedRects) {
@@ -1155,7 +1155,6 @@ let leaderboardRefreshing = false;
 let codeZoneGroup = null;
 let vipCrownMesh = null;
 let hasVIP = false;
-let wasInsideCodeZone = false;
 let suppressNextMouseThrow = false;
 
 function buildFusionAltar(world) {
@@ -2893,20 +2892,6 @@ function getMaxStageReach() {
 function isInLaunchZone() {
   const pos = player.position;
   return pos.x >= -18 && pos.x <= 18 && pos.z >= -6 && pos.z <= 0;
-}
-
-function isInCodeZone() {
-  const dx = player.position.x - 48;
-  const dz = player.position.z + 2;
-  return dx * dx + dz * dz <= 4.5 * 4.5;
-}
-
-function updateCodeZonePresence() {
-  const inside = isInCodeZone();
-  if (inside && !wasInsideCodeZone) {
-    openModal('modal-codes');
-  }
-  wasInsideCodeZone = inside;
 }
 
 function showCodeZoneNotice() {
@@ -5105,8 +5090,6 @@ window.addEventListener('keydown', e => {
   }
 });
 
-const codeZoneRaycaster = new THREE.Raycaster();
-const codeZonePointer = new THREE.Vector2();
 const plazaRaycaster = new THREE.Raycaster();
 const plazaPointer = new THREE.Vector2();
 renderer.domElement.addEventListener('pointerdown', event => {
@@ -5127,11 +5110,6 @@ renderer.domElement.addEventListener('pointerdown', event => {
       openModal('modal-mutation');
       return;
     }
-  }
-  if (codeZoneGroup) {
-    codeZoneRaycaster.setFromCamera(plazaPointer, camera);
-    const hits = codeZoneRaycaster.intersectObjects(codeZoneGroup.children, true);
-    if (hits.some(hit => hit.object.userData.codeZone)) showCodeZoneNotice();
   }
 });
 
@@ -5607,7 +5585,6 @@ function animate() {
   }
 
   updateGymZones(dt);
-  updateCodeZonePresence();
 
   // Aura
   if (auraMesh) auraMesh.rotation.z += dt * 2;

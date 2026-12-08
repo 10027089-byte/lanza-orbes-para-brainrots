@@ -355,6 +355,7 @@
         <button class="dev-filter" data-dev-filter="brainrots">🧬 Brainrots</button>
         <button class="dev-filter" data-dev-filter="avatar">🦖 Avatar y TP</button>
         <button class="dev-filter" data-dev-filter="economy">💰 Economía</button>
+        <button class="dev-filter" data-dev-filter="pets">🐾 Pets y Huevos</button>
         <button class="dev-filter" data-dev-filter="server">🎉 Server / Global</button>
       </nav>
 
@@ -366,7 +367,6 @@
         </div>
         <div class="dev-button-row">
           <button class="dev-action-btn" data-quick-broadcast="🚨 ADMIN ABUSE">🚨 ADMIN ABUSE</button>
-          <button class="dev-action-btn" data-quick-broadcast="☄️ LLUVIA DE SECRETOS">☄️ LLUVIA DE SECRETOS</button>
           <button class="dev-action-btn" data-quick-broadcast="💸 HORA MILLONARIA">💸 HORA MILLONARIA</button>
           <button class="dev-action-btn" data-quick-broadcast="🎁 REGALO DEL CREADOR">🎁 REGALO DEL CREADOR</button>
         </div>
@@ -388,8 +388,22 @@
       <section class="dev-section" data-dev-section="events">
         <h3>☄️ Eventos mundiales</h3>
         <div class="dev-button-row">
-          <button class="dev-action-btn" data-admin-event="secrets">☄️ Lluvia de Secretos (Suerte x500 · 60s)</button>
-          <button class="dev-action-btn" data-admin-event="luck">🍀 Mega Suerte x1000 (60s)</button>
+        <h4>🍀 Suerte de Dev (2x → 18x · dura 60s)</h4>
+        <div class="dev-input-row">
+          <select id="dev-luck-select" aria-label="Nivel de suerte de desarrollador">
+            <option value="2">Suerte x2</option>
+            <option value="4">Suerte x4</option>
+            <option value="6">Suerte x6</option>
+            <option value="8">Suerte x8</option>
+            <option value="10">Suerte x10</option>
+            <option value="12">Suerte x12</option>
+            <option value="14">Suerte x14</option>
+            <option value="16">Suerte x16</option>
+            <option value="18">Suerte x18</option>
+          </select>
+          <button id="dev-apply-luck" class="dev-action-btn">🍀 Aplicar Suerte Dev</button>
+          <button id="dev-reset-luck" class="dev-action-btn">🔄 Resetear solo Suerte Dev (1x)</button>
+        </div>
           <button class="dev-action-btn" data-admin-event="income">💸 Hora Millonaria (Ganancias x5 · 60s)</button>
           <button class="dev-action-btn" data-admin-event="strength">💪 Gimnasio Turbo (Fuerza x10 · 60s)</button>
           <button class="dev-action-btn" data-admin-event="orbs">🚀 Lluvia de Orbes Automática (30s)</button>
@@ -423,7 +437,6 @@
           <button id="admin-mutate-random" class="dev-action-btn">🌈 Mutación Aleatoria</button>
         </div>
         <div class="dev-button-row">
-          <button id="admin-fill-base" class="dev-action-btn">👑 Llenar Base con 6 Secretos Mutados</button>
           <button id="admin-regen-inventory" class="dev-action-btn">♻️ Regenerar Inventario (Top Épicos/Secretos)</button>
           <button id="admin-clear-inventory" class="dev-action-btn">🧹 Vaciar Inventario</button>
           <button id="admin-unlock-index" class="dev-action-btn">📖 Desbloquear Índice Completo (92/92)</button>
@@ -479,6 +492,9 @@
           <button id="dev-add-custom-coins" class="dev-action-btn">💰 Añadir Monedas</button>
           <button id="dev-reset-coins" class="dev-action-btn">🔄 Reiniciar Monedas a 50</button>
           <button id="dev-coin-rain" class="dev-action-btn">🎉 Lluvia de Monedas (+1,000,000)</button>
+          <button id="dev-gems-plus10" class="dev-action-btn">💎 +10 Gemas</button>
+          <button id="dev-gems-plus100" class="dev-action-btn">💎 +100 Gemas</button>
+          <button id="dev-gems-zero" class="dev-action-btn">💠 Gemas a 0</button>
         </div>
         <div class="dev-button-row">
           <button class="dev-action-btn" data-admin-strength="10000">+10,000 💪</button>
@@ -491,6 +507,17 @@
           <button id="admin-complete-achievements" class="dev-action-btn">🏆 Desbloquear Todos los Logros</button>
           <button id="dev-vip-free" class="dev-action-btn">👑 Activar/Probar VIP Gratis</button>
         </div>
+      </section>
+
+      <section class="dev-section" data-dev-section="pets">
+        <h3>🐾 Mascotas y Huevos (pruebas directas)</h3>
+        <div class="dev-button-row">
+          <button id="dev-pet-random" class="dev-action-btn">🐾 Mascota Aleatoria</button>
+          <button id="dev-pet-secret" class="dev-action-btn">👑 Mascota Secreto</button>
+          <button id="dev-egg-open" class="dev-action-btn">🥚 Abrir Huevo Dev (con tu suerte)</button>
+          <button id="dev-pet-remove" class="dev-action-btn">🚫 Quitar Mascota</button>
+        </div>
+        <p class="dev-local-note">El Huevo Dev usa tu suerte total calculada del momento. La mascota sale volando detrás de ti hasta que la quites.</p>
       </section>
 
       <section class="dev-section" data-dev-section="server">

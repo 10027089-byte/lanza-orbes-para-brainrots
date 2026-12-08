@@ -3198,17 +3198,21 @@ function flashStageTile(stage, color = 0xffd700) {
   }, 900);
 }
 
+function getAccountLuck() {
+  const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
+  const climateLuck = state.climate === 'cosmic' ? 2 : 1;
+  const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
+  return state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * gemLuckMultiplier() * (hasVIP ? 1.25 : 1);
+}
+
 function revealBrainrot(pos, luckMultiplier = 1, adminFree = false) {
   if (adminFree ? isStorageCompletelyFull() : blockThrowIfStorageFull()) {
     isRollBusy = false;
     return;
   }
   const stageReached = getStageAtZ(pos.z);
-  const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
   const stageLuck = 1 + (stageReached - 1) * 9 / (STAGE_COUNT - 1);
-  const climateLuck = state.climate === 'cosmic' ? 2 : 1;
-  const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-  const totalLuck = state.luck * stageLuck * permMult() * boost * luckMultiplier * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * gemLuckMultiplier() * (hasVIP ? 1.25 : 1);
+  const totalLuck = getAccountLuck() * stageLuck * luckMultiplier;
   const b = rollBrainrot(totalLuck);
   const isNew = !state.unlocked.has(b.id);
   flashStageTile(stageReached, ['Épico', 'Mítico', 'Secreto'].includes(b.tier) ? 0xffffff : 0xffd700);
@@ -4100,7 +4104,7 @@ function updateDevStatus() {
   const status = document.getElementById('dev-active-status');
   if (!status) return;
   const now = performance.now();
-  const active = [];
+  const active = [`🍀 Suerte total calculada: x${getAccountLuck().toFixed(1)}`];
   if (adminEventUntil > now) {
     const remaining = Math.ceil((adminEventUntil - now) / 1000);
     if (adminEventLuckMultiplier > 1) active.push(`Suerte x${adminEventLuckMultiplier} (${remaining}s)`);
@@ -4188,12 +4192,7 @@ function updateStatsHUD() {
   const maxStage = document.getElementById('stats-max-stage');
   if (maxStage) maxStage.textContent = `Etapa ${getMaxStageReach().toFixed(2)} / ${STAGE_COUNT}`;
   const totalLuck = document.getElementById('stats-total-luck');
-  if (totalLuck) {
-    const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
-    const climateLuck = state.climate === 'cosmic' ? 2 : 1;
-    const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-    totalLuck.textContent = `${(state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * gemLuckMultiplier() * (hasVIP ? 1.25 : 1)).toFixed(1)}x`;
-  }
+  if (totalLuck) totalLuck.textContent = `${getAccountLuck().toFixed(1)}x`;
   const rebirth = document.getElementById('stats-rebirth');
   if (rebirth) rebirth.textContent = `${state.rebirth} / ${MAX_REBIRTH}`;
   const rebirthMult = document.getElementById('stats-rebirth-mult');
@@ -4752,11 +4751,8 @@ document.querySelectorAll('[data-dev-filter]').forEach(button => button.addEvent
 
 function activateAdminEvent(type) {
   const events = {
-    secrets: { title: '☄️ LLUVIA DE SECRETOS · SUERTE x500', luck: 500 },
-    luck: { title: '🍀 MEGA SUERTE x1000', luck: 1000 },
     income: { title: '💸 HORA MILLONARIA · GANANCIAS x5', income: 5 },
     strength: { title: '💪 GIMNASIO TURBO · FUERZA x10', strength: 10 },
-    global: { title: '🌐 EVENTO MUNDIAL · SUERTE x500 / GANANCIAS x5', luck: 500, income: 5 }
   };
   if (type === 'orbs') {
     adminOrbRainUntil = performance.now() + 30000;
@@ -4855,6 +4851,65 @@ function grantSelectedBrainrots() {
 }
 
 document.querySelectorAll('[data-admin-event]').forEach(button => button.addEventListener('click', () => activateAdminEvent(button.dataset.adminEvent)));
+
+document.getElementById('dev-apply-luck')?.addEventListener('click', () => {
+  const level = Number(document.getElementById('dev-luck-select')?.value || 2);
+  developerLuckMultiplier = level;
+  developerLuckUntil = performance.now() + 60000;
+  showAnnouncement(`🍀 Suerte Dev x${level} activada durante 60s.`);
+  updateHUD(); saveProgress();
+});
+document.getElementById('dev-reset-luck')?.addEventListener('click', () => {
+  developerLuckMultiplier = 1;
+  developerLuckUntil = 0;
+  showAnnouncement('🔄 Suerte Dev reseteada a x1 (tu progreso sigue intacto).');
+  updateHUD(); saveProgress();
+});
+
+document.getElementById('dev-gems-plus10')?.addEventListener('click', () => {
+  state.gems += 10;
+  updateHUD(); saveProgress();
+  showAnnouncement('💎 +10 Gemas añadidas para pruebas.');
+});
+document.getElementById('dev-gems-plus100')?.addEventListener('click', () => {
+  state.gems += 100;
+  updateHUD(); saveProgress();
+  showAnnouncement('💎 +100 Gemas añadidas para pruebas.');
+});
+document.getElementById('dev-gems-zero')?.addEventListener('click', () => {
+  state.gems = 0;
+  updateHUD(); saveProgress();
+  showAnnouncement('💠 Gemas reiniciadas a 0.');
+});
+
+function equipDevPet(brainrot) {
+  if (equippedPetMesh) player.remove(equippedPetMesh);
+  equippedPetMesh = createBrainrotMesh(brainrot);
+  equippedPetMesh.scale.set(0.55, 0.55, 0.55);
+  equippedPetMesh.position.set(-1.1, 2.0, 0.8);
+  player.add(equippedPetMesh);
+  return brainrot;
+}
+document.getElementById('dev-pet-random')?.addEventListener('click', () => {
+  const pet = BRAINROTS[Math.floor(Math.random() * BRAINROTS.length)];
+  equipDevPet(pet);
+  showAnnouncement(`🐾 Mascota aleatoria equipada: ${pet.name} (${pet.tier})`);
+});
+document.getElementById('dev-pet-secret')?.addEventListener('click', () => {
+  const secrets = BRAINROTS.filter(brainrot => brainrot.tier === 'Secreto');
+  const pet = secrets[Math.floor(Math.random() * secrets.length)];
+  equipDevPet(pet);
+  showAnnouncement(`👑 Mascota Secreto equipada: ${pet.name}`);
+});
+document.getElementById('dev-egg-open')?.addEventListener('click', () => {
+  const pet = rollBrainrot(getAccountLuck());
+  equipDevPet(pet);
+  showAnnouncement(`🥚 Del huevo salió: ${pet.name} (${pet.tier}) · con tu suerte total`);
+});
+document.getElementById('dev-pet-remove')?.addEventListener('click', () => {
+  if (equippedPetMesh) { player.remove(equippedPetMesh); equippedPetMesh = null; }
+  showAnnouncement('🚫 Mascota quitada.');
+});
 const testStageSelect = document.getElementById('dev-test-stage');
 for (let stage = 1; stage <= STAGE_COUNT; stage++) {
   const option = document.createElement('option');
@@ -4912,15 +4967,6 @@ document.getElementById('dev-spawn-brainrot').addEventListener('click', () => {
     showBrainrotPreview(new THREE.Vector3(player.position.x + 2.2, 0, player.position.z - 1.5), brainrot, variant === 'cosmic' || variant === 'solar' ? variant : null, variant === 'golden');
     showAnnouncement(`🛠️ Invocado: ${itemLabel({ id: brainrot.id, golden: variant === 'golden', mutation: variant === 'cosmic' || variant === 'solar' ? variant : null })}`);
   }
-});
-document.getElementById('admin-fill-base').addEventListener('click', () => {
-  const secrets = BRAINROTS.filter(brainrot => brainrot.tier === 'Secreto');
-  myBaseSlots.forEach((slot, index) => {
-    const brainrot = secrets[index % secrets.length];
-    setSlotItem(slot, { id: brainrot.id, golden: false, mutation: index % 2 ? 'solar' : 'cosmic' });
-    state.unlocked.add(brainrot.id);
-  });
-  updatePassiveIncome(); renderInventory(); updateHUD(); saveProgress();
 });
 document.getElementById('admin-regen-inventory').addEventListener('click', () => {
   const top = BRAINROTS.filter(brainrot => ['Épico', 'Mítico', 'Secreto'].includes(brainrot.tier)).sort((a, b) => b.chance - a.chance);

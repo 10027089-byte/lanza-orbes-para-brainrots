@@ -118,13 +118,27 @@ export const BRAINROTS = [
   { id: "infinityoracle", name: "Oráculo del Infinito", emoji: "🔮", chance: 800000, tier: "Secreto", color: "#f0abfc", reward: 1200000, income: 600000 }
 ];
 
+const TIER_LUCK_EXP = { 'Común': -2.6, 'No Común': -0.7, 'Raro': 0.5, 'Épico': 0.9, 'Mítico': 1.15, 'Secreto': 1.35 };
+
 export function rollBrainrot(luckMultiplier = 1) {
   const sorted = [...BRAINROTS].sort((a, b) => b.chance - a.chance);
   for (const b of sorted) {
-    const effectiveChance = Math.max(1, b.chance / luckMultiplier);
+    const tierExp = TIER_LUCK_EXP[b.tier] ?? 1;
+    const effectiveChance = Math.max(1, b.chance / Math.pow(luckMultiplier, tierExp));
     if (Math.random() * effectiveChance < 1) return b;
   }
-  return BRAINROTS[0];
+  let totalWeight = 0;
+  const weights = sorted.map(b => {
+    const weight = 1 / Math.max(1, b.chance / Math.pow(luckMultiplier, TIER_LUCK_EXP[b.tier] ?? 1));
+    totalWeight += weight;
+    return weight;
+  });
+  let cursor = Math.random() * totalWeight;
+  for (let index = 0; index < sorted.length; index++) {
+    cursor -= weights[index];
+    if (cursor <= 0) return sorted[index];
+  }
+  return sorted[sorted.length - 1];
 }
 
 export function getBrainrot(id) {

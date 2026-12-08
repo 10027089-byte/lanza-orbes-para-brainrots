@@ -469,7 +469,7 @@ function buildWorld() {
   const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
   const laneEndZ = LANE_START_Z - totalLaneLength;
   const mapNorthZ = laneEndZ;
-  const mapSouthZ = 88;
+  const mapSouthZ = 98;
   const mapCenterZ = (mapNorthZ + mapSouthZ) / 2;
   const mapLength = mapSouthZ - mapNorthZ;
 
@@ -541,14 +541,14 @@ function buildWorld() {
     world.add(battlements);
   }
 
-  addWall(-130, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(-130, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(130, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(130, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(0, mapSouthZ, 260, wallHeight, 1);
-  addBattlements(0, mapSouthZ - 0.6, 260, 1);
-  addWall(0, mapNorthZ, 260, wallHeight, 1);
-  addBattlements(0, mapNorthZ + 0.6, 260, 1);
+  addWall(-140, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(-140, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(140, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(140, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(0, mapSouthZ, 280, wallHeight, 1);
+  addBattlements(0, mapSouthZ - 0.6, 280, 1);
+  addWall(0, mapNorthZ, 280, wallHeight, 1);
+  addBattlements(0, mapNorthZ + 0.6, 280, 1);
 
   const endWallHeight = 13;
   const endWall = new THREE.Mesh(new THREE.BoxGeometry(90, endWallHeight, 2.8), stoneDarkMat);
@@ -568,8 +568,8 @@ function buildWorld() {
   world.add(endTorchR);
 
   const towerPos = [
-    [-130, mapNorthZ], [130, mapNorthZ],
-    [-130, mapSouthZ], [130, mapSouthZ]
+    [-140, mapNorthZ], [140, mapNorthZ],
+    [-140, mapSouthZ], [140, mapSouthZ]
   ];
   for (const [tx, tz] of towerPos) {
     const tower = new THREE.Group();
@@ -5503,10 +5503,10 @@ function animate() {
   }
 
   // Limites del mapa central (plaza ampliada): el jugador se mantiene dentro del area jugable
-  const MAP_MIN_X = -129.5;
-  const MAP_MAX_X = 129.5;
+  const MAP_MIN_X = -139.5;
+  const MAP_MAX_X = 139.5;
   const MAP_MIN_Z = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 0.5;
-  const MAP_MAX_Z = 86;
+  const MAP_MAX_Z = 96;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 

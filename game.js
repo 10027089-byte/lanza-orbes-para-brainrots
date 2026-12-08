@@ -125,6 +125,8 @@ let developerLuckUntil = 0;
 let adminIncomeMultiplier = 1;
 let pendingBaseItems = [];
 let restoredQuests = null;
+let gymTrainTimer = 0;
+let isTraining = false;
 function loadSavedProgress() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -5414,6 +5416,7 @@ function animate() {
     renderer.render(scene, camera);
     return;
   }
+  try {
   const dt = Math.min(clock.getDelta(), 0.05);
   if (state.passiveIncome > 0) state.coins += state.passiveIncome * adminIncomeMultiplier * dt;
   updatePlaytime(dt);
@@ -5737,7 +5740,9 @@ function animate() {
   cameraLookTarget ??= desiredLookTarget.clone();
   cameraLookTarget.lerp(desiredLookTarget, Math.min(1, dt * 5));
   camera.lookAt(cameraLookTarget);
-
+  } catch (frameError) {
+    console.warn('[Frame] Error no fatal en el bucle de render:', frameError);
+  }
   renderer.render(scene, camera);
 }
 // ============================================================
@@ -5797,8 +5802,6 @@ for (const [gx, gz] of GYM_POSITIONS) {
 }
 updateWeightAppearance();
 
-let gymTrainTimer = 0;
-let isTraining = false;
 function updateGymZones(dt) {
   let insideAnyGym = false;
   for (const g of gymPads) {

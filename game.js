@@ -585,13 +585,13 @@ function buildWorld() {
     world.add(tower);
   }
 
-  for (const sx of [-27, 27]) {
-    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 9, 14), stoneDarkMat);
+  for (const sx of [-29, 29]) {
+    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(14, 9, 1.8), stoneDarkMat);
     sideWall.position.set(sx, 4.5, -3);
     sideWall.castShadow = true;
     sideWall.receiveShadow = true;
     world.add(sideWall);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 15), stoneMat);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(15, 0.7, 2.4), stoneMat);
     cap.position.set(sx, 9.2, -3);
     cap.castShadow = true;
     world.add(cap);
@@ -1083,8 +1083,8 @@ function buildWorld() {
     { x: 34, z: -16, hx: 5.2, hz: 5.2 },
     { x: -10, z: 46, hx: 5.2, hz: 5.2 },
     { x: 10, z: 46, hx: 5.2, hz: 5.2 },
-    { x: -27, z: -3, hx: 3.5, hz: 9 },
-    { x: 27, z: -3, hx: 3.5, hz: 9 }
+    { x: -29, z: -3, hx: 9, hz: 3.5 },
+    { x: 29, z: -3, hx: 9, hz: 3.5 }
   ];
   function isPlazaAreaFree(x, z, radius = 2) {
     for (const rect of baseReservedRects) {
@@ -5509,6 +5509,20 @@ function animate() {
   const MAP_MAX_Z = 96;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
+
+  const wallColliders = [
+    { x: -29, z: -3, hx: 7, hz: 0.9 },
+    { x: 29, z: -3, hx: 7, hz: 0.9 }
+  ];
+  const playerRadius = 0.55;
+  for (const wc of wallColliders) {
+    const ox = (wc.hx + playerRadius) - Math.abs(player.position.x - wc.x);
+    const oz = (wc.hz + playerRadius) - Math.abs(player.position.z - wc.z);
+    if (ox > 0 && oz > 0) {
+      if (ox < oz) player.position.x += player.position.x > wc.x ? ox : -ox;
+      else player.position.z += player.position.z > wc.z ? oz : -oz;
+    }
+  }
 
   const wasGrounded = player.position.y <= groundY + 0.05 && playerVelY <= 0;
   const groundSurface = getGroundSurface(player.position.x, player.position.z, groundY);

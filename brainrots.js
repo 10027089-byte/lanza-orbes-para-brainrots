@@ -157,7 +157,12 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
   const eyes = (y = 0.22, z = 0.58, sep = 0.22, s = 1, col = 0x0f172a) => {
     const w = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const p = new THREE.MeshBasicMaterial({ color: col });
-    [-sep, sep].forEach(x => { add(new THREE.SphereGeometry(0.13 * s, 10, 10), w, [x, y, z]); add(new THREE.SphereGeometry(0.07 * s, 8, 8), p, [x, y, z + 0.09 * s]); });
+    const g2 = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    [-sep, sep].forEach(x => {
+      add(new THREE.SphereGeometry(0.13 * s, 10, 10), w, [x, y, z]);
+      add(new THREE.SphereGeometry(0.07 * s, 8, 8), p, [x, y, z + 0.09 * s]);
+      add(new THREE.SphereGeometry(0.028 * s, 6, 6), g2, [x + 0.035 * s, y + 0.05 * s, z + 0.14 * s]);
+    });
   };
 
   const shades = (y = 0.22, z = 0.62, col = 0x090d16) => {
@@ -1015,6 +1020,33 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
   };
 
   (builders[brainrot.id] || builders.nugget)();
+
+  // ===== Capa de pulido profesional: aura, anillo de rareza y destellos =====
+  const glowByTier = { 'Com\u00fan': 0.18, 'No Com\u00fan': 0.26, 'Raro': 0.4, '\u00c9pico': 0.58, 'M\u00edtico': 0.78, 'Secreto': 1 };
+  const glow = glowByTier[brainrot.tier] ?? 0.2;
+  const auraColorCss = golden ? '#ffd700' : (brainrot.color || '#38bdf8');
+  const auraMat = (opacity) => new THREE.MeshBasicMaterial({ color: auraColorCss, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+  const auraDisc = new THREE.Mesh(new THREE.CircleGeometry(0.95 + glow * 0.35, 28), auraMat(0.1 + glow * 0.2));
+  auraDisc.rotation.x = -Math.PI / 2;
+  auraDisc.position.y = 0.04;
+  g.add(auraDisc);
+  const auraRing = new THREE.Mesh(new THREE.RingGeometry(0.9 + glow * 0.3, 1.02 + glow * 0.42, 36), auraMat(0.28 + glow * 0.38));
+  auraRing.rotation.x = -Math.PI / 2;
+  auraRing.position.y = 0.05;
+  g.add(auraRing);
+  const sparkleCounts = { '\u00c9pico': 3, 'M\u00edtico': 4, 'Secreto': 6 };
+  const sparkleCount = sparkleCounts[brainrot.tier] ?? 0;
+  for (let i = 0; i < sparkleCount; i++) {
+    const angle = (i / sparkleCount) * Math.PI * 2;
+    const sparkHeight = 0.55 + (i % 3) * 0.42;
+    const sparkRadius = 0.72 + (i % 2) * 0.3;
+    const spark = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.055 + glow * 0.035, 0),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffffff' : auraColorCss, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    spark.position.set(Math.cos(angle) * sparkRadius, sparkHeight, Math.sin(angle) * sparkRadius);
+    g.add(spark);
+  }
 
   if (mutation) {
     const mc = mutation === 'cosmic' ? 0xa855f7 : 0xf97316;

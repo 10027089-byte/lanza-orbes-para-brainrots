@@ -787,3 +787,145 @@ input, textarea, select { user-select: text; }
 .tutorial-step strong { color: #facc15; font-size: 0.98rem; }
 .tutorial-step p { margin: 4px 0 0; font-size: 0.9rem; color: #e2e8f0; }
 .tutorial-finish { width: 100%; }
+
+/* ============================================================
+   SISTEMA DE DISEÑO PROFESIONAL — capa unificada (v3)
+   Solo materiales, color y profundidad. No altera tamaños,
+   posiciones ancladas ni hooks del SDK de Boxity.
+   ============================================================ */
+:root {
+  --bg-deep: #0b1220;
+  --glass: rgba(13, 21, 38, 0.82);
+  --glass-soft: rgba(17, 27, 48, 0.7);
+  --edge: rgba(125, 211, 252, 0.22);
+  --edge-strong: rgba(125, 211, 252, 0.45);
+  --accent: #22d3ee;
+  --accent-2: #a78bfa;
+  --gold: #fbbf24;
+  --ok: #34d399;
+  --bad: #f87171;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 12px 32px rgba(2, 6, 18, 0.55), 0 2px 8px rgba(2, 6, 18, 0.4);
+  --shadow-pop: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 18px 48px rgba(2, 6, 18, 0.65);
+}
+
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: rgba(34, 211, 238, 0.35); }
+
+/* --- Modales: cristal profundo con brillo superior --- */
+.modal { background: rgba(3, 7, 18, 0.78); backdrop-filter: blur(9px) saturate(1.1); }
+.modal-content {
+  background:
+    linear-gradient(180deg, rgba(148, 197, 255, 0.09), rgba(148, 197, 255, 0) 120px),
+    linear-gradient(180deg, #131c30 0%, #0c1424 100%);
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+  padding: 12px 18px 16px;
+}
+.modal-content::-webkit-scrollbar { width: 10px; }
+.modal-content::-webkit-scrollbar-track { background: transparent; }
+.modal-content::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.55), rgba(167, 139, 250, 0.55));
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.modal-header {
+  background: rgba(10, 16, 30, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid var(--edge);
+  margin: 0 -18px 12px;
+  padding: 10px 18px 9px;
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.modal-header h2 { letter-spacing: 0.2px; }
+.modal-sub { color: #a5b4cf; }
+.close-btn { border-radius: 12px; border-width: 1.5px; box-shadow: 0 3px 0 rgba(127, 29, 29, 0.9), 0 6px 14px rgba(0, 0, 0, 0.4); }
+
+/* --- Botones de acción: vidrio oscuro con borde fino y brillo interno --- */
+.action-btn {
+  background: linear-gradient(180deg, rgba(148, 197, 255, 0.1), rgba(10, 16, 30, 0.4) 55%), var(--glass);
+  border: 1.5px solid var(--edge-strong);
+  border-radius: var(--r-md);
+  box-shadow: 0 4px 0 rgba(3, 61, 82, 0.9), var(--shadow-panel);
+}
+.action-btn:hover { border-color: var(--accent); filter: brightness(1.12); }
+.action-btn:active { box-shadow: 0 1px 0 rgba(3, 61, 82, 0.9); }
+.action-btn.active {
+  background: linear-gradient(180deg, rgba(52, 211, 153, 0.28), rgba(6, 46, 32, 0.5) 60%), var(--glass);
+  border-color: rgba(110, 231, 183, 0.75);
+  box-shadow: 0 4px 0 rgba(6, 58, 40, 0.95), 0 0 18px rgba(52, 211, 153, 0.25);
+}
+.btn-key { border-radius: 6px; font-size: 0.62rem; padding: 1px 5px; background: rgba(5, 10, 22, 0.85); }
+
+/* --- Botones de compra / acción unificados --- */
+.buy-btn, .equip-best-btn, .action-card-btn, .dev-action-btn, .gem-buy-btn, .tutorial-finish {
+  border-radius: 12px;
+  background: linear-gradient(180deg, #22d3ee, #0891b2);
+  border: 1.5px solid rgba(165, 243, 252, 0.5);
+  color: #04222b;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #065f70, 0 8px 18px rgba(2, 6, 18, 0.45);
+  transition: transform 0.1s, filter 0.15s, box-shadow 0.1s;
+}
+.buy-btn:hover, .equip-best-btn:hover, .action-card-btn:hover, .dev-action-btn:hover, .gem-buy-btn:hover, .tutorial-finish:hover { filter: brightness(1.1); }
+.buy-btn:active, .equip-best-btn:active, .action-card-btn:active, .dev-action-btn:active, .gem-buy-btn:active, .tutorial-finish:active { transform: translateY(3px); box-shadow: 0 1px 0 #065f70; }
+.buy-btn:disabled { filter: grayscale(0.7) brightness(0.75); box-shadow: 0 3px 0 rgba(6, 60, 72, 0.7); }
+.gem-rebirth-btn { border-radius: 12px; box-shadow: 0 4px 0 #4c1d95, 0 8px 18px rgba(2, 6, 18, 0.45); }
+
+/* --- Tarjetas: vidrio consistente con elevación al pasar --- */
+.card, .brainrot-card, .index-card, .inv-card, .fusion-card {
+  background: var(--glass-soft);
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  border-radius: var(--r-md);
+  box-shadow: 0 3px 10px rgba(2, 6, 18, 0.4);
+}
+.card:hover, .brainrot-card:hover, .index-card:hover, .inv-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--edge-strong);
+  box-shadow: 0 10px 24px rgba(2, 6, 18, 0.55), 0 0 0 1px var(--edge-strong);
+}
+.shop-item, .quest-item, .achievement-item, .playtime-item {
+  background: var(--glass-soft);
+  border: 1.5px solid rgba(148, 163, 184, 0.22);
+  border-radius: var(--r-md);
+}
+.gem-rebirth-progress, .gem-upgrade-row {
+  background: var(--glass-soft);
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r-md);
+}
+.gem-upgrade-row.owned { border-color: rgba(110, 231, 183, 0.6); background: rgba(16, 60, 42, 0.4); }
+.gift-code-entry, .tutorial-step {
+  background: var(--glass-soft);
+  border: 1.5px solid var(--edge);
+  border-radius: var(--r-md);
+}
+.stats-card { background: var(--glass-soft); border: 1.5px solid var(--edge); border-radius: var(--r-md); }
+.tier-progress { border-radius: 10px; }
+
+/* --- Barra de potencia: degradado cian→violeta con brillo --- */
+#power-fill { background: linear-gradient(90deg, #22d3ee, #818cf8 70%, #fbbf24); box-shadow: 0 0 14px rgba(34, 211, 238, 0.55); }
+
+/* --- Aviso [E]: píldora de cristal con tecla resaltada --- */
+#interact-hint {
+  background: rgba(9, 15, 28, 0.86);
+  backdrop-filter: blur(6px);
+  border: 1.5px solid rgba(253, 224, 71, 0.65);
+  border-radius: 999px;
+  box-shadow: 0 10px 26px rgba(2, 6, 18, 0.55);
+}
+
+/* --- Toast de logros y clima: brillo suave --- */
+#achievement-toast { backdrop-filter: blur(8px); border-radius: 16px; }
+#climate-status { background: rgba(9, 15, 28, 0.8); border-color: rgba(125, 211, 252, 0.35); border-radius: 12px; }
+
+/* --- Accesibilidad y movimiento --- */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  #announcement, #full-alert, .notify-dot, .rare-particle { animation: none !important; }
+  * { transition-duration: 0.01ms !important; }
+}

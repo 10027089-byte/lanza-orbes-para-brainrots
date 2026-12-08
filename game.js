@@ -469,7 +469,7 @@ function buildWorld() {
   const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
   const laneEndZ = LANE_START_Z - totalLaneLength;
   const mapNorthZ = laneEndZ;
-  const mapSouthZ = 80;
+  const mapSouthZ = 84;
   const mapCenterZ = (mapNorthZ + mapSouthZ) / 2;
   const mapLength = mapSouthZ - mapNorthZ;
 
@@ -499,12 +499,12 @@ function buildWorld() {
     path.receiveShadow = true;
     world.add(path);
   }
-  addStonePath(0, 30, 10, 60);
-  addStonePath(0, 26, 118, 10);
-  addStonePath(40, 2, 40, 9);
-  addStonePath(-40, 2, 40, 9);
-  addStonePath(40, 44, 40, 9);
-  addStonePath(-40, 44, 40, 9);
+  addStonePath(0, 32, 10, 64);
+  addStonePath(0, 26, 152, 10);
+  addStonePath(51, 2, 50, 9);
+  addStonePath(-51, 2, 50, 9);
+  addStonePath(51, 44, 50, 9);
+  addStonePath(-51, 44, 50, 9);
   addStonePath(33, 50, 9, 48);
   addStonePath(-33, 50, 9, 48);
 
@@ -550,6 +550,23 @@ function buildWorld() {
   addWall(0, mapNorthZ, 260, wallHeight, 1);
   addBattlements(0, mapNorthZ + 0.6, 260, 1);
 
+  const endWallHeight = 13;
+  const endWall = new THREE.Mesh(new THREE.BoxGeometry(90, endWallHeight, 2.8), stoneDarkMat);
+  endWall.position.set(0, endWallHeight / 2, mapNorthZ - 1.6);
+  endWall.castShadow = true;
+  endWall.receiveShadow = true;
+  world.add(endWall);
+  const endTrim = new THREE.Mesh(new THREE.BoxGeometry(92, 0.8, 3.4), stoneMat);
+  endTrim.position.set(0, endWallHeight + 0.4, mapNorthZ - 1.6);
+  endTrim.castShadow = true;
+  world.add(endTrim);
+  const endTorchL = new THREE.PointLight(0xffb84d, 1.6, 26);
+  endTorchL.position.set(-38, endWallHeight + 2, mapNorthZ - 1.6);
+  world.add(endTorchL);
+  const endTorchR = new THREE.PointLight(0xffb84d, 1.6, 26);
+  endTorchR.position.set(38, endWallHeight + 2, mapNorthZ - 1.6);
+  world.add(endTorchR);
+
   const towerPos = [
     [-130, mapNorthZ], [130, mapNorthZ],
     [-130, mapSouthZ], [130, mapSouthZ]
@@ -566,6 +583,21 @@ function buildWorld() {
     const lightT = new THREE.PointLight(0xfff2cc, 1.6, 18);
     lightT.position.set(0, wallHeight + 3.9, 0); tower.add(lightT);
     world.add(tower);
+  }
+
+  for (const sx of [-23, 23]) {
+    const sideWall = new THREE.Mesh(new THREE.BoxGeometry(1.8, 9, 14), stoneDarkMat);
+    sideWall.position.set(sx, 4.5, -3);
+    sideWall.castShadow = true;
+    sideWall.receiveShadow = true;
+    world.add(sideWall);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 15), stoneMat);
+    cap.position.set(sx, 9.2, -3);
+    cap.castShadow = true;
+    world.add(cap);
+    const torch = new THREE.PointLight(0xffb84d, 1.4, 16);
+    torch.position.set(sx, 8.4, -3);
+    world.add(torch);
   }
 
   // ---------- Línea de tiro ----------
@@ -880,16 +912,16 @@ function buildWorld() {
 
   // ---------- Bases ----------
   const baseConfigs = [
-    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -66, z: 2,  rotY: Math.PI / 2, isMine: true },
-    { label: "Base 2",        color: 0x38bdf8, x: -66, z: 44, rotY: Math.PI / 2, isMine: false },
+    { label: "⭐ TU BASE (1)", color: 0x22c55e, x: -76, z: 2,  rotY: Math.PI / 2, isMine: true },
+    { label: "Base 2",        color: 0x38bdf8, x: -76, z: 44, rotY: Math.PI / 2, isMine: false },
 
-    { label: "Base 3", color: 0xa855f7, x: -50, z: 66, rotY: Math.PI, isMine: false },
-    { label: "Base 4", color: 0xf59e0b, x: -17, z: 66, rotY: Math.PI, isMine: false },
-    { label: "Base 5", color: 0xef4444, x: 17, z: 66, rotY: Math.PI, isMine: false },
-    { label: "Base 6", color: 0xec4899, x: 50, z: 66, rotY: Math.PI, isMine: false },
+    { label: "Base 3", color: 0xa855f7, x: -50, z: 70, rotY: Math.PI, isMine: false },
+    { label: "Base 4", color: 0xf59e0b, x: -17, z: 70, rotY: Math.PI, isMine: false },
+    { label: "Base 5", color: 0xef4444, x: 17, z: 70, rotY: Math.PI, isMine: false },
+    { label: "Base 6", color: 0xec4899, x: 50, z: 70, rotY: Math.PI, isMine: false },
 
-    { label: "Base 7", color: 0x14b8a6, x: 66, z: 2,  rotY: -Math.PI / 2, isMine: false },
-    { label: "Base 8", color: 0x6366f1, x: 66, z: 44, rotY: -Math.PI / 2, isMine: false }
+    { label: "Base 7", color: 0x14b8a6, x: 76, z: 2,  rotY: -Math.PI / 2, isMine: false },
+    { label: "Base 8", color: 0x6366f1, x: 76, z: 44, rotY: -Math.PI / 2, isMine: false }
   ];
 
   for (const cfg of baseConfigs) {
@@ -898,7 +930,7 @@ function buildWorld() {
 
   // ---------- Altar de Fusión 3D ----------
   buildFusionAltar(world);
-  fusionAltarGroup.position.set(0, 0, 16);
+  fusionAltarGroup.position.set(-22, 0, 36);
   buildMutationMachine(world);
   buildReincarnationMonument(world);
   buildLeaderboardBoard(world);
@@ -1028,19 +1060,19 @@ function buildWorld() {
 
   // Huellas reservadas de las 8 bases de 2 pisos (con margen de 2m incluido)
   const baseReservedRects = [
-    { x: -66, z: 2, hx: 12.5, hz: 13.3 },
-    { x: -66, z: 44, hx: 12.5, hz: 13.3 },
-    { x: 66, z: 2, hx: 12.5, hz: 13.3 },
-    { x: 66, z: 44, hx: 12.5, hz: 13.3 },
-    { x: -50, z: 66, hx: 13.3, hz: 12.5 },
-    { x: -17, z: 66, hx: 13.3, hz: 12.5 },
-    { x: 17, z: 66, hx: 13.3, hz: 12.5 },
-    { x: 50, z: 66, hx: 13.3, hz: 12.5 },
+    { x: -76, z: 2, hx: 12.5, hz: 13.3 },
+    { x: -76, z: 44, hx: 12.5, hz: 13.3 },
+    { x: 76, z: 2, hx: 12.5, hz: 13.3 },
+    { x: 76, z: 44, hx: 12.5, hz: 13.3 },
+    { x: -50, z: 70, hx: 13.3, hz: 12.5 },
+    { x: -17, z: 70, hx: 13.3, hz: 12.5 },
+    { x: 17, z: 70, hx: 13.3, hz: 12.5 },
+    { x: 50, z: 70, hx: 13.3, hz: 12.5 },
     { x: 0, z: -2, hx: 19, hz: 5 },
     { x: -15, z: 5, hx: 8.5, hz: 5.5 },
     { x: 15, z: 5, hx: 8.5, hz: 5.5 },
     { x: -21, z: 15, hx: 5, hz: 5 },
-    { x: 0, z: 16, hx: 5, hz: 5 },
+    { x: -22, z: 36, hx: 5, hz: 5 },
     { x: 13, z: 14, hx: 5, hz: 5 },
     { x: 48, z: -8, hx: 6.5, hz: 6.5 },
     { x: -34, z: 12, hx: 5.2, hz: 5.2 },
@@ -1091,18 +1123,18 @@ function buildWorld() {
   }
 
   addTree(-78, -20, 1.3); addTree(78, -20, 1.3);
-  addTree(-86, 10, 1.2); addTree(86, 10, 1.2);
-  addTree(-86, 44, 1.2); addTree(86, 44, 1.2);
+  addTree(-94, 10, 1.2); addTree(94, 10, 1.2);
+  addTree(-94, 44, 1.2); addTree(94, 44, 1.2);
   addTree(-72, 68, 1.3); addTree(72, 68, 1.3);
   addTree(-30, -20, 1.2); addTree(30, -20, 1.2);
   addTree(-62, -30, 1.4); addTree(62, -30, 1.4);
-  addTree(-20, 44, 1.0); addTree(20, 44, 1.0);
+  addTree(-20, 54, 1.0); addTree(20, 54, 1.0);
   addTree(0, 74, 1.1);
   addLamp(-7.5, 20); addLamp(7.5, 20);
   addLamp(-7.5, 34); addLamp(7.5, 34);
-  addLamp(-26, 8); addLamp(26, 8);
+  addLamp(-26, 10); addLamp(26, 10);
   addLamp(-46, 12); addLamp(46, 12);
-  addLamp(-72, 58); addLamp(72, 58);
+  addLamp(-58, 52); addLamp(58, 52);
   addLamp(-48, -18); addLamp(48, -18);
   addLamp(0, 68);
 
@@ -5494,7 +5526,7 @@ function animate() {
   const MAP_MIN_X = -129.5;
   const MAP_MAX_X = 129.5;
   const MAP_MIN_Z = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 0.5;
-  const MAP_MAX_Z = 78;
+  const MAP_MAX_Z = 82;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 

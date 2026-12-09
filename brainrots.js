@@ -165,7 +165,9 @@ export const MUTATION_COLORS = {
 const UB = new THREE.BoxGeometry(1, 1, 1);
 const US = new THREE.SphereGeometry(1, 10, 8);
 const UC = new THREE.ConeGeometry(1, 1, 6);
-[UB, US, UC].forEach(geo => { geo.userData.shared = true; });
+const UT = new THREE.TorusGeometry(1, 0.1, 8, 24);
+const UTC = new THREE.CylinderGeometry(1, 1, 1, 12);
+[UB, US, UC, UT, UTC].forEach(geo => { geo.userData.shared = true; });
 
 function mergeStaticPieces(group) {
   const meshes = group.children.filter(child => child.isMesh);
@@ -252,6 +254,8 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null, mu
 
   let faceAnchor = null;
   let hasMouthPiece = false;
+  let hasEarPiece = false;
+  let hasTailPiece = false;
   const eyes = (y = 0.22, z = 0.58, sep = 0.22, s = 1, col = 0x0f172a) => {
     const w = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const iris = new THREE.MeshBasicMaterial({ color: 0x2563eb });
@@ -282,9 +286,9 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null, mu
     [-1, 1].forEach(side => add(UB, rim, [side * 0.47, y, z], [0, 0, 0], [0.06, 0.26, 0.16]));
     faceAnchor = { y, z, s: 1 };
   };
-  const ears = (y = 0.72, cone = true, col = brainrot.color) => [-0.34, 0.34].forEach((x, i) => add(cone ? new THREE.ConeGeometry(0.17, 0.38, 6) : new THREE.SphereGeometry(0.18, 10, 10), mat(col), [x, y, 0.05], [0, 0, cone ? (i ? -0.28 : 0.28) : 0]));
+  const ears = (y = 0.72, cone = true, col = brainrot.color) => { hasEarPiece = true; return [-0.34, 0.34].forEach((x, i) => add(cone ? new THREE.ConeGeometry(0.17, 0.38, 6) : new THREE.SphereGeometry(0.18, 10, 10), mat(col), [x, y, 0.05], [0, 0, cone ? (i ? -0.28 : 0.28) : 0])); };
   const wings = (y = 0.15, col = 0xffffff, span = 0.65) => [-0.82, 0.82].forEach((x, i) => add(new THREE.BoxGeometry(span, 0.1, 0.42), mat(col, { ei: 0.45 }), [x, y, -0.1], [0, 0, i ? -0.35 : 0.35]));
-  const horns = (y = 0.82, col = 0xfef08a) => [-0.3, 0.3].forEach((x, i) => add(new THREE.ConeGeometry(0.12, 0.52, 8), mat(col, { ei: 0.65 }), [x, y, 0.08], [0, 0, i ? -0.35 : 0.35]));
+  const horns = (y = 0.82, col = 0xfef08a) => { hasEarPiece = true; return [-0.3, 0.3].forEach((x, i) => add(new THREE.ConeGeometry(0.12, 0.52, 8), mat(col, { ei: 0.65 }), [x, y, 0.08], [0, 0, i ? -0.35 : 0.35])); };
   const crown = (y = 0.85) => {
     const gold = mat(0xfacc15, { ei: 0.55, m: 0.75, r: 0.2 });
     add(new THREE.CylinderGeometry(0.34, 0.28, 0.24, 8), gold, [0, y, 0]);
@@ -327,7 +331,7 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null, mu
     add(new THREE.SphereGeometry(w / 2, 10, 8), mat(col, { m: 0.15, r: 0.55 }), [0, y, z], [0, 0, 0], [1.25, 0.8, 0.9]);
     add(new THREE.SphereGeometry(0.05, 8, 8), nose, [0, y + 0.05, z + w * 0.6]);
     [-0.08, 0.08].forEach(x => add(US, nose, [x, y - 0.02, z + w * 0.55], [0, 0, 0], [0.035, 0.035, 0.035]));
-    add(UB, nose, [0, y - 0.16, z + w * 0.45], [0, 0, 0.35], [0.22, 0.03, 0.03]);
+    add(new THREE.TorusGeometry(0.075, 0.02, 6, 12, Math.PI), nose, [0, y - 0.15, z + w * 0.45], [0, 0, Math.PI]);
     hasMouthPiece = true;
   };
   const beak = (y = 0.02, z = 0.5, col = 0xf97316) => {
@@ -337,8 +341,9 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null, mu
     [-0.05, 0.05].forEach(x => add(US, mat(0x1e293b, { ei: 0.05, m: 0.1, r: 0.6 }), [x, y + 0.08, z + 0.16], [0, 0, 0], [0.025, 0.025, 0.025]));
     hasMouthPiece = true;
   };
-  const tail = (col = 0xd97706, len = 0.7) => add(new THREE.CylinderGeometry(0.045, 0.08, len, 8), mat(col), [0, -0.28, -0.6], [1.2, 0, 0]);
+  const tail = (col = 0xd97706, len = 0.7) => { hasTailPiece = true; return add(new THREE.CylinderGeometry(0.045, 0.08, len, 8), mat(col), [0, -0.28, -0.6], [1.2, 0, 0]); };
   const headband = (y = 0.45, col = 0x111827) => {
+    hasEarPiece = true;
     add(new THREE.TorusGeometry(0.42, 0.055, 8, 22), mat(col), [0, y, 0], [Math.PI / 2.4, 0, 0]);
     add(new THREE.BoxGeometry(0.1, 0.5, 0.03), mat(col), [0.32, y - 0.32, -0.12], [0, 0, 0.4]);
     add(new THREE.BoxGeometry(0.1, 0.4, 0.03), mat(col), [-0.34, y - 0.28, -0.12], [0, 0, -0.35]);
@@ -473,6 +478,9 @@ snail: () => {
       add(new THREE.SphereGeometry(0.5, 14, 12), mat(0xa8b6c8), [0, 0.42, 0.1], [0, 0, 0], [1, 0.92, 1.05]);
       ears(0.78, true, 0x94a3b8);
       add(new THREE.ConeGeometry(0.2, 0.24, 4), mat(0x7c8ba1), [0, 0.1, 0.54], [Math.PI / 2, 0, 0]);
+      add(new THREE.ConeGeometry(0.06, 0.07, 4), mat(0x334155, { ei: 0.05, m: 0.1, r: 0.5 }), [0, 0.36, 0.6], [Math.PI / 2, 0, 0]);
+      add(UB, mat(0x8b9bb0, { ei: 0.08, m: 0.1, r: 0.55 }), [0, 0.2, 0.52], [0, 0, 0], [0.3, 0.13, 0.16]);
+      [-1, 1].forEach(side => [-0.08, 0, 0.08].forEach(dy => add(UB, mat(0xe2e8f0, { ei: 0.05, m: 0.05, r: 0.6 }), [side * 0.5, 0.32 + dy, 0.4], [0, 0, side * 0.15], [0.3, 0.015, 0.015])));
       shades(0.5, 0.56, 0x0b1220);
       add(new THREE.TorusGeometry(0.55, 0.045, 8, 20, Math.PI * 0.9), mat(0x64748b), [0, -0.1, -0.55], [1.35, 0, 0.4]);
       add(new THREE.TorusGeometry(0.42, 0.04, 8, 18, Math.PI * 0.8), mat(0x94a3b8), [0, -0.2, -0.62], [1.35, 0, 0.4]);
@@ -545,6 +553,9 @@ doge: () => {
       add(new THREE.BoxGeometry(0.09, 0.14, 0.05), mat(0xffffff), [0.05, 0.28, 0.48]);
       add(new THREE.BoxGeometry(0.09, 0.14, 0.05), mat(0xffffff), [-0.06, 0.28, 0.48]);
       add(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), mat(0xe2e8f0, { m: 0.8, r: 0.2 }), [0.5, 0.5, -0.25], [0.5, 0, 1.1]);
+      add(new THREE.TorusGeometry(0.07, 0.016, 6, 12), mat(0x1e293b, { ei: 0.1, m: 0.6, r: 0.3 }), [0.33, 0.28, -0.14], [0.5, 0, 1.1]);
+      add(UB, mat(0x0f172a, { ei: 0.1, m: 0.4, r: 0.4 }), [-0.42, 0.12, -0.24], [0.5, 0, -1.05], [0.06, 0.72, 0.06]);
+      add(UB, mat(0xdc2626, { ei: 0.2, m: 0.1, r: 0.6 }), [-0.5, -0.14, -0.16], [0.5, 0, -1.05], [0.09, 0.08, 0.08]);
       eyes(0.52, 0.4, 0.15, 0.75);
       feet(0x92694a, -0.6);
     },
@@ -677,10 +688,7 @@ gamerfrog: () => {
       add(new THREE.ConeGeometry(0.16, 0.34, 4), mat(0x64748b), [0.42, 0.28, -0.15], [0, 0, -1.2]);
       add(new THREE.ConeGeometry(0.16, 0.34, 4), mat(0x64748b), [-0.42, 0.28, -0.15], [0, 0, 1.2]);
       shades(0.12, 0.6, 0x0b1220);
-      for (const side of [-1, 1]) {
-        add(new THREE.BoxGeometry(0.24, 0.16, 0.44), mat(0xf8fafc), [side * 0.26, -0.5, 0.5]);
-        add(new THREE.BoxGeometry(0.26, 0.06, 0.46), mat(0xdc2626), [side * 0.26, -0.6, 0.5]);
-      }
+      feet(0x1d4ed8, -0.55);
       eyes(0.1, 0.56, 0.2, 0.8);
     },
 cybershark: () => {
@@ -1463,6 +1471,61 @@ prismsovereign: () => {
   if (pieceCount < 27) {
     [-1, 1].forEach(side => add(US, mat(brainrot.color, { ei: 0.35, m: 0.3, r: 0.35 }), [side * 0.36, -0.5, 0.32], [0, 0, 0], [0.08, 0.08, 0.08]));
     pieceCount += 2;
+  }
+  if (pieceCount < 38 && !hasEarPiece) {
+    const bandMat = mat(0x1e293b, { ei: 0.1, m: 0.4, r: 0.4 });
+    const cupMat = mat(0x0f172a, { ei: 0.12, m: 0.5, r: 0.35 });
+    add(UT, bandMat, [0, 0.58, 0], [0, 0, 0], [0.5, 0.5, 0.5]);
+    [-1, 1].forEach(side => add(UTC, cupMat, [side * 0.5, 0.55, 0], [0, 0, side * (Math.PI / 2 - 0.2)], [0.13, 0.17, 0.13]));
+    pieceCount += 3;
+  }
+  if (pieceCount < 41) {
+    const scarfMat = mat(0xdc2626, { ei: 0.15, m: 0.1, r: 0.7 });
+    add(UT, scarfMat, [0, 0.3, 0.02], [Math.PI / 2, 0, 0], [0.33, 0.33, 0.33]);
+    add(UB, scarfMat, [0.17, 0.06, 0.3], [0.25, 0, 0.18], [0.12, 0.3, 0.06]);
+    add(UB, scarfMat, [-0.09, 0.0, 0.33], [0.3, 0, -0.14], [0.12, 0.26, 0.06]);
+    pieceCount += 3;
+  }
+  if (pieceCount < 43 && !hasTailPiece) {
+    const tailMat = mat(brainrot.color, { ei: 0.12, m: 0.2, r: 0.5 });
+    add(US, tailMat, [0, -0.3, -0.6], [0.9, 0, 0], [0.08, 0.08, 0.3]);
+    add(US, tailMat, [0, -0.44, -0.78], [0, 0, 0], [0.11, 0.11, 0.11]);
+    pieceCount += 2;
+  }
+  if (pieceCount < 45) {
+    const sockMat = mat(0xf1f5f9, { ei: 0.06, m: 0.1, r: 0.65 });
+    [-0.26, 0.26].forEach(x => add(UT, sockMat, [x, -0.5, 0.1], [Math.PI / 2, 0, 0], [0.17, 0.17, 0.17]));
+    pieceCount += 2;
+  }
+  if (pieceCount < 47) {
+    add(UTC, mat(0xfacc15, { ei: 0.4, m: 0.7, r: 0.25 }), [-0.22, 0.12, 0.42], [Math.PI / 2.2, 0, 0], [0.09, 0.03, 0.09]);
+    add(UC, mat(0xef4444, { ei: 0.5, m: 0.2, r: 0.4 }), [-0.22, 0.12, 0.46], [Math.PI / 2.2, 0, 0], [0.05, 0.05, 0.05]);
+    pieceCount += 2;
+  }
+  if (pieceCount < 49) {
+    const watchMat = mat(0x22d3ee, { ei: 0.4, m: 0.6, r: 0.3 });
+    [-1, 1].forEach(side => add(UT, watchMat, [side * 0.68, -0.28, 0.02], [0, 0, 0], [0.09, 0.09, 0.09]));
+    pieceCount += 2;
+  }
+  if (pieceCount < 51) {
+    const antMat = mat(0x94a3b8, { ei: 0.2, m: 0.6, r: 0.3 });
+    [-1, 1].forEach(side => {
+      add(UTC, antMat, [side * 0.14, 0.92, 0], [0, 0, side * 0.15], [0.02, 0.2, 0.02]);
+      add(US, antMat, [side * 0.18, 1.03, 0], [0, 0, 0], [0.045, 0.045, 0.045]);
+    });
+    pieceCount += 4;
+  }
+  if (pieceCount < 53) {
+    const medalMat = mat(0xfbbf24, { ei: 0.45, m: 0.7, r: 0.25 });
+    [-0.14, 0.14].forEach(x => add(US, medalMat, [x, 0.26, 0.44], [0, 0, 0], [0.05, 0.05, 0.02]));
+    pieceCount += 2;
+  }
+  let orbitIndex = 0;
+  const orbitColors = [0x67e8f9, 0xf0abfc, 0xfef08a, 0xc4b5fd];
+  while (pieceCount < 50 && orbitIndex < 12) {
+    add(UT, mat(orbitColors[orbitIndex % 4], { ei: 0.35 + (orbitIndex % 3) * 0.15, m: 0.4, r: 0.3 }), [0, -0.1 + (orbitIndex % 3) * 0.2, 0], [Math.PI / 2.2 + orbitIndex * 0.45, orbitIndex * 0.8, orbitIndex * 0.3], [0.82 + orbitIndex * 0.07, 0.82 + orbitIndex * 0.07, 0.82 + orbitIndex * 0.07]);
+    pieceCount++;
+    orbitIndex++;
   }
 
   // ===== Capa de pulido profesional: aura, anillo de rareza y destellos =====

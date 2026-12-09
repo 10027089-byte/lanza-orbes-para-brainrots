@@ -2003,7 +2003,232 @@ function updateIdentity(identity) {
   identityTag = createBillboard(identity.displayName || identity.username, 'Boxity', '#38bdf8');
   identityTag.position.set(0, 2.7, 0);
   identityTag.scale.set(3.2, 1, 1);
+  devNetName = identity.displayName || identity.username || devNetName;
   player.add(identityTag);
+}
+
+// ===== MULTIJUGADOR DEV (relevo WebSocket /ws-dev para pruebas entre dispositivos) =====
+var remotePlayers = new Map();
+var devSocket = null;
+var devReconnectTimer = null;
+var devSendTimer = 0;
+const myNetId = `p-${Math.random().toString(36).slice(2, 9)}`;
+var devNetName = `Jugador-${myNetId.slice(-4)}`;
+const DEV_ROOM_CAP = 30;
+const DEV_RELAY_URL = (typeof location !== 'undefined' && location.host)
+  ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws-dev`
+  : null;
+const DEV_PLAYER_COLORS = [0x38bdf8, 0xf472b6, 0xfacc15, 0x4ade80, 0xfb923c, 0xa78bfa, 0x2dd4bf, 0xf87171];
+
+function devColorForId(id) {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  return DEV_PLAYER_COLORS[hash % DEV_PLAYER_COLORS.length];
+}
+
+function devCssColor(hex) { return `#${hex.toString(16).padStart(6, '0')}`; }
+
+function spawnRemotePlayer(packet) {
+  removeRemotePlayer(packet.id);
+  const group = new THREE.Group();
+  const color = devColorForId(packet.id);
+
+  const remoteBody = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.6, 1.2, 6, 12),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.1 })
+  );
+  remoteBody.position.y = 1.2;
+  remoteBody.castShadow = true;
+  group.add(remoteBody);
+
+  const remoteArmGeo = new THREE.CapsuleGeometry(0.18, 0.7, 4, 8);
+  const remoteArmMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.6 });
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.75, 1.7, 0.1);
+  const leftArmMesh = new THREE.Mesh(remoteArmGeo, remoteArmMat);
+  leftArmMesh.position.y = -0.45;
+  leftArm.add(leftArmMesh);
+  group.add(leftArm);
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.75, 1.7, 0.1);
+  const rightArmMesh = new THREE.Mesh(remoteArmGeo, remoteArmMat);
+  rightArmMesh.position.y = -0.45;
+  rightArm.add(rightArmMesh);
+  group.add(rightArm);
+
+  const remoteLegGeo = new THREE.CapsuleGeometry(0.22, 0.75, 4, 8);
+  const remoteLegMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Mesh(remoteLegGeo, remoteLegMat);
+    leg.position.set(side * 0.3, 0.65, 0);
+    leg.castShadow = true;
+    legs.push(leg);
+    group.add(leg);
+  }
+
+  const remoteName = String(packet.name || 'Jugador').slice(0, 18);
+  const nametag = createBillboard(remoteName, 'Jugador', devCssColor(color));
+  nametag.position.set(0, 2.35, 0);
+  nametag.scale.set(3.2, 1, 1);
+  group.add(nametag);
+
+  group.position.set(packet.x ?? 0, packet.y ?? 0, packet.z ?? 0);
+  group.rotation.y = packet.rotY ?? 0;
+  scene.add(group);
+
+  remotePlayers.set(packet.id, {
+    group,
+    name: remoteName,
+    coins: packet.coins ?? 0,
+    force: packet.force ?? 0,
+    equippedOrb: packet.equippedOrb ?? null,
+    target: { x: group.position.x, y: group.position.y, z: group.position.z, rotY: group.rotation.y },
+    speed: 0,
+    leftArm,
+    rightArm,
+    legs
+  });
+}
+
+function removeRemotePlayer(id) {
+  const entry = remotePlayers.get(id);
+  if (!entry) return;
+  scene.remove(entry.group);
+  entry.group.traverse(child => {
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      child.material.map?.dispose();
+      child.material.dispose();
+    }
+  });
+  remotePlayers.delete(id);
+}
+
+function handleDevPacket(packet) {
+  if (!packet || typeof packet !== 'object' || !packet.type) return;
+  if (packet.id === myNetId) return;
+  if (packet.type === 'join') {
+    spawnRemotePlayer(packet);
+  } else if (packet.type === 'state') {
+    const entry = remotePlayers.get(packet.id);
+    if (!entry) { spawnRemotePlayer(packet); return; }
+    entry.name = String(packet.name || entry.name).slice(0, 18);
+    entry.coins = packet.coins ?? entry.coins;
+    entry.force = packet.force ?? entry.force;
+    entry.equippedOrb = packet.equippedOrb ?? entry.equippedOrb;
+    entry.target.x = packet.x ?? entry.target.x;
+    entry.target.y = packet.y ?? entry.target.y;
+    entry.target.z = packet.z ?? entry.target.z;
+    entry.target.rotY = packet.rotY ?? entry.target.rotY;
+  } else if (packet.type === 'leave') {
+    removeRemotePlayer(packet.id);
+  }
+}
+
+function connectDevRelay() {
+  if (devSocket || typeof WebSocket === 'undefined' || !DEV_RELAY_URL) return;
+  try {
+    devSocket = new WebSocket(DEV_RELAY_URL);
+  } catch {
+    devSocket = null;
+    scheduleDevReconnect();
+    return;
+  }
+  devSocket.onopen = () => {
+    sendDevPacket({ type: 'join', id: myNetId, name: devNetName });
+    devSendTimer = 1;
+  };
+  devSocket.onmessage = event => {
+    try {
+      handleDevPacket(JSON.parse(typeof event.data === 'string' ? event.data : ''));
+    } catch {}
+  };
+  devSocket.onclose = () => {
+    devSocket = null;
+    for (const id of [...remotePlayers.keys()]) removeRemotePlayer(id);
+    scheduleDevReconnect();
+  };
+  devSocket.onerror = () => {
+    try { devSocket?.close(); } catch {}
+  };
+}
+
+function scheduleDevReconnect() {
+  if (devReconnectTimer || devSocket) return;
+  devReconnectTimer = setTimeout(() => {
+    devReconnectTimer = null;
+    connectDevRelay();
+  }, 3000);
+}
+
+function sendDevPacket(packet) {
+  if (!devSocket || devSocket.readyState !== WebSocket.OPEN) return;
+  try { devSocket.send(JSON.stringify(packet)); } catch {}
+}
+
+function sendDevState(dt) {
+  devSendTimer -= dt;
+  if (devSendTimer > 0) return;
+  devSendTimer = 0.1;
+  if (!devSocket || devSocket.readyState !== WebSocket.OPEN) return;
+  sendDevPacket({
+    type: 'state',
+    id: myNetId,
+    name: devNetName,
+    x: +player.position.x.toFixed(2),
+    y: +player.position.y.toFixed(2),
+    z: +player.position.z.toFixed(2),
+    rotY: +player.rotation.y.toFixed(3),
+    coins: Math.floor(state.coins),
+    force: Math.floor(state.strength),
+    equippedOrb: getOrbTier()?.name ?? null
+  });
+}
+
+function updateRemotePlayers(dt) {
+  const now = performance.now();
+  for (const entry of remotePlayers.values()) {
+    const t = entry.target;
+    const prevX = entry.group.position.x;
+    const prevZ = entry.group.position.z;
+    const lerpK = Math.min(1, dt * 12);
+    entry.group.position.x += (t.x - entry.group.position.x) * lerpK;
+    entry.group.position.y += (t.y - entry.group.position.y) * lerpK;
+    entry.group.position.z += (t.z - entry.group.position.z) * lerpK;
+    let diff = t.rotY - entry.group.rotation.y;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    entry.group.rotation.y += diff * Math.min(1, dt * 14);
+
+    const moved = Math.hypot(entry.group.position.x - prevX, entry.group.position.z - prevZ);
+    entry.speed = entry.speed * 0.8 + (moved / Math.max(dt, 0.001)) * 0.2;
+    if (entry.speed > 0.6) {
+      const swing = Math.sin(now * 0.05);
+      entry.leftArm.rotation.y = swing * 0.15;
+      entry.rightArm.rotation.y = -swing * 0.15;
+      for (const leg of entry.legs) leg.rotation.y = swing * 0.15;
+    } else {
+      entry.leftArm.rotation.y *= 0.8;
+      entry.rightArm.rotation.y *= 0.8;
+      for (const leg of entry.legs) leg.rotation.y *= 0.8;
+    }
+  }
+}
+
+function devRelayLeave() {
+  sendDevPacket({ type: 'leave', id: myNetId });
+}
+
+const DEV_RELAY_ACTIVE = Boolean(import.meta.env?.DEV)
+  && !boxitySdk?.room
+  && typeof WebSocket !== 'undefined'
+  && Boolean(DEV_RELAY_URL);
+if (DEV_RELAY_ACTIVE) {
+  console.info('[Relé Dev] Multijugador local activo en /ws-dev');
+  connectDevRelay();
+  window.addEventListener('beforeunload', devRelayLeave);
+  window.addEventListener('pagehide', devRelayLeave);
 }
 
 function handleReservedAreas(areas) {
@@ -4478,8 +4703,13 @@ function updateHUD() {
   if (gemsCounter) gemsCounter.textContent = Math.floor(state.gems).toLocaleString();
   const roomStatus = document.getElementById('room-status');
   if (roomStatus) {
-    roomStatus.textContent = '👥 Sala: 1/8 · solo jugador local';
-    roomStatus.title = 'No hay API de sala en tiempo real expuesta por Boxity en este proyecto.';
+    const roomCount = Math.min(DEV_ROOM_CAP, 1 + remotePlayers.size);
+    roomStatus.textContent = remotePlayers.size > 0
+      ? `👥 Sala: ${roomCount}/${DEV_ROOM_CAP}`
+      : `👥 Sala: 1/${DEV_ROOM_CAP} · solo jugador local`;
+    roomStatus.title = remotePlayers.size > 0
+      ? 'Relevo multijugador dev activo (/ws-dev).'
+      : 'Sin jugadores remotos conectados por el relevo dev (/ws-dev).';
   }
 
   const shopCap = document.getElementById('shop-inv-cap');
@@ -5939,6 +6169,9 @@ function animate() {
   const MAP_MAX_Z = 98;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
+
+  updateRemotePlayers(dt);
+  sendDevState(dt);
 
 
   const wasGrounded = player.position.y <= groundY + 0.05 && playerVelY <= 0;

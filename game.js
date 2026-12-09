@@ -2014,7 +2014,7 @@ var devReconnectTimer = null;
 var devSendTimer = 0;
 const myNetId = `p-${Math.random().toString(36).slice(2, 9)}`;
 var devNetName = `Jugador-${myNetId.slice(-4)}`;
-const DEV_ROOM_CAP = 30;
+const DEV_ROOM_CAP = 8;
 const DEV_RELAY_URL = (typeof location !== 'undefined' && location.host)
   ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws-dev`
   : null;
@@ -2069,8 +2069,11 @@ function spawnRemotePlayer(packet) {
 
   const remoteName = String(packet.name || 'Jugador').slice(0, 18);
   const nametag = createBillboard(remoteName, 'Jugador', devCssColor(color));
-  nametag.position.set(0, 2.35, 0);
+  nametag.position.set(0, 2.65, 0);
   nametag.scale.set(3.2, 1, 1);
+  nametag.renderOrder = 10;
+  nametag.material.depthTest = false;
+  nametag.material.transparent = true;
   group.add(nametag);
 
   group.position.set(packet.x ?? 0, packet.y ?? 0, packet.z ?? 0);
@@ -4705,7 +4708,7 @@ function updateHUD() {
   if (roomStatus) {
     const roomCount = Math.min(DEV_ROOM_CAP, 1 + remotePlayers.size);
     roomStatus.textContent = remotePlayers.size > 0
-      ? `👥 Sala: ${roomCount}/${DEV_ROOM_CAP}`
+      ? `👥 Sala: ${roomCount}/${DEV_ROOM_CAP} · en línea`
       : `👥 Sala: 1/${DEV_ROOM_CAP} · solo jugador local`;
     roomStatus.title = remotePlayers.size > 0
       ? 'Relevo multijugador dev activo (/ws-dev).'

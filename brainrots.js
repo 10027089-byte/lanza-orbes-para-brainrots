@@ -120,16 +120,18 @@ export const BRAINROTS = [
 
 const TIER_LUCK_EXP = { 'Común': -2.6, 'No Común': -0.7, 'Raro': 0.5, 'Épico': 0.9, 'Mítico': 1.15, 'Secreto': 1.35 };
 
-export function rollBrainrot(luckMultiplier = 1) {
+export function rollBrainrot(luckMultiplier = 1, options = {}) {
+  const secretLuckMult = Number.isFinite(options.secretLuckMult) && options.secretLuckMult > 1 ? options.secretLuckMult : 1;
+  const luckFor = brainrot => brainrot.tier === 'Secreto' ? luckMultiplier * secretLuckMult : luckMultiplier;
   const sorted = [...BRAINROTS].sort((a, b) => b.chance - a.chance);
   for (const b of sorted) {
     const tierExp = TIER_LUCK_EXP[b.tier] ?? 1;
-    const effectiveChance = Math.max(1, b.chance / Math.pow(luckMultiplier, tierExp));
+    const effectiveChance = Math.max(1, b.chance / Math.pow(luckFor(b), tierExp));
     if (Math.random() * effectiveChance < 1) return b;
   }
   let totalWeight = 0;
   const weights = sorted.map(b => {
-    const weight = 1 / Math.max(1, b.chance / Math.pow(luckMultiplier, TIER_LUCK_EXP[b.tier] ?? 1));
+    const weight = 1 / Math.max(1, b.chance / Math.pow(luckFor(b), TIER_LUCK_EXP[b.tier] ?? 1));
     totalWeight += weight;
     return weight;
   });
@@ -146,7 +148,20 @@ export function getBrainrot(id) {
 }
 
 // --- FÁBRICA DETALLADA DE MODELOS 3D ---
-export function buildBrainrotModel(brainrot, golden = false, mutation = null) {
+export const MUTATION_COLORS = {
+  cosmic: 0xa855f7,
+  solar: 0xf97316,
+  taco: 0xef4444,
+  dorado: 0xffd700,
+  electrico: 0xfacc15,
+  diamante: 0x67e8f9,
+  arcoiris: 0xf472b6,
+  glitch: 0x22c55e,
+  eclipse: 0x7c3aed,
+  pizza: 0xfb923c
+};
+
+export function buildBrainrotModel(brainrot, golden = false, mutation = null, mutations = null) {
   const g = new THREE.Group();
   const tierCfg = {
     'Común': { ei: 0.25, m: 0.25, r: 0.45 }, 'No Común': { ei: 0.35, m: 0.35, r: 0.35 },
@@ -1298,15 +1313,38 @@ prismsovereign: () => {
     g.add(spark);
   }
 
-  if (mutation) {
-    const mc = mutation === 'cosmic' ? 0xa855f7 : 0xf97316;
+  const mutationList = Array.isArray(mutations) && mutations.length
+    ? mutations.filter(m => typeof m === 'string' && MUTATION_COLORS[m])
+    : (mutation && MUTATION_COLORS[mutation] ? [mutation] : []);
+  if (mutationList.length) {
+    const colors = [...new Set(mutationList)].map(m => MUTATION_COLORS[m]);
+    const primary = colors[colors.length - 1];
+    const stackBoost = Math.min(0.8, (mutationList.length - 1) * 0.09);
     g.traverse(obj => {
       if (obj.isMesh && obj.material?.emissive) {
-        obj.material.emissive.setHex(mc);
-        obj.material.emissiveIntensity = 1.2;
+        obj.material.emissive.setHex(primary);
+        obj.material.emissiveIntensity = 1.2 + stackBoost;
       }
     });
-    add(new THREE.TorusGeometry(0.98, 0.05, 8, 28), new THREE.MeshBasicMaterial({ color: mc }), [0, -0.35, 0], [Math.PI / 2, 0, 0]);
+    const auraScale = 1 + Math.min(0.5, mutationList.length * 0.07);
+    auraDisc.scale.setScalar(auraScale);
+    auraRing.scale.setScalar(auraScale);
+    const ringCount = Math.min(mutationList.length, 6);
+    for (let i = 0; i < ringCount; i++) {
+      const ringColor = MUTATION_COLORS[mutationList[i]] ?? primary;
+      add(new THREE.TorusGeometry(0.98 + i * 0.13, Math.max(0.028, 0.05 - i * 0.004), 8, 28), new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.85 }), [0, -0.35 + i * 0.21, 0], [Math.PI / 2, 0, i * 0.6]);
+    }
+    const orbCount = Math.min(2 + mutationList.length, 10);
+    for (let i = 0; i < orbCount; i++) {
+      const orbColor = colors[i % colors.length];
+      const angle = (i / orbCount) * Math.PI * 2;
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 8, 8),
+        new THREE.MeshBasicMaterial({ color: orbColor, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      orb.position.set(Math.cos(angle) * (1.15 + (i % 3) * 0.12), 0.25 + (i % 4) * 0.3, Math.sin(angle) * (1.15 + (i % 3) * 0.12));
+      g.add(orb);
+    }
   }
   return g;
 }

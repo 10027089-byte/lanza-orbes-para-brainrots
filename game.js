@@ -93,6 +93,8 @@ const state = {
   climate: 'clear',
   climateRemaining: 0,
   climateCycle: 0,
+  liveEvent: null,
+  liveEventRemaining: 0,
   movementSpeedBoost: false
 };
 
@@ -127,6 +129,101 @@ let pendingBaseItems = [];
 let restoredQuests = null;
 let gymTrainTimer = 0;
 let isTraining = false;
+
+// ============================================================
+// TIPOS DE MUTACIÓN APILABLES (1, 2, 3... ∞)
+// ============================================================
+const MUTATION_TYPES = {
+  cosmic: { emoji: '🌠', label: 'Cósmico', bonus: 0.35 },
+  solar: { emoji: '🌅', label: 'Solar', bonus: 0.3 },
+  taco: { emoji: '🌮', label: 'Taco', bonus: 0.25 },
+  dorado: { emoji: '🌟', label: 'Dorado', bonus: 0.4 },
+  electrico: { emoji: '⚡', label: 'Eléctrico', bonus: 0.3 },
+  diamante: { emoji: '💎', label: 'Diamante', bonus: 0.45 },
+  arcoiris: { emoji: '🌈', label: 'Arcoíris', bonus: 0.45 },
+  glitch: { emoji: '👾', label: 'Glitch', bonus: 0.5 },
+  eclipse: { emoji: '🌑', label: 'Eclipse', bonus: 0.45 },
+  pizza: { emoji: '🍕', label: 'Pizza', bonus: 0.25 }
+};
+
+// ============================================================
+// EVENTOS EN VIVO (10 eventos rotativos de 90s)
+// ============================================================
+const LIVE_EVENTS = [
+  { id: 'tacos', name: 'Lluvia de Tacos', emoji: '🌮', mutation: 'taco', duration: 90, coinMult: 3, fx: 'tacos', palette: { sky: 0x7c2d12, fog: 0x9a3412, sun: 0xfbbf24, glow: 0xf59e0b } },
+  { id: 'golden', name: 'Hora Dorada', emoji: '🌟', mutation: 'dorado', duration: 90, coinMult: 2.5, fx: 'golden', palette: { sky: 0xb45309, fog: 0xd97706, sun: 0xfff0aa, glow: 0xfacc15 } },
+  { id: 'storm', name: 'Tormenta Eléctrica', emoji: '⚡', mutation: 'electrico', duration: 90, strengthMult: 3, fx: 'storm', palette: { sky: 0x0f172a, fog: 0x1e293b, sun: 0xe2e8f0, glow: 0x38bdf8 } },
+  { id: 'meteors', name: 'Lluvia de Meteoritos', emoji: '☄️', mutation: 'solar', duration: 90, luckMult: 2, fx: 'meteors', palette: { sky: 0x7c1d12, fog: 0x9a3412, sun: 0xfdba74, glow: 0xf97316 } },
+  { id: 'aurora', name: 'Aurora Cósmica', emoji: '🌌', mutation: 'cosmic', duration: 90, luckMult: 2.5, fx: 'aurora', palette: { sky: 0x080b2b, fog: 0x21164d, sun: 0xc4b5fd, glow: 0xa855f7 } },
+  { id: 'diamonds', name: 'Fiebre de Diamantes', emoji: '💎', mutation: 'diamante', duration: 90, criticalBonus: 0.05, fx: 'diamonds', palette: { sky: 0x083344, fog: 0x155e75, sun: 0xcfcefd, glow: 0x67e8f9 } },
+  { id: 'rainbow', name: 'Arcoíris Supremo', emoji: '🌈', mutation: 'arcoiris', duration: 90, luckMult: 2, coinMult: 2, strengthMult: 2, fx: 'rainbow', palette: { sky: 0x1e1b4b, fog: 0x4c1d95, sun: 0xfbcfe8, glow: 0xf472b6 } },
+  { id: 'glitch', name: 'Invasión Glitch 404', emoji: '👾', mutation: 'glitch', duration: 90, secretLuckMult: 4, fx: 'glitch', palette: { sky: 0x011627, fog: 0x003b46, sun: 0x22c55e, glow: 0x22ff88 } },
+  { id: 'eclipse', name: 'Eclipse Solar', emoji: '🌑', mutation: 'eclipse', duration: 90, coinMult: 3.5, fx: 'eclipse', palette: { sky: 0x020617, fog: 0x1e1b4b, sun: 0x94a3b8, glow: 0x7c3aed } },
+  { id: 'pizza', name: 'Fiesta de Pizza', emoji: '🍕', mutation: 'pizza', duration: 90, speedMult: 2, strengthMult: 2, fx: 'pizza', palette: { sky: 0x9a3412, fog: 0xc2410c, sun: 0xfde047, glow: 0xfb923c } }
+];
+let liveEventNextTimer = 200;
+function getActiveLiveEvent() {
+  return state.liveEvent ? LIVE_EVENTS.find(event => event.id === state.liveEvent) ?? null : null;
+}
+function liveEventCoinMult() { return getActiveLiveEvent()?.coinMult ?? 1; }
+function liveEventLuckMult() { return getActiveLiveEvent()?.luckMult ?? 1; }
+function liveEventStrengthMult() { return getActiveLiveEvent()?.strengthMult ?? 1; }
+function liveEventSpeedMult() { return getActiveLiveEvent()?.speedMult ?? 1; }
+function liveEventCriticalBonus() { return getActiveLiveEvent()?.criticalBonus ?? 0; }
+function liveEventSecretLuckMult() { return getActiveLiveEvent()?.secretLuckMult ?? 1; }
+function describeLiveEventEffects(event) {
+  const parts = [];
+  if (event.coinMult) parts.push(`Ganancias x${event.coinMult}`);
+  if (event.luckMult) parts.push(`Suerte x${event.luckMult}`);
+  if (event.strengthMult) parts.push(`Fuerza x${event.strengthMult}`);
+  if (event.speedMult) parts.push(`Velocidad x${event.speedMult}`);
+  if (event.criticalBonus) parts.push(`Zona crítica +${Math.round(event.criticalBonus * 100)}%`);
+  if (event.secretLuckMult) parts.push(`Suerte x${event.secretLuckMult} para Secretos`);
+  if (event.mutation) {
+    const type = MUTATION_TYPES[event.mutation];
+    if (type) parts.push(`Mutación ${type.label} ${type.emoji}`);
+  }
+  return parts.join(' · ');
+}
+
+// ============================================================
+// MUTACIONES APILABLES: helpers compatibles con saves antiguos
+// ============================================================
+function itemMutations(item) {
+  if (Array.isArray(item?.mutations) && item.mutations.length) {
+    return item.mutations.filter(m => typeof m === 'string' && MUTATION_TYPES[m]);
+  }
+  return item?.mutation && MUTATION_TYPES[item.mutation] ? [item.mutation] : [];
+}
+function mutationIncomeMultiplier(item) {
+  const list = itemMutations(item);
+  if (!list.length) return 1;
+  const typeBonus = list.reduce((sum, m) => sum + (MUTATION_TYPES[m]?.bonus ?? 0), 0);
+  return 1 + list.length * 0.85 + typeBonus;
+}
+function mutationBadge(item) {
+  const list = itemMutations(item);
+  if (!list.length) return '';
+  const emojis = [...new Set(list)].map(m => MUTATION_TYPES[m]?.emoji ?? '🧬').join('');
+  return `<span class="mutation-badge">🧬 ×${list.length} ${emojis}</span>`;
+}
+function mutationPrefixText(mutation) {
+  const type = mutation ? MUTATION_TYPES[mutation] : null;
+  return type ? `${type.emoji} ${type.label} ` : '';
+}
+function addMutationsToItem(item, count) {
+  if (!item) return 0;
+  const list = itemMutations(item);
+  const pool = Object.keys(MUTATION_TYPES);
+  for (let i = 0; i < count; i++) {
+    const mutation = pool[Math.floor(Math.random() * pool.length)];
+    list.push(mutation);
+  }
+  item.mutation = list[0];
+  item.mutations = list;
+  return list.length;
+}
+
 function loadSavedProgress() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -152,6 +249,7 @@ function loadSavedProgress() {
         id: item.id,
         golden: Boolean(item.golden),
         mutation: ['cosmic', 'solar'].includes(item.mutation) ? item.mutation : null,
+        mutations: Array.isArray(item.mutations) ? item.mutations.filter(m => typeof m === 'string' && MUTATION_TYPES[m]).slice(0, 1000) : [],
         fused: Boolean(item.fused),
         fusedIncome: Number.isFinite(item.fusedIncome) && item.fusedIncome >= 0 ? Math.floor(item.fusedIncome) : null
       }
@@ -498,14 +596,14 @@ function buildWorld() {
   const totalLaneLength = STAGE_COUNT * STAGE_LENGTH;
   const laneEndZ = LANE_START_Z - totalLaneLength;
   const mapNorthZ = laneEndZ;
-  const mapSouthZ = 98;
+  const mapSouthZ = 100;
   const mapCenterZ = (mapNorthZ + mapSouthZ) / 2;
   const mapLength = mapSouthZ - mapNorthZ;
 
   // Suelo verde césped estilo Roblox
   const grassTex = makeGrassTexture();
   const baseAreaFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(260, 2, mapLength),
+    new THREE.BoxGeometry(270, 2, mapLength),
     new THREE.MeshStandardMaterial({ map: grassTex, color: 0x4ade80, roughness: 0.95 })
   );
   baseAreaFloor.position.set(0, -1, mapCenterZ);
@@ -570,12 +668,12 @@ function buildWorld() {
     world.add(battlements);
   }
 
-  addWall(-140, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(-140, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(140, mapCenterZ, 1, wallHeight, mapLength);
-  addBattlements(140, mapCenterZ, mapLength, 1, Math.PI / 2);
-  addWall(0, mapSouthZ, 280, wallHeight, 1);
-  addBattlements(0, mapSouthZ - 0.6, 280, 1);
+  addWall(-145, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(-145, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(145, mapCenterZ, 1, wallHeight, mapLength);
+  addBattlements(145, mapCenterZ, mapLength, 1, Math.PI / 2);
+  addWall(0, mapSouthZ, 290, wallHeight, 1);
+  addBattlements(0, mapSouthZ - 0.6, 290, 1);
   addWall(0, mapNorthZ, 280, wallHeight, 1);
   addBattlements(0, mapNorthZ + 0.6, 280, 1);
 
@@ -2479,17 +2577,20 @@ function roomBonusMultiplier() {
 function itemIncome(item) {
   const b = itemBase(item);
   if (!b) return 0;
-  if (item.fused && Number.isFinite(item.fusedIncome)) return item.fusedIncome * (item.mutation ? 2.5 : 1);
-  const mutationMultiplier = item.mutation ? 2.5 : 1;
+  const mutationMultiplier = mutationIncomeMultiplier(item);
+  if (item.fused && Number.isFinite(item.fusedIncome)) return item.fusedIncome * mutationMultiplier;
   const climateMultiplier = state.climate === 'solar' ? 2 : 1;
   return b.income * (item.golden ? 3 : 1) * mutationMultiplier * permMult() *
-    achievementEarningsMultiplier() * climateMultiplier * roomBonusMultiplier();
+    achievementEarningsMultiplier() * climateMultiplier * liveEventCoinMult() * roomBonusMultiplier();
 }
 function itemLabel(item) {
   const b = itemBase(item);
   if (!b) return '???';
   if (item.fused) return `🔮 [FUSIONADO] ${b.name}`;
-  const mutationPrefix = item.mutation === 'cosmic' ? '🌠 Cósmico ' : item.mutation === 'solar' ? '🌅 Solar ' : '';
+  const list = itemMutations(item);
+  const mutationPrefix = list.length
+    ? [...new Set(list)].slice(0, 3).map(m => MUTATION_TYPES[m]?.emoji ?? '').join('') + ' '
+    : '';
   return `${mutationPrefix}${item.golden ? `✨ ${b.name} Dorado` : b.name}`;
 }
 function itemTagSub(item) {
@@ -2542,7 +2643,7 @@ function setSlotItem(slot, item) {
   if (item) {
     const b = itemBase(item);
     if (!b) return;
-    const mesh = createBrainrotMesh(b, item.golden, item.mutation);
+    const mesh = createBrainrotMesh(b, item.golden, item.mutation, itemMutations(item));
     mesh.position.copy(slot.worldPos);
     mesh.scale.setScalar(1.15);
     const tag = createBillboard(itemLabel(item), itemTagSub(item), item.golden ? '#ffd700' : b.color);
@@ -2586,7 +2687,7 @@ function calculateAccountValue() {
     let itemValue = b.reward ?? b.chance ?? 0;
     if (b.tier === 'Secreto') itemValue *= 3;
     if (item.mutation === 'golden') itemValue *= 2;
-    else if (item.mutation === 'cosmic' || item.mutation === 'solar') itemValue *= 3;
+    else if (itemMutations(item).length > 0) itemValue *= 3;
     if (item.fused && item.fusedIncome) itemValue += item.fusedIncome * 120;
     value += itemValue;
   }
@@ -2613,7 +2714,8 @@ function gemIncomeMultiplier() {
 }
 
 function gemCriticalThreshold() {
-  return hasGemUpgrade('critical') ? 0.90 : 0.95;
+  const base = hasGemUpgrade('critical') ? 0.90 : 0.95;
+  return Math.max(0.5, base - liveEventCriticalBonus());
 }
 
 function reincarnationGemsReward() {
@@ -2845,7 +2947,8 @@ function removeCopies(id, n) {
 
 // Coloca un brainrot nuevo: base -> inventario -> alerta roja
 function obtainBrainrot(baseBrainrot, mutation = null, golden = false) {
-  const item = { id: baseBrainrot.id, golden, mutation };
+  const mutations = mutation ? [mutation] : [];
+  const item = { id: baseBrainrot.id, golden, mutation, mutations };
   const slot = freeBaseSlot();
   if (slot) {
     setSlotItem(slot, item);
@@ -3202,7 +3305,7 @@ function getAccountLuck() {
   const boost = state.luckBoostUntil > performance.now() ? 2 : 1;
   const climateLuck = state.climate === 'cosmic' ? 2 : 1;
   const devLuck = developerLuckUntil > performance.now() ? developerLuckMultiplier : 1;
-  return state.luck * permMult() * boost * climateLuck * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * gemLuckMultiplier() * (hasVIP ? 1.25 : 1);
+  return state.luck * permMult() * boost * climateLuck * liveEventLuckMult() * collectionLuckMultiplier() * devLuck * adminEventLuckMultiplier * roomBonusMultiplier() * gemLuckMultiplier() * (hasVIP ? 1.25 : 1);
 }
 
 function revealBrainrot(pos, luckMultiplier = 1, adminFree = false) {
@@ -3213,11 +3316,12 @@ function revealBrainrot(pos, luckMultiplier = 1, adminFree = false) {
   const stageReached = getStageAtZ(pos.z);
   const stageLuck = 1 + (stageReached - 1) * 9 / (STAGE_COUNT - 1);
   const totalLuck = getAccountLuck() * stageLuck * luckMultiplier;
-  const b = rollBrainrot(totalLuck);
+  const b = rollBrainrot(totalLuck, { secretLuckMult: liveEventSecretLuckMult() });
   const isNew = !state.unlocked.has(b.id);
   flashStageTile(stageReached, ['Épico', 'Mítico', 'Secreto'].includes(b.tier) ? 0xffffff : 0xffd700);
   createRevealExplosion(pos, b, isNew);
-  const mutation = state.climate === 'cosmic' ? 'cosmic' : state.climate === 'solar' ? 'solar' : null;
+  const activeEvent = getActiveLiveEvent();
+  const mutation = activeEvent?.mutation ?? (state.climate === 'cosmic' ? 'cosmic' : state.climate === 'solar' ? 'solar' : null);
   if (adminFree) {
     const stageRewardBonus = Math.round(b.reward * (1 + (stageReached - 1) * 0.25) * permMult() * achievementEarningsMultiplier());
     state.coins += stageRewardBonus;
@@ -3242,10 +3346,9 @@ function revealBrainrot(pos, luckMultiplier = 1, adminFree = false) {
   }
   const cinematic = ['Épico', 'Mítico', 'Secreto'].includes(b.tier) || Boolean(mutation);
   const isEnhanced = cinematic;
-  const badge = mutation === 'cosmic' ? '🌠 CÓSMICO' :
-    mutation === 'solar' ? '🌅 SOLAR' :
-      b.tier === 'Secreto' ? '👁️ SECRETO' :
-        b.tier === 'Mítico' ? '🔥 MÍTICO' : '✨ ÉPICO';
+  const badge = mutation ? `${MUTATION_TYPES[mutation]?.emoji ?? '🧬'} ${(MUTATION_TYPES[mutation]?.label ?? 'MUTADO').toUpperCase()}` :
+    b.tier === 'Secreto' ? '👁️ SECRETO' :
+      b.tier === 'Mítico' ? '🔥 MÍTICO' : '✨ ÉPICO';
   void finishReveal({ pos, stageReached, brainrot: b, isNew, mutation, isEnhanced, badge }).catch(error => {
     console.error('[Reveal] Could not finish the Brainrot reveal:', error);
     document.getElementById('rng-cinematic').classList.add('hidden');
@@ -3406,8 +3509,8 @@ function showBrainrotPreview(position, brainrot, mutation = null, golden = false
   const group = new THREE.Group();
   group.position.set(position.x, 1.3, position.z);
   const mesh = createBrainrotMesh(brainrot, golden, mutation);
-  const title = `${mutation === 'cosmic' ? '🌠 Cósmico ' : mutation === 'solar' ? '🌅 Solar ' : ''}${golden ? '✨ ' : ''}${brainrot.name}`;
-  const label = createBillboard(title, `[1 entre ${brainrot.chance.toLocaleString()}] • ${brainrot.tier}`, mutation ? (mutation === 'cosmic' ? '#c084fc' : '#fbbf24') : golden ? '#ffd700' : brainrot.color);
+  const title = `${mutationPrefixText(mutation)}${golden ? '✨ ' : ''}${brainrot.name}`;
+  const label = createBillboard(title, `[1 entre ${brainrot.chance.toLocaleString()}] • ${brainrot.tier}`, mutation ? '#c084fc' : golden ? '#ffd700' : brainrot.color);
   label.position.y = 1.9;
   group.add(mesh, label);
   scene.add(group);
@@ -3433,7 +3536,7 @@ async function finishReveal({ pos, stageReached, brainrot, isNew, mutation, isEn
   if (brainrot.chance > state.bestChance) state.bestChance = brainrot.chance;
   state.bestRollOdds = Math.max(state.bestRollOdds, brainrot.chance);
 
-  const rarityMessage = `${mutation === 'cosmic' ? '🌠 Cósmico ' : mutation === 'solar' ? '🌅 Solar ' : ''}${brainrot.name} [1 entre ${brainrot.chance.toLocaleString()}]`;
+  const rarityMessage = `${mutationPrefixText(mutation)}${brainrot.name} [1 entre ${brainrot.chance.toLocaleString()}]`;
   if (['Raro', 'Épico', 'Mítico', 'Secreto'].includes(brainrot.tier)) {
     if (added) showAnnouncement(`✨ ¡${brainrot.tier.toUpperCase()} EN ETAPA ${stageReached}! ${rarityMessage}`);
     playTone(brainrot.tier === 'Raro' ? 620 : 880, 'sawtooth', 0.45);
@@ -3470,12 +3573,13 @@ function applyClimateVisual() {
     cosmic: { sky: 0x080b2b, fog: 0x21164d, sun: 0xc4b5fd, glow: 0xa855f7 },
     solar: { sky: 0xfbbf64, fog: 0xf97316, sun: 0xfff0aa, glow: 0xfacc15 }
   };
-  const palette = palettes[state.climate] ?? palettes.clear;
+  const activeEvent = getActiveLiveEvent();
+  const palette = activeEvent?.palette ?? palettes[state.climate] ?? palettes.clear;
   scene.background.setHex(palette.sky);
   scene.fog.color.setHex(palette.fog);
   sunDisc.material.color.setHex(palette.sun);
   sunGlow.material.color.setHex(palette.glow);
-  climateStars.visible = state.climate === 'cosmic';
+  climateStars.visible = state.climate === 'cosmic' || activeEvent?.fx === 'aurora';
 }
 
 function updateShootingStars(dt) {
@@ -3531,15 +3635,247 @@ function updateClimate(dt) {
     playCinematicFanfare();
   }
 
+  if (state.liveEvent && state.liveEventRemaining > 0) {
+    state.liveEventRemaining -= dt;
+    if (state.liveEventRemaining <= 0) endLiveEvent();
+  } else if (!state.liveEvent) {
+    liveEventNextTimer -= dt;
+    if (liveEventNextTimer <= 0) {
+      const event = LIVE_EVENTS[Math.floor(Math.random() * LIVE_EVENTS.length)];
+      startLiveEvent(event.id);
+    }
+  }
+
   const status = document.getElementById('climate-status');
   if (status) {
-    const emoji = state.climate === 'cosmic' ? '☄️' : state.climate === 'solar' ? '🌟' : '☀️';
-    status.textContent = state.climateRemaining > 0 ? emoji : `${emoji} ...`;
+    const activeEvent = getActiveLiveEvent();
+    if (activeEvent) {
+      status.textContent = activeEvent.emoji;
+    } else {
+      const emoji = state.climate === 'cosmic' ? '☄️' : state.climate === 'solar' ? '🌟' : '☀️';
+      status.textContent = state.climateRemaining > 0 ? emoji : `${emoji} ...`;
+    }
   }
   if (incomeChanged) {
     updatePassiveIncome();
     updateHUD();
     saveProgress();
+  }
+}
+
+// ============================================================
+// EVENTOS EN VIVO: ciclo de vida y efectos 3D
+// ============================================================
+let liveEventFXGroup = null;
+let liveEventParticles = [];
+let liveEventBolts = [];
+let liveEventBoltTimer = 0;
+
+function startLiveEvent(id, options = {}) {
+  const event = LIVE_EVENTS.find(candidate => candidate.id === id);
+  if (!event) return false;
+  state.liveEvent = event.id;
+  state.liveEventRemaining = event.duration;
+  spawnLiveEventFX(event);
+  applyClimateVisual();
+  updatePassiveIncome();
+  updateHUD();
+  showAnnouncement(`${event.emoji} ¡${event.name}! ${describeLiveEventEffects(event)} · ${event.duration}s`);
+  if (!options.silent) playCinematicFanfare();
+  saveProgress();
+  return true;
+}
+
+function endLiveEvent(showMessage = true) {
+  if (!state.liveEvent) return;
+  state.liveEvent = null;
+  state.liveEventRemaining = 0;
+  clearLiveEventFX();
+  liveEventNextTimer = 150 + Math.random() * 120;
+  applyClimateVisual();
+  updatePassiveIncome();
+  updateHUD();
+  saveProgress();
+  if (showMessage) showAnnouncement('☀️ El evento en vivo ha terminado');
+}
+
+function disposeLiveEventObject(object) {
+  object.traverse(child => {
+    child.geometry?.dispose();
+    const material = child.material;
+    if (Array.isArray(material)) material.forEach(entry => entry.dispose?.());
+    else material?.dispose?.();
+  });
+}
+
+function clearLiveEventFX() {
+  if (liveEventFXGroup) {
+    scene.remove(liveEventFXGroup);
+    disposeLiveEventObject(liveEventFXGroup);
+    liveEventFXGroup = null;
+  }
+  liveEventParticles = [];
+  liveEventBolts = [];
+}
+
+function liveEventParticleBounds(fx) {
+  if (fx === 'diamonds') return { minX: -24, maxX: 24, minZ: -14, maxZ: 6 };
+  return { minX: -140, maxX: 140, minZ: -740, maxZ: 96 };
+}
+
+function spawnLiveEventFX(event) {
+  clearLiveEventFX();
+  liveEventFXGroup = new THREE.Group();
+  liveEventParticles = [];
+  liveEventBolts = [];
+  const bounds = liveEventParticleBounds(event.fx);
+  const spawnParticle = (mesh, speed, spin) => {
+    mesh.position.set(
+      bounds.minX + Math.random() * (bounds.maxX - bounds.minX),
+      18 + Math.random() * 34,
+      bounds.minZ + Math.random() * (bounds.maxZ - bounds.minZ)
+    );
+    mesh.userData.speed = speed;
+    mesh.userData.spin = spin ?? (Math.random() - 0.5) * 2.4;
+    mesh.userData.bounds = bounds;
+    liveEventParticles.push(mesh);
+    liveEventFXGroup.add(mesh);
+  };
+  if (event.fx === 'tacos') {
+    for (let i = 0; i < 34; i++) {
+      const taco = new THREE.Group();
+      const shell = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.22, 8, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.6 }));
+      const filling = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.7 }));
+      filling.scale.set(1, 0.55, 0.7);
+      filling.position.y = 0.12;
+      taco.add(shell, filling);
+      taco.rotation.z = Math.PI;
+      spawnParticle(taco, 6 + Math.random() * 7);
+    }
+  } else if (event.fx === 'golden') {
+    for (let i = 0; i < 44; i++) {
+      const spark = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.28 + Math.random() * 0.3, 0),
+        new THREE.MeshBasicMaterial({ color: i % 3 ? 0xffd700 : 0xfef08a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      spawnParticle(spark, 4 + Math.random() * 6);
+    }
+  } else if (event.fx === 'storm') {
+    for (let i = 0; i < 16; i++) {
+      const bolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.5, 30, 6, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xbfdbfe, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      bolt.position.set(bounds.minX + Math.random() * (bounds.maxX - bounds.minX), 15, bounds.minZ + Math.random() * (bounds.maxZ - bounds.minZ));
+      bolt.userData.bounds = bounds;
+      bolt.visible = false;
+      liveEventBolts.push(bolt);
+      liveEventFXGroup.add(bolt);
+    }
+    liveEventBoltTimer = 0.2;
+  } else if (event.fx === 'meteors') {
+    for (let i = 0; i < 26; i++) {
+      const meteor = new THREE.Group();
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.6 + Math.random() * 0.7, 0), new THREE.MeshStandardMaterial({ color: 0xea580c, emissive: 0xf97316, emissiveIntensity: 1.4, roughness: 0.5 }));
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.4, 8), new THREE.MeshBasicMaterial({ color: 0xfdba74, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
+      tail.rotation.x = Math.PI;
+      tail.position.y = 1.6;
+      meteor.add(rock, tail);
+      spawnParticle(meteor, 16 + Math.random() * 12);
+    }
+  } else if (event.fx === 'aurora') {
+    for (let i = 0; i < 5; i++) {
+      const ribbon = new THREE.Mesh(
+        new THREE.TorusGeometry(60 + i * 26, 4.5 + i, 8, 60, Math.PI),
+        new THREE.MeshBasicMaterial({ color: [0xa855f7, 0x22d3ee, 0x34d399, 0xc084fc, 0x818cf8][i], transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      );
+      ribbon.position.set(0, 24 + i * 8, -240);
+      ribbon.userData.spin = (i % 2 ? 1 : -1) * (0.02 + i * 0.008);
+      liveEventParticles.push(ribbon);
+      liveEventFXGroup.add(ribbon);
+    }
+  } else if (event.fx === 'diamonds') {
+    for (let i = 0; i < 46; i++) {
+      const gem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.3 + Math.random() * 0.35, 0),
+        new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x22d3ee, emissiveIntensity: 1.3, roughness: 0.1, metalness: 0.6 })
+      );
+      spawnParticle(gem, 2.4 + Math.random() * 3.4);
+    }
+  } else if (event.fx === 'rainbow') {
+    const rainbowColors = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x38bdf8, 0x6366f1, 0xa855f7];
+    rainbowColors.forEach((color, i) => {
+      const arc = new THREE.Mesh(
+        new THREE.TorusGeometry(34 + i * 3.4, 1.5, 8, 80, Math.PI),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      );
+      arc.position.set(0, 2, -60);
+      liveEventFXGroup.add(arc);
+    });
+  } else if (event.fx === 'glitch') {
+    for (let i = 0; i < 30; i++) {
+      const cube = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7 + Math.random() * 1.1, 0.7 + Math.random() * 1.1, 0.7 + Math.random() * 1.1),
+        new THREE.MeshBasicMaterial({ color: i % 2 ? 0x22c55e : 0xec4899, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      spawnParticle(cube, 3 + Math.random() * 5);
+      cube.userData.flicker = true;
+    }
+  } else if (event.fx === 'eclipse') {
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(26, 40), new THREE.MeshBasicMaterial({ color: 0x020617 }));
+    disc.position.set(sunDisc.position.x * 0.94, sunDisc.position.y * 0.94, sunDisc.position.z * 0.94);
+    disc.lookAt(0, 0, 0);
+    liveEventFXGroup.add(disc);
+    const corona = new THREE.Mesh(new THREE.TorusGeometry(27.5, 1.6, 10, 48), new THREE.MeshBasicMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+    corona.position.copy(disc.position);
+    corona.lookAt(0, 0, 0);
+    liveEventFXGroup.add(corona);
+  } else if (event.fx === 'pizza') {
+    for (let i = 0; i < 34; i++) {
+      const slice = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.1, 3), new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.6 }));
+      const pepperoni = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 }));
+      pepperoni.position.set(0.05, 0.25, 0.1);
+      slice.add(base, pepperoni);
+      spawnParticle(slice, 5 + Math.random() * 6);
+    }
+  }
+  scene.add(liveEventFXGroup);
+}
+
+function updateLiveEventFX(dt) {
+  if (!state.liveEvent || !liveEventFXGroup) return;
+  for (const particle of liveEventParticles) {
+    if (particle.userData.spin) particle.rotation.z += particle.userData.spin * dt;
+    if (particle.userData.speed) {
+      particle.position.y -= particle.userData.speed * dt;
+      if (particle.position.y < 0.6) {
+        const bounds = particle.userData.bounds;
+        particle.position.y = 52 + Math.random() * 14;
+        if (bounds) {
+          particle.position.x = bounds.minX + Math.random() * (bounds.maxX - bounds.minX);
+          particle.position.z = bounds.minZ + Math.random() * (bounds.maxZ - bounds.minZ);
+        }
+      }
+    }
+    if (particle.userData.flicker) particle.visible = Math.random() > 0.25;
+  }
+  if (liveEventBolts.length) {
+    liveEventBoltTimer -= dt;
+    if (liveEventBoltTimer <= 0) {
+      liveEventBoltTimer = 0.35 + Math.random() * 0.5;
+      for (const bolt of liveEventBolts) bolt.visible = false;
+      const bolt = liveEventBolts[Math.floor(Math.random() * liveEventBolts.length)];
+      if (bolt) {
+        const bounds = bolt.userData.bounds;
+        if (bounds) {
+          bolt.position.x = bounds.minX + Math.random() * (bounds.maxX - bounds.minX);
+          bolt.position.z = bounds.minZ + Math.random() * (bounds.maxZ - bounds.minZ);
+        }
+        bolt.visible = true;
+        setTimeout(() => { bolt.visible = false; }, 140);
+      }
+    }
   }
 }
 
@@ -3885,6 +4221,7 @@ function renderFusion() {
       <span style="font-weight:900;">${itemLabel(item)}</span>
       <span>${candidate.source === 'base' ? `Base · Pedestal ${candidate.index + 1}` : 'Inventario'}</span>
       <span>${itemTagSub(item)}</span>
+      ${mutationBadge(item)}
     `;
     grid.appendChild(card);
   });
@@ -3934,7 +4271,8 @@ function renderMutationInventory() {
     card.className = 'fusion-card';
     card.innerHTML = `
       <strong style="color:${b.color};">${itemLabel(item)}</strong>
-      <span>${b.tier} · Mutación: ${item.mutation ?? 'ninguna'}</span>
+      <span>${b.tier} · ${itemMutations(item).length ? `Mutaciones apiladas: ${itemMutations(item).length}` : 'Sin mutaciones'}</span>
+      ${mutationBadge(item)}
       <button class="buy-btn" type="button" data-mutate-index="${index}" ${state.coins < cost ? 'disabled' : ''}>
         Probar ruleta · ${cost.toLocaleString()} 💰
       </button>
@@ -3955,14 +4293,15 @@ document.getElementById('mutation-inventory').addEventListener('click', event =>
   state.coins -= cost;
   let resultMessage;
   if (Math.random() < 0.6) {
-    const mutation = Math.random() < 0.5 ? 'cosmic' : 'solar';
-    state.inventory[index] = { ...item, mutation };
-    resultMessage = `✨ ¡Ganaste la mutación ${mutation}!`;
-  } else if (item.mutation) {
-    state.inventory[index] = { ...item, mutation: null };
-    resultMessage = 'La ruleta falló: se perdió la mutación anterior.';
+    const pool = Object.keys(MUTATION_TYPES);
+    const mutation = pool[Math.floor(Math.random() * pool.length)];
+    const before = itemMutations(item);
+    const updated = { ...item, mutations: [...before, mutation], mutation: before[0] ?? mutation };
+    state.inventory[index] = updated;
+    const type = MUTATION_TYPES[mutation];
+    resultMessage = `✨ ¡Mutación #${before.length + 1} agregada: ${type.label} ${type.emoji}! (ingresos x${mutationIncomeMultiplier(updated).toFixed(2)})`;
   } else {
-    resultMessage = 'La ruleta falló: no obtuviste una mutación.';
+    resultMessage = '😞 La ruleta falló, pero conservas todas tus mutaciones.';
   }
   updateHUD();
   renderMutationInventory();
@@ -4042,6 +4381,7 @@ function renderInventory() {
       <div style="margin:6px 0;font-weight:900;">${itemLabel(item)}</div>
       <div style="font-size:0.85rem;color:#94a3b8;">+${Math.round(itemIncome(item)).toLocaleString()} 💰/s</div>
       ${item.golden ? '<span class="golden-badge">✨ DORADO</span>' : ''}
+      ${mutationBadge(item)}
       <div class="card-actions"><button class="sell-btn">Vender</button></div>
     `;
     card.querySelector('.sell-btn').onclick = () => sellFromBase(idx);
@@ -4058,6 +4398,7 @@ function renderInventory() {
       <div style="margin:6px 0;font-weight:900;">${itemLabel(item)}</div>
       <div style="font-size:0.85rem;color:#94a3b8;">+${Math.round(itemIncome(item)).toLocaleString()} 💰/s</div>
       ${item.golden ? '<span class="golden-badge">✨ DORADO</span>' : ''}
+      ${mutationBadge(item)}
       <div class="card-actions">
         <button class="sell-btn">Vender</button>
         <button class="place-btn">A Base</button>
@@ -4115,6 +4456,8 @@ function updateDevStatus() {
   if (developerLuckUntil > now) active.push(`Suerte x${developerLuckMultiplier} (${Math.ceil((developerLuckUntil - now) / 1000)}s)`);
   if (state.luckBoostUntil > now) active.push(`Suerte x2 (${Math.ceil((state.luckBoostUntil - now) / 1000)}s)`);
   if (state.climateRemaining > 0) active.push(state.climate === 'cosmic' ? 'Lluvia de Estrellas' : state.climate === 'solar' ? 'Hora Dorada' : 'Evento climático');
+  const liveEventActive = getActiveLiveEvent();
+  if (liveEventActive) active.push(`${liveEventActive.emoji} ${liveEventActive.name} (${Math.ceil(state.liveEventRemaining)}s)`);
   const speed = adminSpeedMultiplier * (state.movementSpeedBoost ? 2 : 1);
   if (speed > 1) active.push(`Velocidad x${speed}`);
   if (adminLunarGravity) active.push('Gravedad Lunar');
@@ -4675,10 +5018,12 @@ function wireAdminAbuse() {
   const mutateAll = mode => {
     const mutateItem = item => {
       if (mode === 'random') {
-        const variant = ['golden', 'cosmic', 'solar'][Math.floor(Math.random() * 3)];
-        return { ...item, golden: variant === 'golden', mutation: variant === 'golden' ? null : variant };
+        const variant = ['golden', ...Object.keys(MUTATION_TYPES)][Math.floor(Math.random() * (Object.keys(MUTATION_TYPES).length + 1))];
+        if (variant === 'golden') return { ...item, golden: true, mutation: null, mutations: [] };
+        return { ...item, golden: false, mutation: variant, mutations: [variant] };
       }
-      return { ...item, golden: mode === 'golden', mutation: mode === 'golden' ? null : mode };
+      if (mode === 'golden') return { ...item, golden: true, mutation: null, mutations: [] };
+      return { ...item, golden: false, mutation: mode, mutations: [mode] };
     };
     for (const slot of myBaseSlots) if (slot.occupiedBy) setSlotItem(slot, mutateItem(slot.occupiedBy));
     state.inventory = state.inventory.map(mutateItem);
@@ -4729,6 +5074,7 @@ async function requestDeveloperAccess() {
 }
 
 function setDeveloperClimate(climate) {
+  endLiveEvent(false);
   state.climate = climate;
   state.climateRemaining = climate === 'clear' ? 0 : 180;
   applyClimateVisual();
@@ -4743,6 +5089,13 @@ function setDeveloperClimate(climate) {
 }
 
 document.querySelectorAll('[data-dev-climate]').forEach(button => button.addEventListener('click', () => setDeveloperClimate(button.dataset.devClimate)));
+document.querySelectorAll('[data-dev-live-event]').forEach(button => button.addEventListener('click', () => startLiveEvent(button.dataset.devLiveEvent)));
+document.getElementById('dev-live-clear')?.addEventListener('click', () => {
+  endLiveEvent(false);
+  showAnnouncement('☀️ Despejado: eventos en vivo apagados.');
+  updateHUD();
+  saveProgress();
+});
 document.querySelectorAll('[data-dev-filter]').forEach(button => button.addEventListener('click', () => {
   const filter = button.dataset.devFilter;
   document.querySelectorAll('[data-dev-filter]').forEach(item => item.classList.toggle('active', item === button));
@@ -4814,6 +5167,7 @@ document.getElementById('dev-stop-buffs').addEventListener('click', () => {
   state.climate = 'clear';
   state.climateRemaining = 0;
   climateCycleTimer = 0;
+  endLiveEvent(false);
   applyClimateVisual();
   updatePassiveIncome();
   updateHUD();
@@ -4826,7 +5180,7 @@ function grantSelectedBrainrots() {
   if (!brainrot) return false;
   const variant = document.getElementById('dev-mutation-select')?.value || 'normal';
   const quantity = Number(document.getElementById('dev-quantity-select')?.value || 1);
-  const mutation = variant === 'cosmic' || variant === 'solar' ? variant : null;
+  const mutation = MUTATION_TYPES[variant] ? variant : null;
   const golden = variant === 'golden';
   let added = false;
   for (let index = 0; index < quantity; index++) {
@@ -4881,6 +5235,32 @@ document.getElementById('dev-gems-zero')?.addEventListener('click', () => {
   updateHUD(); saveProgress();
   showAnnouncement('💠 Gemas reiniciadas a 0.');
 });
+
+function devGetMutationTarget() {
+  const slot = myBaseSlots.find(base => base.occupiedBy);
+  if (slot) return { item: slot.occupiedBy, slot, index: null };
+  if (state.inventory[0]) return { item: state.inventory[0], slot: null, index: 0 };
+  return null;
+}
+function devAddMutations(count) {
+  const target = devGetMutationTarget();
+  if (!target) {
+    showAnnouncement('⚠️ Necesitas un Brainrot en la Base o el inventario.');
+    return;
+  }
+  const totalBefore = itemMutations(target.item).length;
+  addMutationsToItem(target.item, count);
+  if (target.slot) setSlotItem(target.slot, target.item);
+  updatePassiveIncome();
+  renderInventory();
+  const mutationModal = document.getElementById('modal-mutation');
+  if (mutationModal && !mutationModal.classList.contains('hidden')) renderMutationInventory();
+  updateHUD();
+  saveProgress();
+  showAnnouncement(`🧬 +${count} mutación${count === 1 ? '' : 'es'} apilada${count === 1 ? '' : 's'} (total: ${totalBefore + count}).`);
+}
+document.getElementById('dev-mutations-plus1')?.addEventListener('click', () => devAddMutations(1));
+document.getElementById('dev-mutations-plus10')?.addEventListener('click', () => devAddMutations(10));
 
 function equipDevPet(brainrot) {
   if (equippedPetMesh) player.remove(equippedPetMesh);
@@ -5484,6 +5864,7 @@ function animate() {
   updatePlaytime(dt);
   updateClimate(dt);
   updateAdminEvents(dt);
+  updateLiveEventFX(dt);
   updateShootingStars(dt);
   hudRefreshTimer += dt;
   if (hudRefreshTimer >= 0.25) {
@@ -5514,7 +5895,7 @@ function animate() {
     reservedAreasReassertTimer = 0;
     handleReservedAreas(reservedAreas);
   }
-    const moveSpeed = 14 * (state.movementSpeedBoost ? 2 : 1) * adminSpeedMultiplier * dt;
+    const moveSpeed = 14 * (state.movementSpeedBoost ? 2 : 1) * adminSpeedMultiplier * liveEventSpeedMult() * dt;
   updateInteractHint();
   let moveX = 0;
   let moveZ = 0;
@@ -5552,10 +5933,10 @@ function animate() {
   }
 
   // Limites del mapa central (plaza ampliada): el jugador se mantiene dentro del area jugable
-  const MAP_MIN_X = -139.5;
-  const MAP_MAX_X = 139.5;
+  const MAP_MIN_X = -144.5;
+  const MAP_MAX_X = 144.5;
   const MAP_MIN_Z = LANE_START_Z - STAGE_COUNT * STAGE_LENGTH + 0.5;
-  const MAP_MAX_Z = 96;
+  const MAP_MAX_Z = 98;
   player.position.x = Math.max(MAP_MIN_X, Math.min(MAP_MAX_X, player.position.x));
   player.position.z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, player.position.z));
 
@@ -5881,8 +6262,9 @@ function updateGymZones(dt) {
       gymTrainTimer -= 1;
       const weight = WEIGHT_TIERS[state.weightTier - 1];
       const vipMult = hasVIP ? 1.25 : 1;
-      state.strength += weight.gain * adminStrengthMultiplier * vipMult;
-      createStrengthPopup(weight.gain * adminStrengthMultiplier * vipMult);
+      const gain = weight.gain * adminStrengthMultiplier * liveEventStrengthMult() * vipMult;
+      state.strength += gain;
+      createStrengthPopup(gain);
       playTone(540 + state.weightTier * 28, 'triangle', 0.1);
       updateHUD();
     }

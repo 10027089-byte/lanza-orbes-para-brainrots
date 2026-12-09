@@ -352,6 +352,7 @@
         <button class="dev-filter active" data-dev-filter="all">Todo</button>
         <button class="dev-filter" data-dev-filter="announcements">📢 Anuncios y Códigos</button>
         <button class="dev-filter" data-dev-filter="events">☄️ Eventos</button>
+        <button class="dev-filter" data-dev-filter="liveevents">🌩️ En Vivo (10)</button>
         <button class="dev-filter" data-dev-filter="brainrots">🧬 Brainrots</button>
         <button class="dev-filter" data-dev-filter="avatar">🦖 Avatar y TP</button>
         <button class="dev-filter" data-dev-filter="economy">💰 Economía</button>
@@ -416,12 +417,34 @@
         </div>
       </section>
 
+      <section class="dev-section" data-dev-section="liveevents">
+        <h3>🌩️ Disparar Eventos en Vivo (10)</h3>
+        <p class="modal-sub">Cada evento dura 90s y otorga su mutación 🧬 a los Brainrots obtenidos durante el evento. Sin evento activo el cielo queda ☀️ Despejado.</p>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-dev-live-event="tacos">🌮 Lluvia de Tacos</button>
+          <button class="dev-action-btn" data-dev-live-event="golden">🌟 Hora Dorada</button>
+          <button class="dev-action-btn" data-dev-live-event="storm">⚡ Tormenta Eléctrica</button>
+          <button class="dev-action-btn" data-dev-live-event="meteors">☄️ Lluvia de Meteoritos</button>
+          <button class="dev-action-btn" data-dev-live-event="aurora">🌌 Aurora Cósmica</button>
+        </div>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" data-dev-live-event="diamonds">💎 Fiebre de Diamantes</button>
+          <button class="dev-action-btn" data-dev-live-event="rainbow">🌈 Arcoíris Supremo</button>
+          <button class="dev-action-btn" data-dev-live-event="glitch">👾 Invasión Glitch 404</button>
+          <button class="dev-action-btn" data-dev-live-event="eclipse">🌑 Eclipse Solar</button>
+          <button class="dev-action-btn" data-dev-live-event="pizza">🍕 Fiesta de Pizza</button>
+        </div>
+        <div class="dev-button-row">
+          <button class="dev-action-btn" id="dev-live-clear">☀️ Despejado (terminar evento en vivo)</button>
+        </div>
+      </section>
+
       <section class="dev-section" data-dev-section="brainrots">
         <h3>🧬 Invocador, mutaciones masivas y control de base</h3>
         <div class="dev-spawn-row">
           <select id="dev-brainrot-select" aria-label="Brainrot a invocar"></select>
           <select id="dev-mutation-select" aria-label="Variante del Brainrot">
-            <option value="normal">Normal</option><option value="golden">✨ Dorado</option><option value="cosmic">🌠 Cósmico</option><option value="solar">🌅 Solar</option>
+            <option value="normal">Normal</option><option value="golden">✨ Dorado</option><option value="cosmic">🌠 Cósmico</option><option value="solar">🌅 Solar</option><option value="taco">🌮 Taco</option><option value="dorado">🌟 Dorado</option><option value="electrico">⚡ Eléctrico</option><option value="diamante">💎 Diamante</option><option value="arcoiris">🌈 Arcoíris</option><option value="glitch">👾 Glitch</option><option value="eclipse">🌑 Eclipse</option><option value="pizza">🍕 Pizza</option>
           </select>
           <select id="dev-quantity-select" aria-label="Cantidad a invocar">
             <option value="1">1</option><option value="3">3</option><option value="6">6</option><option value="10">10</option>
@@ -440,6 +463,11 @@
           <button id="admin-regen-inventory" class="dev-action-btn">♻️ Regenerar Inventario (Top Épicos/Secretos)</button>
           <button id="admin-clear-inventory" class="dev-action-btn">🧹 Vaciar Inventario</button>
           <button id="admin-unlock-index" class="dev-action-btn">📖 Desbloquear Índice Completo (92/92)</button>
+        </div>
+        <h4>🧬 Mutaciones apilables (1, 2, 3... ∞)</h4>
+        <div class="dev-button-row">
+          <button id="dev-mutations-plus1" class="dev-action-btn">🧬 +1 Mutación (equipado/primero)</button>
+          <button id="dev-mutations-plus10" class="dev-action-btn">🧬 +10 Mutaciones</button>
         </div>
       </section>
 

@@ -246,17 +246,20 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null, mu
   const add = (geo, material, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1]) => {
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(...pos); mesh.rotation.set(...rot); mesh.scale.set(...scl);
-    mesh.castShadow = true; g.add(mesh); return mesh;
+    mesh.castShadow = Math.max(scl[0], scl[1], scl[2]) >= 0.09;
+    g.add(mesh); return mesh;
   };
 
   let faceAnchor = null;
   let hasMouthPiece = false;
   const eyes = (y = 0.22, z = 0.58, sep = 0.22, s = 1, col = 0x0f172a) => {
     const w = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const iris = new THREE.MeshBasicMaterial({ color: 0x2563eb });
     const p = new THREE.MeshBasicMaterial({ color: col });
     const g2 = new THREE.MeshBasicMaterial({ color: 0xffffff });
     [-sep, sep].forEach(x => {
       add(new THREE.SphereGeometry(0.13 * s, 10, 10), w, [x, y, z]);
+      add(new THREE.SphereGeometry(0.095 * s, 9, 9), iris, [x, y, z + 0.045 * s]);
       add(new THREE.SphereGeometry(0.07 * s, 8, 8), p, [x, y, z + 0.09 * s]);
       add(new THREE.SphereGeometry(0.028 * s, 6, 6), g2, [x + 0.035 * s, y + 0.05 * s, z + 0.14 * s]);
     });
@@ -1402,13 +1405,13 @@ prismsovereign: () => {
 
   // ===== Capa de anatomia compartida: rostro expresivo y completado de cuerpo =====
   let pieceCount = g.children.filter(child => child.isMesh).length;
-  if (faceAnchor && pieceCount < 24) {
+  if (faceAnchor && pieceCount < 30) {
     const browMat = mat(0x1e293b, { ei: 0.04, m: 0.1, r: 0.55 });
     const fs = faceAnchor.s;
     [-1, 1].forEach(side => add(UB, browMat, [side * 0.24 * fs, faceAnchor.y + 0.2 * fs, faceAnchor.z + 0.01], [0, 0, side * 0.32], [0.17 * fs, 0.05 * fs, 0.06 * fs]));
     pieceCount += 2;
   }
-  if (faceAnchor && !hasMouthPiece && pieceCount < 13) {
+  if (faceAnchor && !hasMouthPiece && pieceCount < 30) {
     const mouth = add(
       new THREE.TorusGeometry(0.1 * faceAnchor.s, 0.026 * faceAnchor.s, 6, 14, Math.PI),
       mat(0x1e293b, { ei: 0.05, m: 0.1, r: 0.6 }),
@@ -1417,28 +1420,48 @@ prismsovereign: () => {
     );
     mouth.castShadow = false;
     pieceCount++;
-    if (pieceCount < 20) {
-      const toothMat = mat(0xffffff, { ei: 0.06, m: 0.1, r: 0.45 });
-      const fs = faceAnchor.s;
-      [-0.045, 0.045].forEach(x => add(UB, toothMat, [x * fs, faceAnchor.y - 0.235 * fs, faceAnchor.z + 0.06 * fs], [0, 0, 0], [0.05 * fs, 0.055 * fs, 0.03 * fs]));
-      pieceCount += 2;
-    }
+    const toothMat = mat(0xffffff, { ei: 0.06, m: 0.1, r: 0.45 });
+    const fs = faceAnchor.s;
+    [-0.045, 0.045].forEach(x => add(UB, toothMat, [x * fs, faceAnchor.y - 0.235 * fs, faceAnchor.z + 0.06 * fs], [0, 0, 0], [0.05 * fs, 0.055 * fs, 0.03 * fs]));
+    pieceCount += 2;
   }
-  if (pieceCount < 12) {
+  if (pieceCount < 22) {
     add(new THREE.SphereGeometry(0.3, 12, 10), mat(0xfef3c7, { ei: 0.08, m: 0.1, r: 0.65 }), [0, -0.28, 0.3], [0, 0, 0], [1.15, 0.75, 0.6]);
     pieceCount++;
   }
-  if (pieceCount < 12) {
+  if (pieceCount < 22) {
     [-0.48, 0.48].forEach(x => add(new THREE.SphereGeometry(0.14, 10, 8), mat(brainrot.color, { ei: 0.1, m: 0.15, r: 0.55 }), [x, -0.32, 0.26], [0, 0, 0], [1, 0.8, 1.1]));
     pieceCount += 2;
   }
-  if (pieceCount < 15) {
+  if (pieceCount < 24) {
     add(new THREE.TorusGeometry(0.52, 0.055, 8, 20), mat(0x334155, { ei: 0.08, m: 0.35, r: 0.5 }), [0, -0.05, 0], [Math.PI / 2, 0, 0], [1, 1, 0.72]);
     add(UB, mat(0xfacc15, { ei: 0.35, m: 0.7, r: 0.25 }), [0, -0.05, 0.37], [0, 0, 0], [0.12, 0.11, 0.06]);
     pieceCount += 2;
   }
-  if (pieceCount < 15) {
+  if (pieceCount < 26) {
     [-0.5, 0.5].forEach(x => add(US, mat(brainrot.color, { ei: 0.12, m: 0.2, r: 0.5 }), [x, 0.05, 0], [0, 0, 0], [0.19, 0.22, 0.19]));
+    pieceCount += 2;
+  }
+  if (pieceCount < 28) {
+    const armMat = mat(brainrot.color, { ei: 0.1, m: 0.2, r: 0.55 });
+    const handMat = mat(0xfef3c7, { ei: 0.06, m: 0.1, r: 0.6 });
+    [-1, 1].forEach(side => {
+      add(US, armMat, [side * 0.62, -0.1, 0], [0, 0, side * 0.3], [0.11, 0.3, 0.11]);
+      add(US, handMat, [side * 0.72, -0.32, 0.02], [0, 0, 0], [0.12, 0.12, 0.12]);
+    });
+    pieceCount += 4;
+  }
+  if (pieceCount < 30) {
+    const tuftMat = mat(brainrot.color, { ei: 0.3, m: 0.2, r: 0.45 });
+    [[-0.12, 0.5], [0, 0], [0.12, -0.5]].forEach(([x, tilt]) => add(UC, tuftMat, [x, 0.84, 0], [0, 0, tilt], [0.07, 0.22, 0.07]));
+    pieceCount += 3;
+  }
+  if (pieceCount < 32) {
+    add(UB, mat(0x334155, { ei: 0.08, m: 0.3, r: 0.55 }), [0, -0.08, -0.54], [0, 0, 0], [0.34, 0.46, 0.18]);
+    pieceCount++;
+  }
+  if (pieceCount < 27) {
+    [-1, 1].forEach(side => add(US, mat(brainrot.color, { ei: 0.35, m: 0.3, r: 0.35 }), [side * 0.36, -0.5, 0.32], [0, 0, 0], [0.08, 0.08, 0.08]));
     pieceCount += 2;
   }
 

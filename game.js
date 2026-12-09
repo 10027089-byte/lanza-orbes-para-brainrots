@@ -162,6 +162,8 @@ const LIVE_EVENTS = [
   { id: 'pizza', name: 'Fiesta de Pizza', emoji: '🍕', mutation: 'pizza', duration: 90, speedMult: 2, strengthMult: 2, fx: 'pizza', palette: { sky: 0x9a3412, fog: 0xc2410c, sun: 0xfde047, glow: 0xfb923c } }
 ];
 let liveEventNextTimer = 200;
+let lastRemoteAdminAbuseId = null;
+let lastHourlyEventKey = '';
 function getActiveLiveEvent() {
   return state.liveEvent ? LIVE_EVENTS.find(event => event.id === state.liveEvent) ?? null : null;
 }
@@ -3863,6 +3865,8 @@ function updateClimate(dt) {
     playCinematicFanfare();
   }
 
+  updateHourlyAdminEvent();
+
   if (state.liveEvent && state.liveEventRemaining > 0) {
     state.liveEventRemaining -= dt;
     if (state.liveEventRemaining <= 0) endLiveEvent();
@@ -3891,6 +3895,19 @@ function updateClimate(dt) {
   }
 }
 
+function getUtcHourKey(date) {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}T${String(date.getUTCHours()).padStart(2, '0')}`;
+}
+
+function updateHourlyAdminEvent() {
+  const now = new Date();
+  if (now.getUTCMinutes() > 4) return;
+  const hourKey = getUtcHourKey(now);
+  if (hourKey === lastHourlyEventKey) return;
+  lastHourlyEventKey = hourKey;
+  startLiveEvent(LIVE_EVENTS[now.getUTCHours() % LIVE_EVENTS.length].id);
+}
+
 // ============================================================
 // EVENTOS EN VIVO: ciclo de vida y efectos 3D
 // ============================================================
@@ -3902,13 +3919,14 @@ let liveEventBoltTimer = 0;
 function startLiveEvent(id, options = {}) {
   const event = LIVE_EVENTS.find(candidate => candidate.id === id);
   if (!event) return false;
+  const duration = Number.isFinite(options.duration) && options.duration > 0 ? options.duration : event.duration;
   state.liveEvent = event.id;
-  state.liveEventRemaining = event.duration;
+  state.liveEventRemaining = duration;
   spawnLiveEventFX(event);
   applyClimateVisual();
   updatePassiveIncome();
   updateHUD();
-  showAnnouncement(`${event.emoji} ¡${event.name}! ${describeLiveEventEffects(event)} · ${event.duration}s`);
+  showAnnouncement(`${event.emoji} ¡${event.name}! ${describeLiveEventEffects(event)} · ${Math.ceil(duration)}s`);
   if (!options.silent) playCinematicFanfare();
   saveProgress();
   return true;
@@ -4694,6 +4712,22 @@ function updateDevStatus() {
   status.textContent = active.length ? active.join(' · ') : 'Sin eventos ni poderes activos.';
 }
 
+function updateHourlyEventCountdown() {
+  const countdown = document.getElementById('hourly-event-countdown');
+  if (!countdown) return;
+  const now = new Date();
+  const hourStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours());
+  const currentHourKey = getUtcHourKey(now);
+  const eventTime = now.getUTCMinutes() <= 4 && currentHourKey !== lastHourlyEventKey
+    ? hourStart
+    : hourStart + 60 * 60 * 1000;
+  const secondsRemaining = Math.max(0, Math.ceil((eventTime - now.getTime()) / 1000));
+  const hours = Math.floor(secondsRemaining / 3600);
+  const minutes = Math.floor((secondsRemaining % 3600) / 60);
+  const seconds = secondsRemaining % 60;
+  countdown.textContent = `🕒 Evento UTC: ${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 function updateHUD() {
   refreshBaseSlotLocks();
   const coinsEl = document.getElementById('coins');
@@ -4714,6 +4748,7 @@ function updateHUD() {
       ? 'Relevo multijugador dev activo (/ws-dev).'
       : 'Sin jugadores remotos conectados por el relevo dev (/ws-dev).';
   }
+  updateHourlyEventCountdown();
 
   const shopCap = document.getElementById('shop-inv-cap');
   if (shopCap) shopCap.textContent = String(state.maxInventory);
@@ -5093,14 +5128,29 @@ try {
   console.warn('[Codes] Could not load active codes:', error);
 }
 
-function showAdminBroadcast(text) {
+function showAdminBroadcast(text, isGlobalAdminAbuse = false) {
   const banner = document.getElementById('admin-broadcast-banner');
   if (!banner) return;
   banner.textContent = text;
+  banner.classList.toggle('global-admin-abuse', isGlobalAdminAbuse);
   banner.classList.remove('hidden');
   clearTimeout(broadcastTimer);
   broadcastTimer = setTimeout(() => banner.classList.add('hidden'), 6000);
   playTone(740, 'triangle', 0.3);
+}
+
+async function pollRemoteAdminAbuse() {
+  try {
+    const response = await fetch(`https://raw.githubusercontent.com/10027089-byte/lanza-orbes-para-brainrots/main/admin_abuse.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!response.ok) return;
+    const data = await response.json();
+    const event = LIVE_EVENTS.find(candidate => candidate.id === data.eventId);
+    if (data.active !== true || !Number.isSafeInteger(data.id) || data.id === lastRemoteAdminAbuseId
+      || typeof data.author !== 'string' || typeof data.message !== 'string' || !event) return;
+    lastRemoteAdminAbuseId = data.id;
+    showAdminBroadcast(`👑 [ADMIN ABUSE GLOBAL] ${data.author}: ${data.message}`, true);
+    startLiveEvent(data.eventId, { duration: data.duration });
+  } catch {}
 }
 
 function persistActiveCodes() {
@@ -5230,6 +5280,101 @@ function redeemAdminCode() {
 }
 
 function wireAdminAbuse() {
+  const tokenInput = document.getElementById('admin-abuse-gh-token');
+  const messageInput = document.getElementById('admin-abuse-message');
+  const eventSelect = document.getElementById('admin-abuse-event');
+  const sendButton = document.getElementById('admin-abuse-global-send');
+  const globalStatus = document.getElementById('admin-abuse-global-status');
+  const setGlobalStatus = message => {
+    if (globalStatus) globalStatus.textContent = message;
+  };
+  if (tokenInput) {
+    try {
+      tokenInput.value = localStorage.getItem('devGhToken') || '';
+    } catch {
+      setGlobalStatus('No se pudo leer el token guardado en este navegador.');
+    }
+    tokenInput.addEventListener('change', () => {
+      try {
+        const token = tokenInput.value.trim();
+        if (token) localStorage.setItem('devGhToken', token);
+        else localStorage.removeItem('devGhToken');
+        setGlobalStatus('Token guardado en este navegador.');
+      } catch {
+        setGlobalStatus('No se pudo guardar el token en este navegador.');
+      }
+    });
+  }
+  sendButton?.addEventListener('click', async () => {
+    if (!developerAuthenticated || !tokenInput || !messageInput || !eventSelect) return;
+    const token = tokenInput.value.trim();
+    const message = messageInput.value.trim();
+    const eventId = eventSelect.value;
+    if (!/^(ghp_[A-Za-z0-9]+|github_pat_[A-Za-z0-9_]+)$/.test(token)) {
+      setGlobalStatus('Introduce un token GitHub ghp_... o github_pat_....');
+      return;
+    }
+    if (!message) {
+      setGlobalStatus('Escribe un mensaje para el Admin Abuse global.');
+      return;
+    }
+    if (!LIVE_EVENTS.some(event => event.id === eventId)) {
+      setGlobalStatus('Selecciona un evento global válido.');
+      return;
+    }
+    sendButton.disabled = true;
+    setGlobalStatus('⏳ Publicando el evento en main y v3…');
+    try {
+      localStorage.setItem('devGhToken', token);
+      const apiUrl = 'https://api.github.com/repos/10027089-byte/lanza-orbes-para-brainrots/contents/admin_abuse.json';
+      const branches = ['main', 'v3'];
+      const headers = {
+        Accept: 'application/vnd.github+json',
+        Authorization: `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      const branchStates = await Promise.all(branches.map(async branch => {
+        const response = await fetch(`${apiUrl}?ref=${branch}`, { headers });
+        if (response.status === 404) return { branch, sha: null, id: 0 };
+        if (!response.ok) throw new Error(`${branch}: GitHub respondió HTTP ${response.status}.`);
+        const file = await response.json();
+        const binary = atob(file.content.replace(/\s/g, ''));
+        const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+        const currentData = JSON.parse(new TextDecoder().decode(bytes));
+        if (!Number.isSafeInteger(currentData.id)) throw new Error(`${branch}: admin_abuse.json tiene un id no válido.`);
+        return { branch, sha: file.sha, id: currentData.id };
+      }));
+      const nextId = Math.max(0, ...branchStates.map(branch => branch.id)) + 1;
+      if (!Number.isSafeInteger(nextId)) throw new Error('El id del evento global excedió el límite permitido.');
+      const data = { id: nextId, active: true, author: 'Frosty55', message, eventId, duration: 120 };
+      const encodedContent = btoa(Array.from(new TextEncoder().encode(`${JSON.stringify(data, null, 2)}\n`), byte => String.fromCharCode(byte)).join(''));
+      const results = await Promise.allSettled(branchStates.map(async branchState => {
+        const payload = {
+          message: `🚀 Admin Abuse global #${nextId}`,
+          content: encodedContent,
+          branch: branchState.branch
+        };
+        if (branchState.sha) payload.sha = branchState.sha;
+        const response = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error(`${branchState.branch}: GitHub respondió HTTP ${response.status}.`);
+      }));
+      const failures = results.flatMap((result, index) => result.status === 'rejected'
+        ? [`${branches[index]}: ${result.reason.message}`]
+        : []);
+      if (failures.length) throw new Error(failures.join(' '));
+      setGlobalStatus('✅ ¡Admin Abuse enviado a todos los servers!');
+      messageInput.value = '';
+    } catch (error) {
+      setGlobalStatus(`❌ No se pudo enviar el Admin Abuse global: ${error.message}`);
+    } finally {
+      sendButton.disabled = false;
+    }
+  });
+
   document.getElementById('admin-send-global')?.addEventListener('click', () => {
     const text = document.getElementById('admin-global-msg')?.value.trim() || '📢 Anuncio global';
     showAdminBroadcast(text);
@@ -5269,6 +5414,7 @@ function wireAdminAbuse() {
   renderAdminCodes();
 }
 wireAdminAbuse();
+window.setInterval(() => { void pollRemoteAdminAbuse(); }, 8000);
 function renderDevBrainrotOptions() {
   const select = document.getElementById('dev-brainrot-select');
   if (!select) return;

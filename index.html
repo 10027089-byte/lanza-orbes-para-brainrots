@@ -15,6 +15,7 @@
       <div class="stat-pill" id="room-status" aria-live="polite" title="Solo se muestra el jugador local mientras no haya API de sala en tiempo real.">👥 Sala: 1/8 · solo jugador local</div>
       <div class="stat-pill"><span>💸 Ganancias</span><strong>+<span id="passive-income">0</span>/s</strong></div>
       <div class="stat-pill hidden" id="luck-boost-pill"><span>🍀⚡ Suerte x2</span><strong><span id="luck-boost-time">0s</span></strong></div>
+      <div class="stat-pill hourly-event-pill" id="hourly-event-countdown" aria-live="polite">🕒 Evento UTC: 00:00:00</div>
       <button id="vip-soon-main" class="vip-soon-btn" type="button">👑 VIP (Próximamente)</button>
     </div>
     <button id="btn-dev-toggle" class="hidden">🛠️ Dev</button>
@@ -384,6 +385,29 @@
           <button id="admin-create-code" class="dev-action-btn">➕ Crear Código</button>
         </div>
         <div id="admin-code-list" class="admin-code-list" aria-live="polite"></div>
+      </section>
+
+      <section class="dev-section admin-abuse-section" data-dev-section="server">
+        <h3>👑 Admin Abuse Global (Todos los Servers)</h3>
+        <p class="dev-local-note">El token se guarda únicamente en este navegador. Usa un token GitHub de acceso limitado al contenido de este repositorio; el código del juego nunca lo contiene.</p>
+        <div class="dev-input-row">
+          <input id="admin-abuse-gh-token" type="password" autocomplete="off" placeholder="ghp_... / github_pat_..." aria-label="GitHub Token" />
+          <input id="admin-abuse-message" type="text" maxlength="240" placeholder="Mensaje para todos los servidores" aria-label="Mensaje del Admin Abuse global" />
+          <select id="admin-abuse-event" aria-label="Evento global">
+            <option value="tacos">🌮 Lluvia de Tacos</option>
+            <option value="glitch">👾 Glitch 404</option>
+            <option value="rainbow">🌈 Arcoíris Supremo</option>
+            <option value="aurora">🌌 Aurora Cósmica</option>
+            <option value="golden">🌟 Hora Dorada</option>
+            <option value="storm">⚡ Tormenta Eléctrica</option>
+            <option value="meteors">☄️ Lluvia de Meteoritos</option>
+            <option value="diamonds">💎 Fiebre de Diamantes</option>
+            <option value="eclipse">🌑 Eclipse Solar</option>
+            <option value="pizza">🍕 Fiesta de Pizza</option>
+          </select>
+          <button id="admin-abuse-global-send" class="dev-action-btn" type="button">🚀 Activar Admin Abuse en TODOS los Servers</button>
+        </div>
+        <p id="admin-abuse-global-status" class="admin-abuse-status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="dev-section" data-dev-section="events">

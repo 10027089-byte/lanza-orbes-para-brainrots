@@ -49,6 +49,7 @@ input, textarea, select { user-select: text; }
 .stat-pill:last-child { border-bottom: none; }
 #passive-income { color: #4ade80; font-weight: 900; text-shadow: 0 0 8px rgba(74, 222, 128, 0.4); }
 #luck-boost-pill { color: #fde68a; background: rgba(245, 158, 11, 0.22); padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(251, 191, 36, 0.4); }
+.hourly-event-pill { color: #fef08a; font-size: 0.9rem; }
 
 #btn-dev-toggle {
   position: fixed;
@@ -88,6 +89,12 @@ input, textarea, select { user-select: text; }
   animation: pop 0.35s ease;
   z-index: 30;
   white-space: nowrap;
+}
+#admin-broadcast-banner.global-admin-abuse {
+  background: linear-gradient(90deg, #fef08a, #ef4444);
+  text-transform: none;
+  white-space: normal;
+  max-width: calc(100vw - 24px);
 }
 @keyframes pop { 0% { transform: translateX(-50%) scale(0.6); } 80% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }
 
@@ -580,6 +587,7 @@ input, textarea, select { user-select: text; }
   color: #fef08a !important;
   text-shadow: 0 0 10px #ef4444 !important;
 }
+.admin-abuse-status { min-height: 1.2em; color: #fde68a; font-weight: 800; }
 .dev-modal-content { width: min(940px, 96vw); }
 .dev-status-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; padding: 10px 12px; border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 9px; background: rgba(8, 47, 73, 0.72); }
 .dev-status-panel p { margin-top: 4px; color: #bae6fd; font-size: 0.84rem; }

@@ -5323,49 +5323,50 @@ function wireAdminAbuse() {
       return;
     }
     sendButton.disabled = true;
-    setGlobalStatus('⏳ Publicando el evento en main y v3…');
+    setGlobalStatus('⏳ Publicando el evento global en main…');
     try {
       localStorage.setItem('devGhToken', token);
       const apiUrl = 'https://api.github.com/repos/10027089-byte/lanza-orbes-para-brainrots/contents/admin_abuse.json';
-      const branches = ['main', 'v3'];
       const headers = {
         Accept: 'application/vnd.github+json',
         Authorization: `Bearer ${token}`,
         'X-GitHub-Api-Version': '2022-11-28'
       };
-      const branchStates = await Promise.all(branches.map(async branch => {
-        const response = await fetch(`${apiUrl}?ref=${branch}`, { headers });
-        if (response.status === 404) return { branch, sha: null, id: 0 };
-        if (!response.ok) throw new Error(`${branch}: GitHub respondió HTTP ${response.status}.`);
+      const readMainAdminAbuse = async () => {
+        const response = await fetch(`${apiUrl}?ref=main&t=${Date.now()}`, { headers, cache: 'no-store' });
+        if (!response.ok) throw new Error(`main: GitHub respondió HTTP ${response.status}.`);
         const file = await response.json();
         const binary = atob(file.content.replace(/\s/g, ''));
         const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
         const currentData = JSON.parse(new TextDecoder().decode(bytes));
-        if (!Number.isSafeInteger(currentData.id)) throw new Error(`${branch}: admin_abuse.json tiene un id no válido.`);
-        return { branch, sha: file.sha, id: currentData.id };
-      }));
-      const nextId = Math.max(0, ...branchStates.map(branch => branch.id)) + 1;
-      if (!Number.isSafeInteger(nextId)) throw new Error('El id del evento global excedió el límite permitido.');
-      const data = { id: nextId, active: true, author: 'Frosty55', message, eventId, duration: 120 };
-      const encodedContent = btoa(Array.from(new TextEncoder().encode(`${JSON.stringify(data, null, 2)}\n`), byte => String.fromCharCode(byte)).join(''));
-      const results = await Promise.allSettled(branchStates.map(async branchState => {
-        const payload = {
-          message: `🚀 Admin Abuse global #${nextId}`,
-          content: encodedContent,
-          branch: branchState.branch
-        };
-        if (branchState.sha) payload.sha = branchState.sha;
+        if (typeof file.sha !== 'string' || !Number.isSafeInteger(currentData.id)) {
+          throw new Error('main: admin_abuse.json no tiene un SHA o id válido.');
+        }
+        return { sha: file.sha, id: currentData.id };
+      };
+      let currentFile = await readMainAdminAbuse();
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const nextId = currentFile.id + 1;
+        if (!Number.isSafeInteger(nextId)) throw new Error('El id del evento global excedió el límite permitido.');
+        const data = { id: nextId, active: true, author: 'x_vedesysa_prime_x', message, eventId, duration: 120 };
+        const encodedContent = btoa(Array.from(new TextEncoder().encode(`${JSON.stringify(data, null, 2)}\n`), byte => String.fromCharCode(byte)).join(''));
         const response = await fetch(apiUrl, {
           method: 'PUT',
           headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify({
+            message: `🚀 Admin Abuse global #${nextId}`,
+            content: encodedContent,
+            sha: currentFile.sha,
+            branch: 'main'
+          })
         });
-        if (!response.ok) throw new Error(`${branchState.branch}: GitHub respondió HTTP ${response.status}.`);
-      }));
-      const failures = results.flatMap((result, index) => result.status === 'rejected'
-        ? [`${branches[index]}: ${result.reason.message}`]
-        : []);
-      if (failures.length) throw new Error(failures.join(' '));
+        if (response.status === 409 && attempt === 0) {
+          currentFile = await readMainAdminAbuse();
+          continue;
+        }
+        if (!response.ok) throw new Error(`main: GitHub respondió HTTP ${response.status}.`);
+        break;
+      }
       setGlobalStatus('✅ ¡Admin Abuse enviado a todos los servers!');
       messageInput.value = '';
     } catch (error) {

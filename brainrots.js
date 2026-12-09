@@ -253,16 +253,6 @@ export function buildBrainrotModel(brainrot, golden = false, mutation = null, mu
   let faceAnchor = null;
   let hasMouthPiece = false;
   const eyes = (y = 0.22, z = 0.58, sep = 0.22, s = 1, col = 0x0f172a) => {
-    const w = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const iris = new THREE.MeshBasicMaterial({ color: 0x2563eb });
-    const p = new THREE.MeshBasicMaterial({ color: col });
-    const g2 = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    [-sep, sep].forEach(x => {
-      add(new THREE.SphereGeometry(0.13 * s, 10, 10), w, [x, y, z]);
-      add(new THREE.SphereGeometry(0.095 * s, 9, 9), iris, [x, y, z + 0.045 * s]);
-      add(new THREE.SphereGeometry(0.07 * s, 8, 8), p, [x, y, z + 0.09 * s]);
-      add(new THREE.SphereGeometry(0.028 * s, 6, 6), g2, [x + 0.035 * s, y + 0.05 * s, z + 0.14 * s]);
-    });
     faceAnchor = { y, z, s };
   };
 
@@ -645,10 +635,6 @@ gamerfrog: () => {
     slime: () => {
       add(new THREE.SphereGeometry(0.62, 16, 14), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x7c3aed, emissiveIntensity: 0.5, transparent: true, opacity: 0.88, roughness: 0.15, metalness: 0.1 }), [0, -0.05, 0], [0, 0, 0], [1, 0.82, 1]);
       for (let i = 0; i < 5; i++) add(new THREE.OctahedronGeometry(0.06), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }), [Math.cos(i * 2.2) * 0.3, 0.05 + (i % 2) * 0.22, Math.sin(i * 2.2) * 0.28]);
-      add(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), [-0.18, 0.18, 0.5]);
-      add(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), [0.18, 0.18, 0.5]);
-      add(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1e1b4b }), [-0.18, 0.18, 0.6]);
-      add(new THREE.SphereGeometry(0.06, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1e1b4b }), [0.18, 0.18, 0.6]);
       add(new THREE.SphereGeometry(0.16, 10, 8), mat(0x8b5cf6), [0, 0.52, 0], [0, 0, 0], [1, 0.6, 1]);
     },
     kingrat: () => {
@@ -1427,6 +1413,17 @@ prismsovereign: () => {
     const fs = faceAnchor.s;
     [-0.045, 0.045].forEach(x => add(UB, toothMat, [x * fs, faceAnchor.y - 0.235 * fs, faceAnchor.z + 0.06 * fs], [0, 0, 0], [0.05 * fs, 0.055 * fs, 0.03 * fs]));
     pieceCount += 2;
+  }
+  if (faceAnchor) {
+    const fs = faceAnchor.s;
+    const blushMat = mat(0xf9a8d4, { ei: 0.06, m: 0.05, r: 0.6 });
+    [-1, 1].forEach(side => add(US, blushMat, [side * 0.3 * fs, faceAnchor.y - 0.1 * fs, faceAnchor.z + 0.05 * fs], [0, 0, 0], [0.09 * fs, 0.06 * fs, 0.04 * fs]));
+    add(US, mat(0x1e293b, { ei: 0.05, m: 0.1, r: 0.55 }), [0, faceAnchor.y - 0.05 * fs, faceAnchor.z + 0.1 * fs], [0, 0, 0], [0.055 * fs, 0.05 * fs, 0.05 * fs]);
+    pieceCount += 3;
+  } else {
+    const studMat = mat(brainrot.color, { ei: 0.55, m: 0.3, r: 0.35 });
+    [[0, 0.32, 0.5], [-0.16, 0.1, 0.48], [0.16, 0.1, 0.48]].forEach(([x, yy, zz]) => add(US, studMat, [x, yy, zz], [0, 0, 0], [0.05, 0.05, 0.05]));
+    pieceCount += 3;
   }
   if (pieceCount < 22) {
     add(new THREE.SphereGeometry(0.3, 12, 10), mat(0xfef3c7, { ei: 0.08, m: 0.1, r: 0.65 }), [0, -0.28, 0.3], [0, 0, 0], [1.15, 0.75, 0.6]);
